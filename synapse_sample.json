@@ -4668,7 +4668,29 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "understanding": {
+    "history": [
+     {
+      "question": "2는 1과 1을 더해 얻는 수이며 소수입니다. 그런데 어떤 학생이 '1보다 큰 모든 홀수는 소수이다'라고 주장했습니다. 이 주장이 틀린 것을 보이는 수 하나를 들고, 그 수가 소수가 아닌 이유를 소수의 정의를 바탕으로 설명하세요.",
+      "answer": "1. **주장 확인**: \"1보다 큰 모든 홀수는 소수이다\"\n2. **반례 찾기**: 9 (9는 1보다 큰 홀수)\n3. **소수 정의 적용**: 소수는 1과 자기 자신만을 약수로 가는 수입니다.\n4. **9 분석**: 9는 1, 3, 9로 나누어떨어지므로 3이라는 약수를 가집니다.\n5. **결론**: 9는 1과 자기 자신 외에 약수가 있으므로 소수가 아닙니다.\n\n정답: 9",
+      "verdict": "맞음",
+      "reason": "9를 반례로 들고 3이라는 약수가 있으며 소수 정의(1과 자기 자신만 약수)를 위반함을 명확히 설명하여 모든 채점 핵심을 충족하고 틀린 주장이 없습니다.",
+      "phase": "first",
+      "date": "2026-12-14T23:43:59"
+     },
+     {
+      "question": "자연수 n이 2보다 큰 소수일 때, n² − 1은 소수가 될 수 있는가? 가능하다면 n의 값을 하나 들고 그 수가 소수임을 소수의 정의를 바탕으로 설명하고, 불가능하다면 그 이유를 소수의 정의와 인수분해를 바탕으로 설명하시오.",
+      "answer": "1. **단계별 분석**\n   - $n$은 2보다 큰 소수이므로, $n$은 홀수입니다.\n   - $n$이 홀수이므로 $n-1$과 $n+1$은 모두 짝수입니다.\n   - 따라서 $n^2 - 1 = (n-1)(n+1)$은 두 짝수의 곱입니다.\n   - $n > 2$이므로 $n-1 \\ge 2$이고 $n+1 > 2$입니다.\n   - 결과적으로 $n^2 - 1$은 1보다 큰 두 정수의 곱으로 표현되므로, 약수가 1, 자기 자신 외에 적어도 $n-1$과 $n+1$이 존재합니다.\n\n2. **소수 정의 적용**\n   - 소수는 1과 자기 자신만을 약수로 가는 1보다 큰 자연수입니다.\n   - $n^2 - 1$은 $n-1$과 $n+1$을 약수로 가지므로 소수의 조건을 만족하지 않습니다.\n\n정답: 불가능합니다.",
+      "verdict": "맞음",
+      "reason": "인수분해, n>2에 따른 두 인수가 1보다 큼, 소수 정의를 모두 정확히 적용했으며 틀린 주장이 없다.",
+      "phase": "confirm",
+      "date": "2026-12-14T23:44:48"
+     }
+    ]
+   },
+   "check_method": "경계 조건 확인: n=3일 때 n²−1=8이 2×4로 나누어 소수가 아님을 보이고, n=2일 때는 3이 소수이므로 문제의 전제 'n>2'가 경계임을 확인한다. 만약 n²−1이 소수라고 주장하면 n=3 대입으로 반례가 드러난다.",
+   "understood": true
   },
   {
    "id": "x2559226532",
@@ -8307,7 +8329,12 @@
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "반수 캐리 발생은 실재하는 원리명이 아니며, 이진수 자리올림을 지칭하는 지어낸 용어입니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x683fa3a3a4",
@@ -10644,6 +10671,54 @@
      "desc_correct": true,
      "check_method_stored": true,
      "check_method": "실행 테스트: 앞 장치 출력을 뒤 장치 입력에 연결하고 논리 0과 논리 1을 차례로 인가했을 때 뒤 장치가 각각 논리 0과 1로 일관되게 인식하는지 측정한다. 0.7V와 2.3V는 모두 불확정 구간에 있으므로 뒤 장치 출력이 흔들리거나 오동작하면 원리 적용 오류가 드러난다.",
+     "first_verdict": "맞음",
+     "confirm_verdict": "맞음",
+     "understood": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14T23:44:48",
+   "problem": "1+1=2",
+   "attempted": 2,
+   "valid": 1,
+   "invalid_quarantined": 1,
+   "first_attempted": 1,
+   "first_pass": 1,
+   "first_pass_rate": 1.0,
+   "coaching_count": 0,
+   "check_methods_stored": 1,
+   "table_coaching_nodes": 0,
+   "retest_attempted": 0,
+   "retest_pass": 0,
+   "retest_pass_rate": null,
+   "understood_before": 14,
+   "understood_after": 15,
+   "big_calls": 6,
+   "failures": [],
+   "details": [
+    {
+     "label": "반수 캐리 발생",
+     "angle": "절차 단계",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "반수 캐리 발생은 실재하는 원리명이 아니며, 이진수 자리올림을 지칭하는 지어낸 용어입니다.",
+     "understood": false
+    },
+    {
+     "label": "소수",
+     "angle": "",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": true,
+     "desc_correct": false,
+     "check_method_stored": true,
+     "check_method": "경계 조건 확인: n=3일 때 n²−1=8이 2×4로 나누어 소수가 아님을 보이고, n=2일 때는 3이 소수이므로 문제의 전제 'n>2'가 경계임을 확인한다. 만약 n²−1이 소수라고 주장하면 n=3 대입으로 반례가 드러난다.",
      "first_verdict": "맞음",
      "confirm_verdict": "맞음",
      "understood": true
