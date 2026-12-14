@@ -71,8 +71,26 @@ def graph_stats(graph):
     }
 
 
+def neighbor_labels(graph, node):
+    """노드와 직접 연결된 기존 노드 라벨만. 전체 목록을 주면 모델이
+    기존 노드 나열로 분해를 채워 새 노드가 안 생긴다 (2026-12-14 추론
+    확장 실측: 제안 23개 전부 기존 노드, 추가 0). 중복 자체는 라벨 일치와
+    의미 중복 검사가 전체 그래프 상대로 따로 거른다."""
+    by_id = {n["id"]: n["label"] for n in graph["nodes"]}
+    labels = []
+    for e in graph["edges"]:
+        other = None
+        if e["from"] == node["id"]:
+            other = by_id.get(e["to"])
+        elif e["to"] == node["id"]:
+            other = by_id.get(e["from"])
+        if other and other not in labels:
+            labels.append(other)
+    return labels
+
+
 def build_expand_prompt(graph, node, target=DEFAULT_TARGET):
-    existing = ", ".join(n["label"] for n in graph["nodes"])
+    existing = ", ".join(neighbor_labels(graph, node)) or "(없음)"
     per = max(2, target // len(CATEGORIES))
     return (
         "당신은 지식 그래프를 만드는 도구입니다. 아래 개념 하나를 "
@@ -87,7 +105,9 @@ def build_expand_prompt(graph, node, target=DEFAULT_TARGET):
         "- 쓰임: 실제로 쓰이는 곳, 예시\n"
         "- 반례: 성립하지 않는 경우, 한계, 예외\n"
         "- 절차: 이 개념을 적용·계산·판단하는 단계나 규칙\n\n"
-        f"이미 있는 노드(중복 생성 금지, 필요하면 이 이름 그대로 써서 연결만): {existing}\n\n"
+        f"이미 연결된 노드(중복 생성 금지, 필요하면 이 이름 그대로 써서 연결만): {existing}\n"
+        "제안의 최소 절반은 위 목록에 없는 새 개념이어야 합니다. "
+        "이미 아는 노드를 나열하는 것은 분해가 아닙니다.\n\n"
         "출력은 JSON 배열만. 설명·코드펜스 금지. 각 원소 형식:\n"
         '{"label": "노드 이름(짧게)", "kind": "종류", '
         '"rel": "위 개념과의 관계", "category": "위 6개 관점 중 하나", '
@@ -209,7 +229,7 @@ def parse_judge(text):
 
 def build_retry_prompt(graph, node, missing, per_missing=3):
     """비어 있는 관점만 다시 요청하는 2차 분해 프롬프트 (재요청 1회 제한)."""
-    existing = ", ".join(n["label"] for n in graph["nodes"])
+    existing = ", ".join(neighbor_labels(graph, node)) or "(없음)"
     guides = {
         "관련 개념": "이 개념과 직접 이어지는 다른 개념",
         "분류": "이 개념이 속한 상위 분류나 하위 종류",
@@ -224,7 +244,8 @@ def build_retry_prompt(graph, node, missing, per_missing=3):
         f"개념: {node['label']} (종류: {node.get('kind', '')}, "
         f"설명: {node.get('desc', '')})\n\n"
         f"비어 있는 관점 (각 관점마다 {per_missing}개 안팎):\n{lines}\n\n"
-        f"이미 있는 노드(중복 생성 금지, 필요하면 이 이름 그대로 써서 연결만): {existing}\n\n"
+        f"이미 연결된 노드(중복 생성 금지, 필요하면 이 이름 그대로 써서 연결만): {existing}\n"
+        "제안의 최소 절반은 위 목록에 없는 새 개념이어야 합니다.\n\n"
         "출력은 JSON 배열만. 설명·코드펜스 금지. 각 원소 형식:\n"
         '{"label": "노드 이름(짧게)", "kind": "종류", '
         '"rel": "위 개념과의 관계", "category": "비어 있는 관점 중 하나", '
@@ -421,6 +442,71 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
     return summary
 
 
+def unexpanded_nodes(graph):
+    """아직 확장한 적 없는 노드를 얕은 깊이·연결 많은 순으로 정렬한다.
+    expansion_log에 기록된 노드는 확장 완료로 본다."""
+    expanded = {e.get("node") for e in graph.get("expansion_log", [])}
+    degree = {}
+    for e in graph["edges"]:
+        degree[e["from"]] = degree.get(e["from"], 0) + 1
+        degree[e["to"]] = degree.get(e["to"], 0) + 1
+    pending = [n for n in graph["nodes"] if n["id"] not in expanded]
+    pending.sort(key=lambda n: (n.get("depth", 0), -degree.get(n["id"], 0),
+                                n["label"]))
+    return pending
+
+
+def expand_batch(graph, count, generate_fn, target=DEFAULT_TARGET,
+                 source="small-model", embed_fn=None, judge_fn=None,
+                 on_node=None):
+    """미확장 노드 count개를 차례로 확장한다. 한 노드가 실패해도
+    나머지는 계속하고, 실패는 결과에 남긴다. on_node(summary)는
+    노드마다 호출돼 중간 저장을 맡을 수 있다."""
+    before = graph_stats(graph)
+    targets = unexpanded_nodes(graph)[:count]
+    results, failures = [], []
+    for node in targets:
+        try:
+            summary = expand_node(graph, node["id"], generate_fn,
+                                  target=target, source=source,
+                                  embed_fn=embed_fn, judge_fn=judge_fn)
+        except Exception as exc:  # 한 노드 실패로 묶음 전체를 잃지 않는다
+            failures.append({"node": node["id"], "label": node["label"],
+                             "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        results.append(summary)
+        if on_node is not None:
+            on_node(summary)
+    added = sum(len(r["added"]) for r in results)
+    attached = sum(len(r["attached_existing"]) for r in results)
+    valid = added + attached
+    return {
+        "requested": count,
+        "expanded": [r["label"] for r in results],
+        "failures": failures,
+        "per_node": [{
+            "node": r["node"], "label": r["label"],
+            "added": len(r["added"]),
+            "attached_existing": len(r["attached_existing"]),
+            "rejected": len(r["rejected"]),
+            "category_coverage": r["category_coverage"],
+            "missing_categories": r["missing_categories"],
+            "retry_proposed": r["retry_proposed"],
+            "coaching_candidate": r["coaching_candidate"],
+            "nodes_after": r["after"]["nodes"],
+            "edges_after": r["after"]["edges"],
+        } for r in results],
+        "total_added": added,
+        "total_attached_existing": attached,
+        "new_node_ratio": round(added / valid, 3) if valid else None,
+        "coaching_candidates": [r["label"] for r in results
+                                if r["coaching_candidate"]],
+        "remaining_unexpanded": len(unexpanded_nodes(graph)),
+        "before": before, "after": graph_stats(graph),
+        "date": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+
+
 def _small_model_generate(prompt):
     import cache_agent
     cache_agent.ensure_ollama()
@@ -453,6 +539,14 @@ def main(argv=None):
                           help="저장하지 않고 결과만 본다")
     p_expand.add_argument("--no-semantic", action="store_true",
                           help="임베딩 의미 중복 검사를 끈다")
+    p_batch = sub.add_parser("expand-batch",
+                             help="미확장 노드 N개를 차례로 확장한다")
+    p_batch.add_argument("--count", type=int, default=5)
+    p_batch.add_argument("--target", type=int, default=DEFAULT_TARGET)
+    p_batch.add_argument("--dry-run", action="store_true",
+                         help="저장하지 않고 결과만 본다")
+    p_batch.add_argument("--no-semantic", action="store_true",
+                         help="임베딩 의미 중복 검사를 끈다")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -472,6 +566,18 @@ def main(argv=None):
         for entry in graph.get("expansion_log", []):
             print(json.dumps(entry, ensure_ascii=False))
         return 0
+
+    if args.cmd == "expand-batch":
+        # 노드마다 저장해 중간에 끊겨도 확장한 만큼은 남긴다.
+        save = (lambda _s: None) if args.dry_run else \
+            (lambda _s: save_graph(graph))
+        result = expand_batch(
+            graph, args.count, _small_model_generate, target=args.target,
+            embed_fn=None if args.no_semantic else _embed_fn,
+            judge_fn=None if args.no_semantic else _judge_fn,
+            on_node=save)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0 if not result["failures"] else 1
 
     summary = expand_node(graph, args.node_id, _small_model_generate,
                           target=args.target,

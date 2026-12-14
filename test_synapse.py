@@ -229,6 +229,53 @@ def test_category_still_missing_is_coaching():
     print("category still missing ok")
 
 
+def test_expand_batch_picks_unexpanded_and_totals():
+    graph = fake_graph()
+    graph["nodes"].append(
+        {"id": "sub", "label": "뺄셈", "kind": "연산", "desc": "수를 빼는 연산"})
+    graph["expansion_log"] = [{"node": "math", "label": "수학"}]
+    # 미확장만, 연결 많은 덧셈(1)이 뺄셈(0)보다 먼저
+    assert [n["id"] for n in synapse.unexpanded_nodes(graph)] == \
+        ["addition", "sub"]
+    calls = []
+    def gen(prompt):
+        calls.append(prompt)
+        items = [{"label": f"새개념{len(calls)}-{i}", "kind": "개념",
+                  "rel": "관련 개념",
+                  "category": synapse.CATEGORIES[i % 6],
+                  "desc": f"새개념{len(calls)}-{i} 설명"} for i in range(6)]
+        return json.dumps(items, ensure_ascii=False)
+    saved = []
+    result = synapse.expand_batch(graph, 2, gen, target=6,
+                                  on_node=lambda s: saved.append(s["node"]))
+    assert result["expanded"] == ["덧셈", "뺄셈"], result
+    assert result["total_added"] == 12 and result["new_node_ratio"] == 1.0
+    assert result["before"]["nodes"] == 3 and result["after"]["nodes"] == 15
+    # 새로 생긴 12개가 다음 층 미확장으로 남는다 (수학은 확장 완료 기록 있음)
+    assert result["remaining_unexpanded"] == 12, result
+    assert saved == ["addition", "sub"]  # 노드마다 중간 저장 콜백
+    assert result["failures"] == [] and result["coaching_candidates"] == []
+    # 프롬프트는 전체 목록이 아니라 연결된 노드만 보여주고 새 개념을 요구한다
+    assert "최소 절반" in calls[0] and "수학" in calls[0]
+    print("expand batch ok")
+
+
+def test_expand_batch_continues_after_failure():
+    graph = fake_graph()
+    def gen(prompt):
+        if "개념: 덧셈" in prompt:
+            raise RuntimeError("모델 죽음")
+        items = [{"label": f"개념{i}", "kind": "개념", "rel": "관련 개념",
+                  "category": synapse.CATEGORIES[i % 6],
+                  "desc": f"개념{i} 설명"} for i in range(6)]
+        return json.dumps(items, ensure_ascii=False)
+    result = synapse.expand_batch(graph, 2, gen, target=6)
+    assert len(result["failures"]) == 1, result
+    assert result["failures"][0]["label"] == "덧셈"
+    assert result["expanded"] == ["수학"] and result["total_added"] == 6
+    print("expand batch failure isolation ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -240,4 +287,6 @@ if __name__ == "__main__":
     test_semantic_judge_decides_candidate()
     test_category_coverage_retry_fills_missing()
     test_category_still_missing_is_coaching()
+    test_expand_batch_picks_unexpanded_and_totals()
+    test_expand_batch_continues_after_failure()
     print("test_synapse all passed")

@@ -706,6 +706,879 @@
    "category": "반례",
    "verified": false,
    "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x7c07b45da2",
+   "rel": "정의된 집합",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "xe82eb753bd",
+   "rel": "주장한 인물",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "proof",
+   "rel": "근거 방법",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x58f7bb47b1",
+   "rel": "연구 대상",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x8932679a45",
+   "rel": "학습 단계",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x79d91170be",
+   "rel": "사용 분야",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x52298c1db4",
+   "rel": "연관 식",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "xe1756fd771",
+   "rel": "비교 대상",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x8cfa7af433",
+   "rel": "비교 명제",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "xff40788fd5",
+   "rel": "비유적 적용",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x4c2c2bab05",
+   "rel": "특수 환경",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "xf02fbde52a",
+   "rel": "비유적 확장",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x6998ab6d06",
+   "rel": "설정의 기초",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x9095ebbcdf",
+   "rel": "확장 도구",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "equality",
+   "rel": "관계 유형",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "commutative",
+   "rel": "연산 성질",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x88ed439b01",
+   "rel": "확정성",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x8f68b892f7",
+   "rel": "인식 방식",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "xe9a5a21a53",
+   "rel": "현대적 정의",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "expr",
+   "to": "x74fa024b17",
+   "rel": "반대 개념",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "zero",
+   "rel": "이전 수",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "two",
+   "rel": "다음 수",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x7c07b45da2",
+   "rel": "상위 분류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x3ce90b99e5",
+   "rel": "구성 요소",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "xacb521417b",
+   "rel": "기호 체계",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x25c2be6947",
+   "rel": "역사적 표현",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "set",
+   "rel": "정의 대상",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "xa40dc9c732",
+   "rel": "연산 결과",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "xba7e146e2d",
+   "rel": "연산 결과",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x47b3160932",
+   "rel": "기준",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "xacbc8cdd04",
+   "rel": "성질",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x10f8ba0d3c",
+   "rel": "성질",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x2559226532",
+   "rel": "성질",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x7de595478d",
+   "rel": "성질",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x1fac881c64",
+   "rel": "작업",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x794fb3f09b",
+   "rel": "작업",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x100dcf5260",
+   "rel": "작업",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "xba7e146e2d",
+   "rel": "작업",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "x1243e407cb",
+   "rel": "작업",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "one",
+   "to": "xdb501fdb2c",
+   "rel": "작업",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x0b035a2d22",
+   "rel": "연산의 결과",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x7c07b45da2",
+   "rel": "정의된 집합",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x2d56557721",
+   "rel": "정의된 집합",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x4193cb5a9e",
+   "rel": "정의된 집합",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xa09765d66d",
+   "rel": "확장된 연산",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x7a64f2495a",
+   "rel": "확장된 연산",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xf67f662075",
+   "rel": "확장된 연산",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x7c225d42e5",
+   "rel": "발견자",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xac16032bbc",
+   "rel": "발상 배경",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "arabic",
+   "rel": "표기 체계",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xb1073cf007",
+   "rel": "실생활 적용",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x5b71bcdff1",
+   "rel": "실생활 적용",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xc4eaa0661f",
+   "rel": "실생활 적용",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xe3ab711abb",
+   "rel": "한계 상황",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x02202c5148",
+   "rel": "한계 상황",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x70c2939c56",
+   "rel": "계산 단계",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xb710d3e4d3",
+   "rel": "계산 단계",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x7f5062ba78",
+   "rel": "계산 단계",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xefef46ceb3",
+   "rel": "연산의 결과에 영향을 주는 요소",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x10ba1870ef",
+   "rel": "정수 배를 더하는 연산",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x99420e35a0",
+   "rel": "합을 개수로 나눈 값",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x58f9a271e6",
+   "rel": "합계에서 필요한 양을 초과한 부분",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "xa8af129d3e",
+   "rel": "합산된 금액이 빚으로 전환됨",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "addition",
+   "to": "x6302b848e2",
+   "rel": "실수 합산 시 발생할 수 있는 오차",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x3f44dc9bf1",
+   "rel": "증명의 대상이 되는 명제",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xdec72a36fb",
+   "rel": "증명 대상",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x059822e8db",
+   "rel": "증명의 한 종류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x132d559f84",
+   "rel": "증명의 한 종류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xe301357f2d",
+   "rel": "증명의 한 종류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "aristotle",
+   "rel": "증명 체계 정립자",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x1122d4bcba",
+   "rel": "증명 이론 발전",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xdef337f880",
+   "rel": "증명의 주요 적용처",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xf0ce3f4a19",
+   "rel": "증명의 사회적 적용",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xd7562ef4b3",
+   "rel": "증명의 실증적 적용",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x6ff193608c",
+   "rel": "증명 실패 원인",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xf078ff0f72",
+   "rel": "증명의 이론적 한계",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x538ff41291",
+   "rel": "증명 시작",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "xff40788fd5",
+   "rel": "증명 진행",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proof",
+   "to": "x971d67d0ec",
+   "rel": "증명 종료",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "xff40788fd5",
+   "rel": "관련 개념",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "xbb61c694b7",
+   "rel": "관련 개념",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x13f14577b7",
+   "rel": "관련 개념",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x0d0adc403b",
+   "rel": "분류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x6e15f1453f",
+   "rel": "분류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x74070c4c57",
+   "rel": "분류",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "xee3c067527",
+   "rel": "기원",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x3c0d3c60da",
+   "rel": "기원",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x96e5bb1ae8",
+   "rel": "기원",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x877943f893",
+   "rel": "쓰임",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x66253d9dcb",
+   "rel": "쓰임",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "xa32b7d5cfd",
+   "rel": "쓰임",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "xf078ff0f72",
+   "rel": "반례",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x4a22aa76c8",
+   "rel": "반례",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x78e493fd47",
+   "rel": "반례",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x2e84d13fc0",
+   "rel": "절차",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "proof",
+   "rel": "절차",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "formal_system",
+   "to": "x1606f5e740",
+   "rel": "절차",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
   }
  ],
  "nodes": [
@@ -1155,6 +2028,816 @@
    "depth": 1,
    "verified": false,
    "source": "small-model"
+  },
+  {
+   "id": "x7c07b45da2",
+   "label": "자연수",
+   "kind": "수집합",
+   "desc": "1, 2, 3... 으로 이어지는 양의 정수들의 집합",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "xe82eb753bd",
+   "label": "피타고라스",
+   "kind": "수학자",
+   "desc": "고대 그리스 수학자로 1+1=2의 엄밀한 증명을 시도",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x58f7bb47b1",
+   "label": "정수론",
+   "kind": "수학 분야",
+   "desc": "정수의 성질을 연구하는 수학의 한 분야",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x8932679a45",
+   "label": "초등학교 수학",
+   "kind": "교육 단계",
+   "desc": "가장 기초적인 산수 교육에서 먼저 배우는 개념",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x79d91170be",
+   "label": "회계 계산",
+   "kind": "실무 적용",
+   "desc": "자산과 부채, 수익과 비용 등을 합산할 때 활용",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x52298c1db4",
+   "label": "이항 정리",
+   "kind": "대수학 개념",
+   "desc": "(a+b)^n 전개 시 첫 항이 a^n 이며 1+1 구조와 관련",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "xe1756fd771",
+   "label": "부등식",
+   "kind": "수학적 관계",
+   "desc": "1+1=2 가 아닌 1+1>2 나 1+1<2 같은 관계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x8cfa7af433",
+   "label": "페르마의 마지막 정리",
+   "kind": "수학적 명제",
+   "desc": "n>2 일 때 1+1=2 형태가 성립하지 않는 경우와 대비",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x4c2c2bab05",
+   "label": "유한체",
+   "kind": "대수 구조",
+   "desc": "특정 모듈로 연산에서 1+1=0 이 되는 경우",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "xf02fbde52a",
+   "label": "비유클리드 기하학",
+   "kind": "수학 체계",
+   "desc": "공간 곡률에 따라 직관적인 합이 달라질 수 있음",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x6998ab6d06",
+   "label": "공리 시스템",
+   "kind": "논리 기반",
+   "desc": "1+1=2 를 증명하기 위해 선택된 공리들",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x9095ebbcdf",
+   "label": "수학적 귀납법",
+   "kind": "증명 기법",
+   "desc": "1+1=2 를 바탕으로 더 큰 수의 성질을 증명",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x88ed439b01",
+   "label": "결정론",
+   "kind": "철학적 개념",
+   "desc": "주어진 조건에서 결과가 반드시 2 로 결정됨",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x8f68b892f7",
+   "label": "직관적 사고",
+   "kind": "인지 과정",
+   "desc": "아주 어린 아이나 일반인이 직관적으로 이해하는 방식",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xe9a5a21a53",
+   "label": "집합론",
+   "kind": "수학 기초",
+   "desc": "1 개의 원소와 1 개의 원소를 합집합으로 만듦",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x74fa024b17",
+   "label": "부정 명제",
+   "kind": "논리 형식",
+   "desc": "1+1=2 가 거짓인 경우를 논리적으로 배제",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x3ce90b99e5",
+   "label": "원소",
+   "kind": "개념",
+   "desc": "집합을 이루는 개별 항목",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "xacb521417b",
+   "label": "유니코드",
+   "kind": "표준",
+   "desc": "1을 표현하는 국제 표준 문자 코드",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x25c2be6947",
+   "label": "로마 숫자 I",
+   "kind": "기호",
+   "desc": "고대 로마에서 사용된 1의 표기",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "xa40dc9c732",
+   "label": "지수 0",
+   "kind": "수학적 성질",
+   "desc": "어떤 수의 0 제곱은 1이 됨",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xba7e146e2d",
+   "label": "승수 1",
+   "kind": "수학적 성질",
+   "desc": "어떤 수에 1을 곱하면 그 수 자신",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x47b3160932",
+   "label": "단위",
+   "kind": "측정",
+   "desc": "량을 측정할 때 기준이 되는 기본 단위",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xacbc8cdd04",
+   "label": "홀수",
+   "kind": "수학적 성질",
+   "desc": "2로 나누어 떨어지지 않는 수로 1은 홀수",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x10f8ba0d3c",
+   "label": "소수",
+   "kind": "수학적 성질",
+   "desc": "1보다 큰 가장 작은 소수",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x2559226532",
+   "label": "연속성",
+   "kind": "수학적 성질",
+   "desc": "실수 집합에서 1과 0 사이에는 다른 자연수가 없음",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x7de595478d",
+   "label": "계수",
+   "kind": "수학적 성질",
+   "desc": "다항식에서 항의 앞부분에 오는 수",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x1fac881c64",
+   "label": "1을 더하는",
+   "kind": "수학적 연산",
+   "desc": "자연수에서 다음 수를 구하는 첫 단계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x794fb3f09b",
+   "label": "1을 빼는",
+   "kind": "수학적 연산",
+   "desc": "자연수에서 이전 수를 구하는 첫 단계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x100dcf5260",
+   "label": "1로 나누는",
+   "kind": "수학적 연산",
+   "desc": "어떤 수를 1로 나누면 그 수 자신",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x1243e407cb",
+   "label": "1로 비교하는",
+   "kind": "수학적 연산",
+   "desc": "두 수의 크기를 1 단위로 비교",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "xdb501fdb2c",
+   "label": "1로 분류하는",
+   "kind": "수학적 연산",
+   "desc": "데이터를 1 개씩 그룹으로 나누기",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x0b035a2d22",
+   "label": "복수",
+   "kind": "수학",
+   "desc": "두 개 이상의 수를 합한 결과",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x2d56557721",
+   "label": "정수",
+   "kind": "수학",
+   "desc": "음수와 양수를 포함하는 집합",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x4193cb5a9e",
+   "label": "실수",
+   "kind": "수학",
+   "desc": "유리수와 무리수를 포함하는 집합",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "xa09765d66d",
+   "label": "벡터 합",
+   "kind": "수학",
+   "desc": "방향과 크기를 가진 양의 합",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x7a64f2495a",
+   "label": "행렬 합",
+   "kind": "수학",
+   "desc": "행과 열의 크기가 같은 행렬의 합",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "xf67f662075",
+   "label": "다항식 합",
+   "kind": "수학",
+   "desc": "다항식의 계수를 같은 항끼리 더하는 연산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x7c225d42e5",
+   "label": "아키메데스",
+   "kind": "인물",
+   "desc": "기원전 3 세기 그리스 수학자",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "xac16032bbc",
+   "label": "인도 수학",
+   "kind": "역사",
+   "desc": "고대 인도에서 발달한 계산법",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "xb1073cf007",
+   "label": "재무 계산",
+   "kind": "응용",
+   "desc": "금액을 더하여 총액을 구함",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x5b71bcdff1",
+   "label": "물리 힘 합성",
+   "kind": "응용",
+   "desc": "여러 힘의 벡터 합을 구함",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xc4eaa0661f",
+   "label": "데이터 집계",
+   "kind": "응용",
+   "desc": "통계 데이터를 합산하여 평균 계산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xe3ab711abb",
+   "label": "무한대",
+   "kind": "개념",
+   "desc": "무한대끼리 더할 경우 정의되지 않음",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x02202c5148",
+   "label": "비교 불가능",
+   "kind": "개념",
+   "desc": "차원이 다른 양을 더할 수 없음",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x70c2939c56",
+   "label": "연속적 계산",
+   "kind": "과정",
+   "desc": "소수점 이하 자리수부터 오른쪽으로 진행",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "xb710d3e4d3",
+   "label": "반수",
+   "kind": "개념",
+   "desc": "각 자리수의 숫자를 더한 후 반수 처리",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x7f5062ba78",
+   "label": "반올림",
+   "kind": "규칙",
+   "desc": "소수점 제거 시 마지막 자리수 기준 처리",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "xefef46ceb3",
+   "label": "부호",
+   "kind": "속성",
+   "desc": "양수나 음수인지에 따라 합산 결과가 달라짐",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x10ba1870ef",
+   "label": "배수",
+   "kind": "수학적 객체",
+   "desc": "같은 수를 여러 번 더하는 것을 나타냄",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x99420e35a0",
+   "label": "평균",
+   "kind": "통계량",
+   "desc": "데이터 집합의 중심 경향성을 나타내는 합계 기반 개념",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x58f9a271e6",
+   "label": "여분",
+   "kind": "상태",
+   "desc": "예산을 초과하거나 용량을 넘은 경우를 의미",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "xa8af129d3e",
+   "label": "부채",
+   "kind": "경제적 개념",
+   "desc": "지출 합계가 수입을 초과하여 발생하는 상태",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x6302b848e2",
+   "label": "부동소수점",
+   "kind": "데이터 타입",
+   "desc": "컴퓨터에서 실수를 표현할 때 정밀도 문제가 발생함",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x3f44dc9bf1",
+   "label": "논리식",
+   "kind": "추론 도구",
+   "desc": "증명 과정에서 다루어지는 논리적 구조",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "xdec72a36fb",
+   "label": "타오토폴로지",
+   "kind": "명제",
+   "desc": "논리적으로 항상 참인 명제",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x059822e8db",
+   "label": "귀납법",
+   "kind": "증명 기법",
+   "desc": "유추나 패턴을 통해 결론을 도출하는 방법",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x132d559f84",
+   "label": "역귀납법",
+   "kind": "증명 기법",
+   "desc": "결론을 가정하고 역으로 증명하는 방법",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "xe301357f2d",
+   "label": "반증법",
+   "kind": "증명 기법",
+   "desc": "반례를 찾아내어 명제가 거짓임을 보이는 방법",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x1122d4bcba",
+   "label": "기원전 4 세기",
+   "kind": "시기",
+   "desc": "서양 논리학의 체계적 증명 이론이 시작된 시대",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "xdef337f880",
+   "label": "수학 논문",
+   "kind": "문서",
+   "desc": "수학적 정리의 타당성을 입증하는 문서",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xf0ce3f4a19",
+   "label": "법적 판결",
+   "kind": "결론",
+   "desc": "증거를 통해 사실 관계를 규명하는 법적 절차",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xd7562ef4b3",
+   "label": "과학적 실험",
+   "kind": "절차",
+   "desc": "가설을 검증하기 위한 반복적 실험 과정",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x6ff193608c",
+   "label": "반례 존재",
+   "kind": "상황",
+   "desc": "일반화된 명제가 특정 경우에서 성립하지 않음",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "xf078ff0f72",
+   "label": "불완전성 정리",
+   "kind": "한계",
+   "desc": "일부 수학적 체계 내에서 증명 불가능한 명제가 존재함",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x538ff41291",
+   "label": "가정 설정",
+   "kind": "단계",
+   "desc": "증명하려는 명제나 보조정리를 가정하는 단계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x971d67d0ec",
+   "label": "결론 도출",
+   "kind": "단계",
+   "desc": "원래 증명하려는 명제가 논리적으로 도출되었음을 확인",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "xbb61c694b7",
+   "label": "수식 논리",
+   "kind": "개념",
+   "desc": "수학적 객체와 관계로 구성된 논리 시스템",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x13f14577b7",
+   "label": "자연 논리",
+   "kind": "개념",
+   "desc": "언어적 추론 구조를 형식화한 논리 체계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "관련 개념"
+  },
+  {
+   "id": "x0d0adc403b",
+   "label": "일차 논리",
+   "kind": "개념",
+   "desc": "개체와 술어를 다루는 가장 일반적인 형식 체계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x6e15f1453f",
+   "label": "고전 논리",
+   "kind": "개념",
+   "desc": "진리값이 오직 참과 거짓으로만 결정되는 논리",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "x74070c4c57",
+   "label": "모달 논리",
+   "kind": "개념",
+   "desc": "필연성과 가능성 같은 모달 연산자를 포함하는 논리",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "분류"
+  },
+  {
+   "id": "xee3c067527",
+   "label": "루트 폰 노이만",
+   "kind": "개념",
+   "desc": "현대 형식 논리 체계의 구조적 기초를 다진 수학자",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x3c0d3c60da",
+   "label": "프랑크 플레트",
+   "kind": "개념",
+   "desc": "형식 논리학의 초기 발전과 공리화 작업에 기여한 논리학자",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x96e5bb1ae8",
+   "label": "19 세기 수학 혁명",
+   "kind": "개념",
+   "desc": "비모순성과 완전성 탐구가 체계화되기 시작한 역사적 배경",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "기원"
+  },
+  {
+   "id": "x877943f893",
+   "label": "컴파일러 설계",
+   "kind": "개념",
+   "desc": "프로그램 코드를 기계어로 변환하는 논리 규칙 적용",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x66253d9dcb",
+   "label": "디지털 회로 설계",
+   "kind": "개념",
+   "desc": "트랜지스터 기반 논리 게이트의 동작 원리 정의",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "xa32b7d5cfd",
+   "label": "법률 계약 분석",
+   "kind": "개념",
+   "desc": "계약 조건의 논리적 모순 검증 및 해석",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "쓰임"
+  },
+  {
+   "id": "x4a22aa76c8",
+   "label": "결정 불가능 문제",
+   "kind": "개념",
+   "desc": "알고리즘으로 모든 명제의 참/거짓을 판단할 수 없는 경우",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x78e493fd47",
+   "label": "비모순적 공리 집합",
+   "kind": "개념",
+   "desc": "공리들 사이에서 모순이 발생할 수 있는 비일관적 상태",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "반례"
+  },
+  {
+   "id": "x2e84d13fc0",
+   "label": "공리화 단계",
+   "kind": "개념",
+   "desc": "추론 규칙을 명확한 공리로 정의하는 초기 단계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
+  },
+  {
+   "id": "x1606f5e740",
+   "label": "모델 검증 단계",
+   "kind": "개념",
+   "desc": "형식 체계가 특정 해석에서 성립하는지 확인하는 단계",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model",
+   "category": "절차"
   }
  ],
  "note": "하나를 배우면 관련 분류 전체에 노드가 생기고, 다음 학습은 기존 노드에 붙는다. 연결 강도는 사용·검증으로 변한다(헤브 학습).",
@@ -1222,6 +2905,358 @@
    ],
    "nodes": 65,
    "edges": 101,
+   "max_depth": 1
+  },
+  {
+   "date": "2026-12-14T19:57:56",
+   "node": "expr",
+   "label": "1+1=2",
+   "target": 20,
+   "proposed": 20,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 16,
+   "attached_existing": 4,
+   "semantic_attached": [
+    {
+     "label": "수학적 증명",
+     "matched": "증명",
+     "score": 0.7092
+    },
+    {
+     "label": "동치식",
+     "matched": "같음",
+     "score": 0.6803
+    },
+    {
+     "label": "가환법칙",
+     "matched": "교환법칙",
+     "score": 0.8131
+    }
+   ],
+   "semantic_candidates": [
+    {
+     "label": "수학적 증명",
+     "candidate": "증명",
+     "score": 0.7092,
+     "verdict": "same"
+    },
+    {
+     "label": "정수론",
+     "candidate": "수학",
+     "score": 0.6765,
+     "verdict": "different"
+    },
+    {
+     "label": "수학적 귀납법",
+     "candidate": "공리 시스템",
+     "score": 0.6625,
+     "verdict": "different"
+    },
+    {
+     "label": "동치식",
+     "candidate": "같음",
+     "score": 0.6803,
+     "verdict": "same"
+    },
+    {
+     "label": "가환법칙",
+     "candidate": "교환법칙",
+     "score": 0.8131,
+     "verdict": "same"
+    },
+    {
+     "label": "집합론",
+     "candidate": "집합",
+     "score": 0.6559,
+     "verdict": "different"
+    },
+    {
+     "label": "부정 명제",
+     "candidate": "명제",
+     "score": 0.728,
+     "verdict": "different"
+    }
+   ],
+   "semantic_check": "ok",
+   "category_coverage": {
+    "관련 개념": 3,
+    "분류": 3,
+    "기원": 4,
+    "쓰임": 4,
+    "반례": 3,
+    "절차": 3
+   },
+   "missing_categories": [],
+   "retry_proposed": 0,
+   "rejected": [],
+   "nodes": 81,
+   "edges": 121,
+   "max_depth": 1
+  },
+  {
+   "date": "2026-12-14T19:58:31",
+   "node": "one",
+   "label": "1",
+   "target": 20,
+   "proposed": 20,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 15,
+   "attached_existing": 5,
+   "semantic_attached": [
+    {
+     "label": "1로 곱하는",
+     "matched": "승수 1",
+     "score": 0.8884
+    }
+   ],
+   "semantic_candidates": [
+    {
+     "label": "연속성",
+     "candidate": "자연수",
+     "score": 0.7122,
+     "verdict": "different"
+    },
+    {
+     "label": "1을 빼는",
+     "candidate": "1을 더하는",
+     "score": 0.7962,
+     "verdict": "different"
+    },
+    {
+     "label": "1로 나누는",
+     "candidate": "승수 1",
+     "score": 0.7369,
+     "verdict": "different"
+    },
+    {
+     "label": "1로 곱하는",
+     "candidate": "승수 1",
+     "score": 0.8884,
+     "verdict": "same"
+    }
+   ],
+   "semantic_check": "ok",
+   "category_coverage": {
+    "관련 개념": 2,
+    "분류": 2,
+    "기원": 3,
+    "쓰임": 3,
+    "반례": 4,
+    "절차": 6
+   },
+   "missing_categories": [],
+   "retry_proposed": 0,
+   "rejected": [],
+   "nodes": 96,
+   "edges": 141,
+   "max_depth": 1
+  },
+  {
+   "date": "2026-12-14T19:59:21",
+   "node": "addition",
+   "label": "덧셈",
+   "target": 20,
+   "proposed": 18,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 22,
+   "attached_existing": 2,
+   "semantic_attached": [],
+   "semantic_candidates": [
+    {
+     "label": "실수",
+     "candidate": "정수",
+     "score": 0.7799,
+     "verdict": "different"
+    },
+    {
+     "label": "행렬 합",
+     "candidate": "벡터 합",
+     "score": 0.6967,
+     "verdict": "different"
+    },
+    {
+     "label": "다항식 합",
+     "candidate": "행렬 합",
+     "score": 0.7205,
+     "verdict": "different"
+    },
+    {
+     "label": "물리 힘 합성",
+     "candidate": "다항식 합",
+     "score": 0.6718,
+     "verdict": "different"
+    },
+    {
+     "label": "반수",
+     "candidate": "다항식 합",
+     "score": 0.6623,
+     "verdict": "different"
+    },
+    {
+     "label": "배수",
+     "candidate": "복수",
+     "score": 0.7601,
+     "verdict": "different"
+    },
+    {
+     "label": "평균",
+     "candidate": "데이터 집계",
+     "score": 0.7535,
+     "verdict": "different"
+    },
+    {
+     "label": "부채",
+     "candidate": "여분",
+     "score": 0.7122,
+     "verdict": "different"
+    }
+   ],
+   "semantic_check": "ok",
+   "category_coverage": {
+    "관련 개념": 6,
+    "분류": 7,
+    "기원": 3,
+    "쓰임": 3,
+    "반례": 2,
+    "절차": 3
+   },
+   "missing_categories": [],
+   "retry_proposed": 6,
+   "rejected": [],
+   "nodes": 118,
+   "edges": 165,
+   "max_depth": 1
+  },
+  {
+   "date": "2026-12-14T19:59:52",
+   "node": "proof",
+   "label": "증명",
+   "target": 20,
+   "proposed": 15,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 13,
+   "attached_existing": 2,
+   "semantic_attached": [],
+   "semantic_candidates": [
+    {
+     "label": "논리식",
+     "candidate": "증명",
+     "score": 0.7325,
+     "verdict": "different"
+    },
+    {
+     "label": "역귀납법",
+     "candidate": "귀납법",
+     "score": 0.7699,
+     "verdict": "different"
+    },
+    {
+     "label": "반증법",
+     "candidate": "역귀납법",
+     "score": 0.7709,
+     "verdict": "different"
+    },
+    {
+     "label": "결론 도출",
+     "candidate": "증명",
+     "score": 0.7055,
+     "verdict": "different"
+    }
+   ],
+   "semantic_check": "ok",
+   "category_coverage": {
+    "관련 개념": 2,
+    "분류": 3,
+    "기원": 2,
+    "쓰임": 3,
+    "반례": 2,
+    "절차": 3
+   },
+   "missing_categories": [],
+   "retry_proposed": 0,
+   "rejected": [],
+   "nodes": 131,
+   "edges": 180,
+   "max_depth": 1
+  },
+  {
+   "date": "2026-12-14T20:00:21",
+   "node": "formal_system",
+   "label": "형식 체계",
+   "target": 20,
+   "proposed": 18,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 15,
+   "attached_existing": 3,
+   "semantic_attached": [
+    {
+     "label": "논리 연산자",
+     "matched": "논리 연산",
+     "score": 0.9108
+    },
+    {
+     "label": "증명 구성 단계",
+     "matched": "증명",
+     "score": 0.7248
+    }
+   ],
+   "semantic_candidates": [
+    {
+     "label": "논리 연산자",
+     "candidate": "논리 연산",
+     "score": 0.9108,
+     "verdict": "same"
+    },
+    {
+     "label": "수식 논리",
+     "candidate": "논리식",
+     "score": 0.6634,
+     "verdict": "different"
+    },
+    {
+     "label": "자연 논리",
+     "candidate": "수식 논리",
+     "score": 0.714,
+     "verdict": "different"
+    },
+    {
+     "label": "일차 논리",
+     "candidate": "수식 논리",
+     "score": 0.6567,
+     "verdict": "different"
+    },
+    {
+     "label": "모달 논리",
+     "candidate": "명제 양화",
+     "score": 0.671,
+     "verdict": "different"
+    },
+    {
+     "label": "증명 구성 단계",
+     "candidate": "증명",
+     "score": 0.7248,
+     "verdict": "same"
+    }
+   ],
+   "semantic_check": "ok",
+   "category_coverage": {
+    "관련 개념": 3,
+    "분류": 3,
+    "기원": 3,
+    "쓰임": 3,
+    "반례": 3,
+    "절차": 3
+   },
+   "missing_categories": [],
+   "retry_proposed": 0,
+   "rejected": [],
+   "nodes": 146,
+   "edges": 198,
    "max_depth": 1
   }
  ]
