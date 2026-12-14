@@ -866,6 +866,63 @@ def test_understand_json_parse_retries_once():
     print("understand json parse retry ok")
 
 
+def test_understand_wrong_desc_corrected_or_blocks_understood():
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "prime", "label": "소수", "kind": "개념",
+         "desc": "1보다 큰 가장 작은 소수", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": True,
+         "understanding": {"history": [
+             {"question": "옛 소수 문제", "answer": "맞는답",
+              "verdict": "맞음", "phase": "first",
+              "date": "2026-12-14T23:43:00"}]}},
+        {"id": "nocorr", "label": "정정 없는 원리", "kind": "개념",
+         "desc": "틀린 설명", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": False},
+    ]
+    # 과거 로그의 desc_correct=false가 이해됨 소수를 수리 후보로 만든다
+    graph["understanding_log"] = [{"details": [
+        {"label": "소수", "desc_correct": False, "understood": True}]}]
+    picked = [n["label"] for n in
+              synapse.understand_candidates(graph, "1+1=2", 2)]
+    assert picked[0] == "소수", picked
+    counts = {}
+
+    def fake_big(prompt):
+        if "이해 문제 출제" in prompt:
+            assert "corrected_desc" in prompt
+            label = "소수" if "원리 이름: 소수" in prompt else "정정 없는 원리"
+            counts[label] = counts.get(label, 0) + 1
+            qobj = {"valid": True, "desc_correct": False,
+                    "question": f"{label} 새 문제{counts[label]}",
+                    "rubric": ["핵심"], "answer_key": "요지",
+                    "check_method": "반례: 경계 입력에서 깨지는지 확인"}
+            if label == "소수":
+                qobj["corrected_desc"] = \
+                    "1보다 크고 1과 자기 자신으로만 나누어지는 자연수"
+            return json.dumps(qobj, ensure_ascii=False)
+        if "이해 답 채점" in prompt:
+            return json.dumps({"verdict": "맞음", "reason": "이유"},
+                              ensure_ascii=False)
+        raise AssertionError(prompt[:50])
+
+    result = synapse.understand_round(
+        graph, "1+1=2", 2, lambda prompt: "맞는답", fake_big)
+    by_label = {n["label"]: n for n in graph["nodes"]}
+    # 정정 설명이 오면 설명 교체+이력 보존 후 이해됨 유지
+    assert by_label["소수"]["desc"].startswith("1보다 크고 1과")
+    assert by_label["소수"]["desc_history"][0]["old_desc"] == \
+        "1보다 큰 가장 작은 소수"
+    assert by_label["소수"]["understood"] is True
+    assert result["desc_corrections"] == 1, result
+    # 정정 설명이 없으면 두 문제 통과해도 이해됨을 붙이지 않는다
+    assert by_label["정정 없는 원리"]["understood"] is False
+    detail = [d for d in result["details"]
+              if d["label"] == "정정 없는 원리"][0]
+    assert detail["understood_blocked_desc"] is True, detail
+    print("understand wrong desc correction/block ok")
+
+
 def test_harvest_inverse_prompt_bans_invented_terms():
     graph = fake_graph()
     angle, guide = [a for a in synapse.HARVEST_ANGLES
@@ -924,6 +981,7 @@ if __name__ == "__main__":
     test_understand_prioritizes_failed_and_second_coaching()
     test_understand_confirm_invalid_retries_question()
     test_understand_json_parse_retries_once()
+    test_understand_wrong_desc_corrected_or_blocks_understood()
     test_harvest_inverse_prompt_bans_invented_terms()
     test_lock_blocks_concurrent_and_replaces_stale()
     print("test_synapse all passed")

@@ -1158,7 +1158,10 @@ def build_question_prompt(problem_label, node, angle, avoid_questions):
         "판정하세요. 지어낸 인물·용어, 뜻이 없는 이름 나열, 문제와 "
         "무관한 일반론이면 valid=false로 하고 이유는 한 줄로 쓰세요. "
         "노드 설명이 틀렸어도 이름이 실재하는 원리면 valid=true로 하고 "
-        "desc_correct=false로 표시하세요."
+        "desc_correct=false로 표시하되, corrected_desc에 올바른 설명을 "
+        "한 문장으로 반드시 쓰세요. 설명이 틀린 채로 이해됨 표시가 "
+        "붙는 것을 막기 위해 정정 설명이 없으면 이해됨을 붙이지 "
+        "않습니다(2026-12-14 이해 11라운드 소수 노드 실측)."
         + (" 이 원리는 이미 유효 판정을 받아 문제를 낸 적이 있으니 "
            "valid=false로 뒤집지 말고 문제 출제에 집중하세요"
            "(2026-12-14 이해 7라운드에서 확인 문제 출제가 유효 "
@@ -1186,7 +1189,9 @@ def build_question_prompt(problem_label, node, angle, avoid_questions):
         "이해 2라운드에서 재시험이 첫 문제와 같은 주장 반박형으로 "
         f"나온 사례 확인).\n이미 낸 문제:\n{avoid}\n\n"
         "출력은 JSON 객체 하나만, 설명 없이 짧게:\n"
-        '{"valid": true, "desc_correct": true, "question": "문제", '
+        '{"valid": true, "desc_correct": true, '
+        '"corrected_desc": "desc_correct=false일 때만 올바른 설명", '
+        '"question": "문제", '
         '"rubric": ["채점 핵심 1", "채점 핵심 2"], '
         '"check_method": "반례: 구체적 확인 방법", '
         '"answer_key": "정답 요지"}\n'
@@ -1257,6 +1262,44 @@ def build_coaching_prompt(problem_label, node, question, rubric,
     )
 
 
+def _flag_wrong_desc_from_log(graph):
+    """과거 understanding_log에서 desc_correct=false였는데 정정 없이
+    이해됨이 붙은 노드(2026-12-14 소수)를 수리 후보로 표시한다.
+    이미 정정한 노드(desc_corrected)는 다시 표시하지 않는다."""
+    by_label = {n["label"]: n for n in graph["nodes"]}
+    for entry in graph.get("understanding_log", []):
+        for d in entry.get("details", []):
+            node = by_label.get(d.get("label"))
+            if (node is not None and d.get("desc_correct") is False
+                    and not node.get("desc_corrected")):
+                node["desc_correct"] = False
+
+
+def _apply_desc_correction(node, qobj, detail):
+    """출제 판정이 설명 오류(desc_correct=false)면 corrected_desc로
+    노드 설명을 교체하고 옛 설명을 이력에 남긴다. 정정 설명이 없으면
+    False를 돌려 이해됨 표시를 막는다."""
+    if qobj.get("desc_correct") is not False:
+        if qobj.get("desc_correct") is True:
+            node["desc_correct"] = True
+        return True
+    corrected = str(qobj.get("corrected_desc") or "").strip()
+    if corrected and corrected != str(node.get("desc", "")).strip():
+        node.setdefault("desc_history", []).append({
+            "old_desc": node.get("desc", ""),
+            "new_desc": corrected[:300],
+            "date": datetime.datetime.now().isoformat(timespec="seconds")})
+        node["desc"] = corrected[:300]
+        node["desc_correct"] = True
+        node["desc_corrected"] = True
+        detail["desc_corrected"] = True
+        detail["corrected_desc"] = node["desc"]
+        return True
+    node["desc_correct"] = False
+    detail["desc_correction_missing"] = True
+    return False
+
+
 def understand_candidates(graph, problem_label, count):
     """코칭 받고도 실패해 남은 노드를 먼저 재시험하고, 그다음 각도
     그룹을 돌아가며 연결 많은 새 노드를 고른다. 이해됨·격리·기원류 제외.
@@ -1266,9 +1309,15 @@ def understand_candidates(graph, problem_label, count):
     for e in graph["edges"]:
         degree[e["from"]] = degree.get(e["from"], 0) + 1
         degree[e["to"]] = degree.get(e["to"], 0) + 1
-    pending, groups = [], {}
+    _flag_wrong_desc_from_log(graph)
+    pending, groups, repair = [], {}, []
     for n in problem_nodes(graph, problem_label):
-        if n.get("understood") or n.get("quarantined"):
+        if n.get("quarantined"):
+            continue
+        if n.get("understood"):
+            # 이해됨이어도 설명이 틀린 채면 수리 후보로 먼저 뽑는다.
+            if n.get("desc_correct") is False:
+                repair.append(n)
             continue
         hist = n.get("understanding", {}).get("history", [])
         if hist:
@@ -1290,8 +1339,11 @@ def understand_candidates(graph, problem_label, count):
     # 늘지 않는다. 새 원리가 없을 때만 다시 뽑는다.
     stuck = [t[3] for t in pending
              if len(t[3].get("coaching_notes", [])) >= 4]
-    picked = [t[3] for t in pending
-              if len(t[3].get("coaching_notes", [])) < 4][:count]
+    # 수리 후보는 라운드당 1개만 넣어 새 원리 이해가 멈추지 않게 한다.
+    picked = repair[:1]
+    picked += [t[3] for t in pending
+               if len(t[3].get("coaching_notes", [])) < 4]
+    picked = picked[:count]
     for angle in groups:
         groups[angle].sort(key=lambda t: t[:2])
     while len(picked) < count:
@@ -1456,6 +1508,7 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                     raise RuntimeError("새 문제가 이전 문제와 같음")
                 detail["valid"] = True
                 detail["desc_correct"] = qobj.get("desc_correct")
+                desc_ok = _apply_desc_correction(node, qobj, detail)
                 if valid_check_method(qobj.get("check_method")):
                     if not node.get("check_method"):
                         detail["check_method_stored"] = True
@@ -1488,6 +1541,14 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                         # 서로 다른 새 문제 2개 통과해야 이해됨이다.
                         phase = "confirm"
                         continue
+                    if not desc_ok:
+                        # 설명이 틀린 채 정정도 없으면 문제를 풀어도
+                        # 이해됨을 붙이지 않는다. 이미 붙어 있던
+                        # 수리 후보는 표시를 풀어 다음 라운드에 다시
+                        # 정정 기회를 준다.
+                        node["understood"] = False
+                        detail["understood_blocked_desc"] = True
+                        break
                     node["understood"] = True
                     break
                 if asked >= 3:
@@ -1530,6 +1591,8 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         "coaching_count": sum(d.get("coaching_events", 0) for d in valid),
         "check_methods_stored": sum(
             1 for d in valid if d.get("check_method_stored")),
+        "desc_corrections": sum(
+            1 for d in valid if d.get("desc_corrected")),
         "table_coaching_nodes": sum(
             1 for d in valid if d.get("table_coaching")
             or d.get("table_required")),
@@ -1547,7 +1610,7 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         k: summary[k] for k in
         ("date", "problem", "attempted", "valid", "invalid_quarantined",
          "first_attempted", "first_pass", "first_pass_rate",
-         "coaching_count", "check_methods_stored",
+         "coaching_count", "check_methods_stored", "desc_corrections",
          "table_coaching_nodes",
          "retest_attempted", "retest_pass", "retest_pass_rate",
          "understood_before", "understood_after", "big_calls",
