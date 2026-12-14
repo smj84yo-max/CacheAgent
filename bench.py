@@ -160,69 +160,79 @@ def _num_pat(n):
     return [r"(?<!\d)%s(?!\d)" % format(n, ","), r"(?<!\d)%d(?!\d)" % n]
 
 def generate_generalization(seed):
-    """seed로 재현 가능한 새 문제 12개. 각 항목: 분야, 질문, 패턴, 정답, 절차."""
+    """seed로 재현 가능한 새 문제 12개 (hard-v2). 각 항목: 분야, 질문, 패턴, 정답, 절차.
+    v1 12/12라 변별력이 없어 자릿수·연산 단계·조합 깊이를 올렸다."""
     rng = random.Random(seed)
     qs = []
-    # 1) 자리올림/받아내림/곱셈 절차 (4)
-    for _ in range(2):
-        a, b = rng.randint(2789, 9876), rng.randint(1789, 8976)
-        qs.append(("일반화-산술", "%d 더하기 %d는 얼마인가요?" % (a, b),
-                   _num_pat(a + b), str(a + b), "자리올림 덧셈: 일의 자리부터 더하고 10 넘으면 다음 자리로 올린다"))
-    a, b = rng.randint(5123, 9876), rng.randint(1789, 4987)
-    qs.append(("일반화-산술", "%d 빼기 %d는 얼마인가요?" % (a, b),
-               _num_pat(a - b), str(a - b), "받아내림 뺄셈: 자리마다 모자라면 윗자리에서 10을 빌린다"))
-    a, b = rng.randint(127, 987), rng.randint(23, 97)
+    # 1) 산술 절차 (4): 6자리 덧셈, 3자리x3자리, 연산 연결, 나눗셈 나머지
+    a, b = rng.randint(278914, 987654), rng.randint(178925, 897654)
+    qs.append(("일반화-산술", "%d 더하기 %d는 얼마인가요?" % (a, b),
+               _num_pat(a + b), str(a + b), "6자리 자리올림 덧셈: 일의 자리부터 자리마다 올림을 기록한다"))
+    a, b = rng.randint(127, 987), rng.randint(123, 987)
     qs.append(("일반화-산술", "%d 곱하기 %d는 얼마인가요?" % (a, b),
-               _num_pat(a * b), str(a * b), "곱셈: 한 자리씩 곱한 부분곱을 자리수 맞춰 더한다"))
-    # 2) 아는 부품의 새 조합 코딩 (4)
-    n, m = rng.randint(6, 12), rng.randint(2, 4)
-    val = sum(x * x for x in range(1, n + 1) if x % m == 0)
+               _num_pat(a * b), str(a * b), "3자리x3자리 곱셈: 부분곱 3개를 자리수 맞춰 더한다"))
+    a, b, c, d = rng.randint(128, 987), rng.randint(127, 876), rng.randint(7, 29), rng.randint(111, 999)
+    val = (a + b) * c - d
+    qs.append(("일반화-산술", "(%d + %d) × %d - %d는 얼마인가요?" % (a, b, c, d),
+               _num_pat(val), str(val), "괄호 먼저, 곱셈 다음, 뺄셈 마지막 순서로 단계별 기록한다"))
+    a, b = rng.randint(12345, 98765), rng.randint(37, 97)
+    qs.append(("일반화-산술", "%d를 %d로 나눈 나머지는 얼마인가요?" % (a, b),
+               _num_pat(a % b), str(a % b), "몫을 구해 곱한 값을 빼고 나머지가 나누는 수보다 작은지 확인한다"))
+    # 2) 코딩 새 조합 (4): 중첩 조건, 딕셔너리+리스트, 정렬 키, 문자열 필터
+    n, m, k = rng.randint(18, 30), rng.randint(2, 4), rng.randint(3, 7)
+    val = sum(x for x in range(1, n + 1) if x % m == 0 and x % k != 0)
     qs.append(("일반화-코딩",
-               "파이썬에서 sum(x*x for x in range(1, %d) if x %% %d == 0)의 값은 무엇인가요?" % (n + 1, m),
-               _num_pat(val), str(val), "조건에 맞는 수만 골라 제곱해 합산한다"))
-    word = rng.choice(["cacheagent", "synapse", "generalize", "procedure"])
-    i, j = rng.randint(1, 3), rng.randint(5, len(word) - 1)
-    ans = word[i:j].upper()
+               "파이썬에서 sum(x for x in range(1, %d) if x %% %d == 0 and x %% %d != 0)의 값은 무엇인가요?" % (n + 1, m, k),
+               _num_pat(val), str(val), "두 조건을 모두 만족하는 수만 나열한 뒤 합산한다"))
+    keys = rng.sample(["사과", "배", "포도", "감", "귤", "복숭아"], 5)
+    # 5 이상과 미만이 섞이게 해 답이 0으로 퇴화하지 않게 한다
+    vals = [rng.randint(5, 9), rng.randint(5, 9), rng.randint(2, 4), rng.randint(2, 9), rng.randint(2, 9)]
+    rng.shuffle(vals)
+    dct = dict(zip(keys, vals))
+    val = sum(v * v for v in dct.values() if v >= 5)
     qs.append(("일반화-코딩",
-               "파이썬에서 '%s'[%d:%d].upper()의 값은 무엇인가요?" % (word, i, j),
-               [re.escape(ans)], ans, "슬라이싱으로 부분 문자열을 자른 뒤 대문자로 바꾼다"))
-    base = rng.sample(range(2, 30), 6)
-    extra = rng.sample(range(2, 30), 4)
-    val = len(set(base) & set(extra))
+               "파이썬에서 d = %s 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?" % (dct,),
+               _num_pat(val), str(val), "값만 추려 5 이상인 것만 제곱해 합산한다"))
+    pairs = [(name, rng.randint(11, 99)) for name in rng.sample(["민준", "서연", "지훈", "하은", "도윤", "수아"], 5)]
+    # 동점 시 원래 순서 유지(안정 정렬)를 그대로 계산에 반영
+    ans = sorted(pairs, key=lambda p: p[1])[1][0]
     qs.append(("일반화-코딩",
-               "파이썬에서 len(set(%s) & set(%s))의 값은 무엇인가요?" % (base, extra),
-               _num_pat(val), str(val), "두 집합의 교집합을 구해 원소 수를 센다"))
-    k = rng.randint(3, 9)
-    val = sum(range(k)) * 2 - k
+               "파이썬에서 sorted(%s, key=lambda p: p[1])[1][0]의 값은 무엇인가요?" % (pairs,),
+               [re.escape(ans)], ans, "두 번째 원소 기준으로 정렬한 뒤 인덱스 1의 이름을 고른다"))
+    word = rng.choice(["cacheagent", "synapse", "generalize", "procedure", "escalation"])
+    vowels = set("aeiou")
+    ans = "".join(ch for ch in word if ch not in vowels).upper()
     qs.append(("일반화-코딩",
-               "파이썬에서 sum(range(%d)) * 2 - %d의 값은 무엇인가요?" % (k, k),
-               _num_pat(val), str(val), "range 합을 구한 뒤 연산자 우선순위대로 계산한다"))
-    # 3) 규칙을 바꾼 추론 (4)
-    a, b = rng.randint(3, 19), rng.randint(3, 19)
-    val = a * b - (a + b)
+               "파이썬에서 ''.join(c for c in '%s' if c not in 'aeiou').upper()의 값은 무엇인가요?" % word,
+               [re.escape(ans)], ans, "모음을 제거한 글자를 순서대로 이어 대문자로 바꾼다"))
+    # 3) 규칙 바꾼 추론 (4): 중첩 연산, 2단계 점화, 나머지 요일+역방향, 4명 순서
+    a, b, c = rng.randint(3, 19), rng.randint(3, 19), rng.randint(3, 19)
+    inner = b * c - (b + c)
+    val = a * inner - (a + inner)
     qs.append(("일반화-규칙",
-               "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. %d⊕%d는 얼마인가요?" % (a, b),
-               _num_pat(val), str(val), "정의된 규칙에 숫자를 그대로 대입해 계산한다"))
-    start, mul, sub = rng.randint(2, 9), rng.randint(2, 3), rng.randint(1, 7)
+               "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. %d⊕(%d⊕%d)는 얼마인가요?" % (a, b, c),
+               _num_pat(val), str(val), "괄호 안 연산부터 계산해 중간값을 기록한 뒤 바깥 연산에 대입한다"))
+    start, mul, add = rng.randint(2, 9), rng.randint(2, 3), rng.randint(1, 9)
     seq = [start]
-    for _ in range(3):
-        seq.append(seq[-1] * mul - sub)
+    for _ in range(4):
+        seq.append(seq[-1] * mul + add if len(seq) % 2 == 1 else seq[-1] - add)
+    nxt = seq[-1] * mul + add if len(seq) % 2 == 1 else seq[-1] - add
     qs.append(("일반화-규칙",
-               "수열 %s 다음에 올 수는 무엇인가요? (규칙: 앞 수에 %d를 곱하고 %d를 뺀다)"
-               % (", ".join(map(str, seq)), mul, sub),
-               _num_pat(seq[-1] * mul - sub), str(seq[-1] * mul - sub),
-               "주어진 점화 규칙을 마지막 항에 적용한다"))
+               "수열 %s 다음에 올 수는 무엇인가요? (규칙: ×%d+%d와 -%d를 번갈아 적용, 첫 단계는 ×%d+%d)"
+               % (", ".join(map(str, seq)), mul, add, add, mul, add),
+               _num_pat(nxt), str(nxt), "단계가 홀짝 중 어디인지 세어 다음 규칙을 정한다"))
     days = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
-    today, offset = rng.randint(0, 6), rng.choice([9, 10, 15, 23, 30])
-    ans = days[(today + offset) % 7]
+    today, offset = rng.randint(0, 6), rng.choice([37, 50, 65, 100, 123])
+    ans = days[(today - offset) % 7]
     qs.append(("일반화-규칙",
-               "오늘이 %s이면 %d일 후는 무슨 요일인가요?" % (days[today], offset),
-               [ans], ans, "7일 주기로 나눈 나머지만큼 요일을 민다"))
-    a, b, c = rng.sample(["민준", "서연", "지훈", "하은", "도윤"], 3)
+               "오늘이 %s이면 %d일 전은 무슨 요일인가요?" % (days[today], offset),
+               [ans], ans, "7로 나눈 나머지만큼 요일을 거꾸로 민다"))
+    a, b, c, d = rng.sample(["민준", "서연", "지훈", "하은", "도윤", "수아"], 4)
+    # a>b, c>b, b>d, a>c -> 가장 큰 a, 두 번째 c
     qs.append(("일반화-규칙",
-               "%s는 %s보다 키가 크고, %s는 %s보다 키가 큽니다. 가장 작은 사람은 누구인가요?"
-               % (a, b, b, c),
-               [re.escape(c)], c, "크기 관계를 이어 붙여 순서를 정한다"))
+               "%s는 %s보다 크고, %s는 %s보다 크고, %s는 %s보다 크고, %s는 %s보다 큽니다. 두 번째로 큰 사람은 누구인가요?"
+               % (a, b, c, b, b, d, a, c),
+               [re.escape(c)], c, "비교 관계를 모두 이어 전체 순서를 만든 뒤 두 번째를 고른다"))
     return qs
 
 def check_final(answer, patterns):
@@ -270,7 +280,7 @@ def run_generalize(seed=None, limit=None):
             e["correct"] += 1 if r["correct"] else 0
     toks = [r["tok_s"] for r in rows if r["tok_s"]]
     summary = {"date": time.strftime("%Y-%m-%d %H:%M"), "mode": "generalize",
-               "seed": seed, "model": cache_agent.MODEL, "score": score,
+               "seed": seed, "level": "hard-v2", "model": cache_agent.MODEL, "score": score,
                "total": len(rows), "total_s": total_s,
                "avg_tok_s": round(sum(toks) / len(toks), 1) if toks else None,
                "by_category": by_cat, "by_source": by_source,
