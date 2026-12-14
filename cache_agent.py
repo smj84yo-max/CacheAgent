@@ -51,6 +51,11 @@ NVIDIA_KEY_FILE = Path(os.environ.get(
 NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 BIG_MODEL_LOCAL = os.environ.get(
     "CACHE_AGENT_BIG_MODEL_LOCAL", "hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL")
+# 노트 사용 학습 어댑터(adapter-v2) 경로: adapter_server.py가 따로 돈다.
+# backend: ollama(기본, 맨몸) / adapter(어댑터+좁힌 노트). 어댑터 서버가
+# 없거나 실패하면 Ollama 경로로 폴백하고 adapter_error를 남긴다.
+ADAPTER_URL = os.environ.get("CACHE_AGENT_ADAPTER_URL", "http://127.0.0.1:18767")
+BACKEND = os.environ.get("CACHE_AGENT_BACKEND", "ollama")
 
 SYSTEM_PROMPT = (
     "당신은 한국어로 답하는 로컬 도우미입니다. "
@@ -758,6 +763,67 @@ def generate(question, context=None, wrong_notes=None, history=None,
     return _generate_prompt("\n\n".join(parts))
 
 
+_CODING_MARKERS = ("파이썬", "코드", "def ", "sum(", "sorted(", "join(",
+                   "range(", ".values()", "lambda")
+
+
+def is_coding_question(question):
+    """코딩 질문 판정. 실측(2026-12-15 재현 평가)에서 어댑터+노트 코딩은
+    6/11로 맨몸 8/11보다 낮았다. 코딩에는 노트를 주입하지 않는다."""
+    q = question or ""
+    return any(m in q for m in _CODING_MARKERS)
+
+
+def select_note(question, skills=None, explicit_note=None):
+    """어댑터에 줄 노트를 하나로 좁힌다. (note, dropped_reason) 반환.
+
+    노트만 준 평가는 맨몸보다 낮았으므로(합산 34/65 대 48/65) 관련 없는
+    노트는 주지 않는다: 명시 노트가 있으면 그것 하나, 없으면 키워드
+    2개 이상 맞은 기술 절차 1개만. 코딩 질문은 노트를 버린다.
+    """
+    if is_coding_question(question):
+        if explicit_note or skills:
+            return None, "coding_note_dropped"
+        return None, None
+    if explicit_note:
+        return explicit_note, None
+    for sk in (skills or []):
+        if sk.get("score", 0) >= 2:
+            return "[%s] %s" % (sk["name"], sk["procedure"]), None
+    return None, None
+
+
+def unload_ollama_model():
+    """어댑터 로딩 전에 Ollama 9B를 VRAM에서 내린다 (동시 상주 금지)."""
+    body = json.dumps({"model": MODEL, "keep_alive": 0}).encode("utf-8")
+    req = urllib.request.Request(
+        OLLAMA_URL + "/api/generate", data=body,
+        headers={"Content-Type": "application/json; charset=utf-8"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            r.read()
+        return True
+    except Exception:
+        return False
+
+
+def adapter_generate(question, note=None, max_new_tokens=512):
+    """adapter_server.py 호출. (answer, tok_s, gen_tokens) 반환."""
+    unload_ollama_model()
+    body = json.dumps({"question": question, "note": note,
+                       "max_new_tokens": max_new_tokens}).encode("utf-8")
+    req = urllib.request.Request(
+        ADAPTER_URL + "/generate", data=body,
+        headers={"Content-Type": "application/json; charset=utf-8"})
+    with urllib.request.urlopen(req, timeout=900) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    if data.get("error"):
+        raise RuntimeError(data["error"])
+    elapsed = data.get("elapsed_s") or 0
+    tok_s = round(data["gen_tokens"] / elapsed, 1) if elapsed else None
+    return data.get("answer", "").strip(), tok_s, int(data.get("gen_tokens") or 0)
+
+
 # ---------- 확신도 검증 (자기점검) ----------
 # 평소 질문에 점검 비용을 붙이지 않는다. 이미 틀린 적 있는 질문(오답 노트 있음)만
 # 답을 한 번 더 점검하고, 맞음이 확인될 때만 캐시에 저장한다. 틀림·불확실이면
@@ -874,7 +940,11 @@ def big_generate(question, wrong_notes=None, max_tokens=1536):
 
 
 def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=None,
-        use_escalation=True, save_cache=True, use_skills=True):
+        use_escalation=True, save_cache=True, use_skills=True,
+        backend=None, note=None):
+    backend = backend or BACKEND
+    if backend not in ("ollama", "adapter"):
+        backend = "ollama"
     started = time.perf_counter()
     turns = clean_history(history)
     dependent = bool(turns) and is_context_dependent(question)
@@ -912,7 +982,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
                     "elapsed_ms": round((time.perf_counter() - started) * 1000),
                     "tok_s": None,
                 }
-        if not ensure_ollama():
+        if backend != "adapter" and not ensure_ollama():
             raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
         doc_hits = search_docs(question) if (use_docs and not dependent) else []
         context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
@@ -921,10 +991,38 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
         # 맥락 의존 경로는 건드리지 않는다. 표 형식 절차는 압축하지 않는다.
         skills = (search_skills(question)
                   if (use_skills and not dependent and not doc_hits) else [])
-        answer, tok_s, gen_tokens = generate(question, context=context,
-                                 wrong_notes=wrong_notes or None,
-                                 history=turns if dependent else None,
-                                 skills=skills or None)
+        adapter_error = None
+        note_used = None
+        note_dropped = None
+        source_override = None
+        if backend == "adapter" and not dependent and not doc_hits:
+            note_used, note_dropped = select_note(
+                question, skills=skills, explicit_note=note)
+            if wrong_notes:
+                warn = _wrong_prompt(wrong_notes)
+                note_used = (note_used + "\n" + warn) if note_used else warn
+            try:
+                answer, tok_s, gen_tokens = adapter_generate(
+                    question, note=note_used)
+                source_override = "adapter_note" if note_used else "adapter"
+            except Exception as e:
+                # 어댑터 서버가 없으면 기존 Ollama 경로로 폴백한다.
+                adapter_error = str(e)[:200]
+                if not ensure_ollama():
+                    raise
+                answer, tok_s, gen_tokens = generate(
+                    question, wrong_notes=wrong_notes or None,
+                    skills=skills or None)
+        else:
+            if backend == "adapter":
+                adapter_error = "문서 근거·맥락 의존 질문은 Ollama 경로 사용"
+                if not ensure_ollama():
+                    raise RuntimeError(
+                        "Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
+            answer, tok_s, gen_tokens = generate(question, context=context,
+                                     wrong_notes=wrong_notes or None,
+                                     history=turns if dependent else None,
+                                     skills=skills or None)
         if skills:
             # 일반 ask는 채점하지 않으므로 uses만 올린다 (성공/실패는 평가에서만)
             for sk in skills:
@@ -936,7 +1034,8 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
         repeated_wrong = any(answer == n["wrong_answer"] for n in wrong_notes)
         check = None
         if (needs_self_check(wrong_notes) and not dependent
-                and not doc_hits and not repeated_wrong):
+                and not doc_hits and not repeated_wrong
+                and not source_override):
             check = self_check(question, answer, wrong_notes)
         if doc_hits:
             # 문서가 바뀌면 답이 낡으므로 문서 근거 답은 캐시에 저장하지 않는다
@@ -1020,14 +1119,19 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
             conn.execute(
                 "INSERT INTO qa(norm, question, answer, model, created_at) VALUES(?,?,?,?,?) "
                 "ON CONFLICT(norm) DO UPDATE SET answer=excluded.answer, model=excluded.model",
-                (normalize(question), question, answer, MODEL,
+                (normalize(question), question, answer,
+                 "adapter-v2" if source_override else MODEL,
                  time.strftime("%Y-%m-%d %H:%M:%S")),
             )
         bump(conn, "model_calls")
         conn.commit()
         return {
             "answer": answer,
-            "source": "model",
+            "source": source_override or "model",
+            "backend": backend,
+            "note_used": bool(note_used),
+            "note_dropped": note_dropped,
+            "adapter_error": adapter_error,
             "skills_used": skills_used,
             "wrong_notes_avoided": len(wrong_notes),
             "repeated_wrong": repeated_wrong,
@@ -1052,7 +1156,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
 # 평균 시간·토큰. 모델을 부른 질문은 절감 0으로 보수적으로 잡고, 승격(big)은
 # 기준선과의 차이(보통 음수)를 그대로 기록한다. 기준선 표본이 없으면 절감은
 # 모른다고(None) 남긴다 — 주장하지 않고 측정한다.
-MODEL_SOURCES = ("model", "docs", "big")
+MODEL_SOURCES = ("model", "docs", "big", "adapter", "adapter_note")
 
 
 def _baseline(conn):
@@ -1105,11 +1209,12 @@ def log_query(question, result):
 
 
 def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
-        use_escalation=True, save_cache=True, use_skills=True):
+        use_escalation=True, save_cache=True, use_skills=True,
+        backend=None, note=None):
     result = _ask_inner(question, use_cache=use_cache, use_tools=use_tools,
                          use_docs=use_docs, history=history,
                          use_escalation=use_escalation, save_cache=save_cache,
-                         use_skills=use_skills)
+                         use_skills=use_skills, backend=backend, note=note)
     try:
         return log_query(question, result)
     except Exception:
@@ -1166,6 +1271,7 @@ def stats():
                 "skill_list": [{"name": n, "uses": u, "successes": s,
                                 "failures": f} for n, u, s, f in skill_rows],
                 "embed_model": EMBED_MODEL, "big_provider": big_provider(),
+                "backend_default": BACKEND, "adapter_url": ADAPTER_URL,
                 "savings": savings_summary(conn),
                 "meta": meta,
                 "top": [{"question": q, "hits": h} for q, h in top],
@@ -1194,6 +1300,7 @@ font-size:15px;cursor:pointer}
 button:disabled{opacity:.5}
 .card{margin-top:18px;background:#1d212b;border:1px solid #2b3140;border-radius:12px;
 padding:16px 18px;white-space:pre-wrap;line-height:1.65}
+.adapter,.adapter_note{background:#3d2a17;color:#fdba74}
 .badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;margin-bottom:10px}
 .cache{background:#173d2a;color:#5eead4}.similar{background:#3d3417;color:#fde68a}
 .model{background:#1e2a4a;color:#93c5fd}
@@ -1206,6 +1313,8 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 <div class="sub">캐시에 있으면 즉시, 없으면 작은 로컬 모델이 답하고 저장합니다.</div>
 <div class="row">
 <input id="q" placeholder="질문을 입력하세요" autofocus>
+<select id="backend" style="padding:12px;border-radius:10px;border:1px solid #333a47;background:#1d212b;color:#e8eaf0">
+<option value="ollama">맨몸</option><option value="adapter">어댑터</option></select>
 <button id="b">묻기</button>
 <button id="reset" style="background:#2b3140">대화 초기화</button>
 </div>
@@ -1218,13 +1327,13 @@ document.getElementById('reset').onclick=()=>{turns=[];out.innerHTML='';q.focus(
 async function loadStats(){try{const s=await (await fetch('/api/stats')).json();const v=s.savings;
 document.getElementById('stats').textContent='연산 절감(추정): 누적 '+(v.saved_ms_est/1000).toFixed(1)+'초 · 모델 호출 회피 '+v.model_calls_avoided+'회 · 회피 토큰 약 '+v.saved_tokens_est+' · 절감률 '+(v.savings_pct_est===null?'기준선 표본 없음':v.savings_pct_est+'%')+' (기준선: 모델 단독 실측 '+v.baseline_samples+'건 평균)';}catch(e){}}
 loadStats();
-const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델',big:'큰 모델 승격 · 캐시에 증류 저장'};
+const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델',big:'큰 모델 승격 · 캐시에 증류 저장',adapter:'어댑터 생성 (노트 없음)',adapter_note:'어댑터 + 좁힌 노트'};
 async function go(){
   const text=q.value.trim(); if(!text) return;
   b.disabled=true; out.innerHTML='<div class="card">생각 중...</div>';
   try{
     const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({question:text,history:turns.slice(-4)})});
+      body:JSON.stringify({question:text,history:turns.slice(-4),backend:document.getElementById('backend').value})});
     const d=await r.json();
     if(d.error) throw new Error(d.error);
     turns.push({question:text,answer:d.answer}); loadStats();
@@ -1233,6 +1342,8 @@ async function go(){
       d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
       d.escalation?('승격: '+d.escalation.provider+' · '+d.escalation.reason+(d.escalation.error?(' · 실패 '+d.escalation.error):'')):'',
       (d.skills_used&&d.skills_used.length)?('기술 절차 주입: '+d.skills_used.join(', ')):'',
+      d.note_dropped?('노트 주입 생략: '+d.note_dropped):'',
+      d.adapter_error?('어댑터 폴백: '+d.adapter_error):'',
       d.saved_ms_est!==null&&d.saved_ms_est!==undefined?('절감 추정 '+d.saved_ms_est+'ms · 토큰 '+d.saved_tokens_est):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
@@ -1294,7 +1405,9 @@ class Handler(BaseHTTPRequestHandler):
                     source="ui"))
             else:
                 self.send_json(ask(str(data.get("question", "")).strip(),
-                               history=data.get("history")))
+                               history=data.get("history"),
+                               backend=data.get("backend"),
+                               note=data.get("note")))
         except Exception as e:
             self.send_json({"error": str(e)}, status=500)
 
@@ -1315,6 +1428,8 @@ def main():
     p_ask.add_argument("--no-cache", action="store_true")
     p_ask.add_argument("--no-tools", action="store_true")
     p_ask.add_argument("--no-docs", action="store_true")
+    p_ask.add_argument("--backend", choices=["ollama", "adapter"], default=None)
+    p_ask.add_argument("--note", default=None, help="어댑터에 줄 관련 노트 1개")
     p_search = sub.add_parser("search")
     p_search.add_argument("question")
     p_wrong = sub.add_parser("wrong")
@@ -1333,7 +1448,8 @@ def main():
 
     if args.cmd == "ask":
         print(json.dumps(ask(args.question, use_cache=not args.no_cache,
-                             use_tools=not args.no_tools, use_docs=not args.no_docs),
+                             use_tools=not args.no_tools, use_docs=not args.no_docs,
+                             backend=args.backend, note=args.note),
                          ensure_ascii=False, indent=2))
     elif args.cmd == "search":
         print(json.dumps(search_docs(args.question), ensure_ascii=False, indent=2))

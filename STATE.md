@@ -1,6 +1,6 @@
 # CacheAgent 상태
 
-최종 갱신: 2026-12-15 07:39 KST (이해 루프 40라운드 완료, 이해된 원리 44→45)
+최종 갱신: 2026-12-15 08:40 KST (어댑터 실제 경로 연결·부분 비교, 기본 경로는 맨몸 유지, 5분 루프는 사용자 지시로 중단 상태)
 
 ## 목표
 캐시 + 작은 로컬 모델(Qwen3.5-9B Q4_K_M)로, 큰 모델을 부르는 횟수를 줄이면서
@@ -8,6 +8,24 @@
 자료는 송만종님 GitHub에 계속 올린다.
 
 ## 현재 검증된 것
+
+- 어댑터 실제 답변 경로 연결 (2026-12-15 07:54~08:40 KST, 사용자 승인 1회 작업):
+  adapter_server.py(F:\python3.10, 포트 18767, 베이스 4bit+adapter-v2 lazy load)와
+  cache_agent backend 선택(ollama 기본 / adapter, 웹 UI 선택·API backend·CLI --backend)을
+  연결했다. 노트는 관련 노트 1개로 좁히고(select_note: 명시 노트 또는 키워드 2개 이상
+  맞은 기술 절차 1개), 코딩 질문은 실측상 어댑터+노트 코딩이 맨몸보다 낮아 노트를
+  버린다(note_dropped=coding_note_dropped). 출처는 adapter/adapter_note로 구분되고
+  어댑터 서버가 없으면 Ollama로 폴백하며 adapter_error를 남긴다. test_adapter PC 통과,
+  웹 서버 재시작 후 /api/stats에서 backend_default=ollama·adapter_url 확인.
+  연결 전후 비교(adapter_compare.py, 새 seed 1797288987~8, 학습 겹침 3개 제외 21문제,
+  캐시·도구·문서·승격 끔): 맨몸 Ollama 20/21 완료. 어댑터는 실제 ask 경로로
+  source=adapter_note/adapter 답변이 나오는 것까지 확인했으나 생성이 문제당 수 분으로
+  느려(15문제까지 약 35분, GPU 사용률 14%·VRAM 8,279MiB) 15문제에서 중단했다.
+  같은 첫 15문제 기준 맨몸 14/15, 어댑터 13/15로 우위가 없고 속도도 크게 나빠,
+  기본 경로는 맨몸 Ollama로 유지하고 어댑터 서버 예약 작업(CacheAgentAdapter)은
+  비활성화·프로세스 종료했다(VRAM 443MiB로 회복 확인). 어댑터 경로는 선택지로만 남는다.
+  느린 원인은 확정하지 못했다(추론 스택·디코딩 설정 점검 필요). 전체 21문제 어댑터
+  완주와 웹 UI에서 어댑터로 묻는 실측은 하지 못했다.
 - 위치: PC `F:\CacheAgent`, 웹 UI http://127.0.0.1:18766/ (예약 작업 CacheAgent, 로그인 시 자동 시작)
 - 모델: hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M, Ollama 포트 11435, 모델 폴더 D:\Ollama-Qwen38\models
 - 생성 속도 실측: 초당 약 49.9토큰 (Qwen3.8-27B는 초당 약 1.6토큰)
