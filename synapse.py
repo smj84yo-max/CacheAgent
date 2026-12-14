@@ -552,15 +552,24 @@ def parse_verify(text):
 RISKY_KINDS = {"인물", "수학자", "철학자", "과학자", "역사"}
 
 
+def is_risky(node):
+    """기원 관점·인물류 노드. 작은 모델 판정만으로 확정하지 않는다."""
+    return (node.get("category") == "기원"
+            or node.get("kind") in RISKY_KINDS)
+
+
 def verify_sample(graph, count, judge_fn, labels=None, trusted=False,
-                  judge_name="small"):
+                  judge_name="small", skip_risky=False):
     """미검증 노드 표본을 사실 판정한다. 맞음만 verified로 올리고,
     틀림은 격리(quarantined)해 재사용을 막으며 오답 기록을 남긴다.
     불확실은 코칭 후보로 표시한다. labels를 주면 그 노드를 먼저 넣고
-    나머지를 미검증 표본으로 채운다."""
+    나머지를 미검증 표본으로 채운다. skip_risky면 표본 채우기에서
+    기원·인물 노드를 건너뛴다(명시한 labels는 그대로 넣는다)."""
     by_label = {n["label"]: n for n in graph["nodes"]}
     targets = [by_label[lb] for lb in (labels or []) if lb in by_label]
     for node in unverified_nodes(graph):
+        if skip_risky and is_risky(node):
+            continue
         if len(targets) >= count:
             break
         if node not in targets:
@@ -581,9 +590,7 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False,
         # (2026-12-14 프랑크 플레트·피타고라스 실측). 기원 관점·인물류는
         # 큰 모델 판정(trusted) 없이는 맞음이어도 불확실로 내리고
         # 코칭 후보로 남긴다.
-        if (verdict == "맞음" and not trusted
-                and (node.get("category") == "기원"
-                     or node.get("kind") in RISKY_KINDS)):
+        if verdict == "맞음" and not trusted and is_risky(node):
             verdict = "불확실"
             reason = ("작은 모델 판정으로는 기원·인물 사실을 확정할 수 "
                       f"없음 (원판정 맞음: {reason})")
@@ -618,6 +625,61 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False,
         {k: summary[k] for k in ("date", "judge", "checked", "passed",
                                  "wrong", "uncertain", "pass_rate")})
     return summary
+
+
+def verify_cascade(graph, count, small_fn, big_fn=None):
+    """검증 표본 확대: 비위험 노드 count개를 작은 모델로 먼저 판정하고,
+    불확실한 것만 큰 모델로 재판정한다(승격 비율을 낮게 유지).
+    작은/큰 판정 일치율은 재판정한 부분집합에서만 재므로, 작은 모델이
+    통과시킨 노드의 오통과율은 이 수치에 안 들어감을 함께 기록한다."""
+    before = graph_stats(graph)
+    small = verify_sample(graph, count, small_fn, skip_risky=True)
+    escalated = list(small["uncertain"])
+    big = None
+    if escalated and big_fn is not None:
+        big = verify_sample(graph, len(escalated), big_fn,
+                            labels=escalated, trusted=True,
+                            judge_name="big")
+    small_verdict = {r["label"]: r["verdict"] for r in small["results"]}
+    final_verdict = dict(small_verdict)
+    pairs = []
+    if big is not None:
+        for r in big["results"]:
+            pairs.append({"label": r["label"],
+                          "small": small_verdict.get(r["label"]),
+                          "big": r["verdict"]})
+            final_verdict[r["label"]] = r["verdict"]
+    agreed = sum(1 for p in pairs if p["small"] == p["big"])
+    final = {"passed": sum(1 for v in final_verdict.values()
+                           if v == "맞음"),
+             "wrong": [lb for lb, v in final_verdict.items()
+                       if v == "틀림"],
+             "uncertain": [lb for lb, v in final_verdict.items()
+                           if v == "불확실"]}
+    return {
+        "mode": "cascade", "requested": count,
+        "checked": small["checked"],
+        "small": {k: small[k] for k in
+                  ("judge", "checked", "passed", "wrong", "uncertain",
+                   "pass_rate", "failures", "results")},
+        "escalated": escalated,
+        "escalation_rate": (round(len(escalated) / small["checked"], 3)
+                            if small["checked"] else None),
+        "big": ({k: big[k] for k in
+                 ("judge", "checked", "passed", "wrong", "uncertain",
+                  "pass_rate", "failures", "results")}
+                if big is not None else None),
+        "agreement": {"compared": len(pairs), "agreed": agreed,
+                      "rate": (round(agreed / len(pairs), 3)
+                               if pairs else None),
+                      "pairs": pairs,
+                      "note": "재판정한 불확실 부분집합에서만 측정. "
+                              "작은 모델 통과분의 오통과율은 미측정"},
+        "final": final,
+        "failures": small["failures"] + (big["failures"] if big else []),
+        "before": before, "after": graph_stats(graph),
+        "date": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
 
 
 def _small_model_generate(prompt):
@@ -687,6 +749,11 @@ def main(argv=None):
                           help="저장하지 않고 결과만 본다")
     p_verify.add_argument("--big", action="store_true",
                           help="큰 모델로 판정한다 (기원·인물 노드 확정 가능)")
+    p_verify.add_argument("--skip-risky", action="store_true",
+                          help="표본에서 기원·인물 노드를 건너뛴다")
+    p_verify.add_argument("--cascade", action="store_true",
+                          help="비위험 노드를 작은 모델로 판정하고 "
+                               "불확실한 것만 큰 모델로 재판정한다")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -709,18 +776,23 @@ def main(argv=None):
 
     if args.cmd == "verify-sample":
         labels = [s.strip() for s in args.labels.split(",") if s.strip()]
-        if args.big:
+        if args.big or args.cascade:
             import cache_agent
             if cache_agent.big_provider() == "off":
                 print(json.dumps(
                     {"error": "큰 모델 승격 경로가 꺼져 있음 (provider=off)"},
                     ensure_ascii=False))
                 return 1
-        result = verify_sample(
-            graph, args.count,
-            _big_verify_fn if args.big else _verify_fn,
-            labels=labels, trusted=args.big,
-            judge_name="big" if args.big else "small")
+        if args.cascade:
+            result = verify_cascade(graph, args.count, _verify_fn,
+                                    _big_verify_fn)
+        else:
+            result = verify_sample(
+                graph, args.count,
+                _big_verify_fn if args.big else _verify_fn,
+                labels=labels, trusted=args.big,
+                judge_name="big" if args.big else "small",
+                skip_risky=args.skip_risky)
         if not args.dry_run:
             save_graph(graph)
         print(json.dumps(result, ensure_ascii=False, indent=1))

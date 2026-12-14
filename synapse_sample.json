@@ -1873,8 +1873,15 @@
    "kind": "속성",
    "desc": "명제가 사실과 일치하지 않을 때 갖는 값",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "거짓은 명제가 사실과 일치하지 않을 때 갖는 진리값 속성으로, 라벨·설명·연결 개념이 서로 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xff40788fd5",
@@ -1909,8 +1916,15 @@
    "kind": "관련 개념",
    "desc": "전제와 추론 규칙을 통해 얻은 새로운 명제",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "논리에서 결론은 전제와 추론 규칙을 통해 도출된 명제로, 라벨과 설명이 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xcf82f908fc",
@@ -2147,9 +2161,16 @@
    "kind": "논리 기반",
    "desc": "1+1=2 를 증명하기 위해 선택된 공리들",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "공리 시스템은 논리 기반의 공리 집합으로, 1+1=2 같은 명제를 증명하는 데 사용될 수 있어 라벨과 설명이 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x9095ebbcdf",
@@ -2304,9 +2325,16 @@
    "kind": "수학적 성질",
    "desc": "다항식에서 항의 앞부분에 오는 수",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "계수는 다항식의 항에서 변수에 곱해지는 수를 의미하므로 라벨과 설명이 일치하고 사실도 옳다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x1fac881c64",
@@ -2314,9 +2342,16 @@
    "kind": "수학적 연산",
    "desc": "자연수에서 다음 수를 구하는 첫 단계",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "1을 더하는 연산은 자연수의 다음 수를 구하는 기본적인 수학적 연산이므로 라벨과 설명이 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x794fb3f09b",
@@ -2324,9 +2359,20 @@
    "kind": "수학적 연산",
    "desc": "자연수에서 이전 수를 구하는 첫 단계",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "1을 빼는 연산은 자연수에서 해당 수의 바로 이전 수를 구하는 연산과 핵심 내용이 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "wrong_note": {
+    "reason": "자연수에서 1 을 빼는 연산은 0 이 되며, 이전 수를 구하는 첫 단계는 1 에서 2 를 빼는 것이 아니라 1 에서 0 을 빼는 과정이므로 설명이 라벨과 어긋납니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x100dcf5260",
@@ -2738,7 +2784,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "증명하려는 명제 자체를 가정하는 것은 순환 논증이 되어 타당한 증명 단계가 아니다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "증명하려는 명제 자체를 가정하는 것은 순환 논증이 되어 타당한 증명 단계가 아니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x971d67d0ec",
@@ -2746,9 +2804,16 @@
    "kind": "단계",
    "desc": "원래 증명하려는 명제가 논리적으로 도출되었음을 확인",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "라벨과 설명이 논리적 증명에서 목표 명제를 도출하는 단계를 정확히 설명하며 연결된 개념 '증명'과도 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xbb61c694b7",
@@ -2786,9 +2851,16 @@
    "kind": "개념",
    "desc": "진리값이 오직 참과 거짓으로만 결정되는 논리",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "분류"
+   "category": "분류",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "고전 논리는 참과 거짓 두 가지 진리값만을 가지므로 설명이 라벨과 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x74070c4c57",
@@ -2896,9 +2968,16 @@
    "kind": "개념",
    "desc": "알고리즘으로 모든 명제의 참/거짓을 판단할 수 없는 경우",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "결정 불가능 문제는 알고리즘으로 모든 입력(명제)에 대해 참/거짓을 판단할 수 없는 문제를 의미하므로 설명과 부합한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x78e493fd47",
@@ -3399,6 +3478,28 @@
     "프랑크 플레트"
    ],
    "pass_rate": 0.333
+  },
+  {
+   "date": "2026-12-14T20:19:52",
+   "judge": "small",
+   "checked": 10,
+   "passed": 9,
+   "wrong": [
+    "1을 빼는"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.9
+  },
+  {
+   "date": "2026-12-14T20:21:28",
+   "judge": "big",
+   "checked": 10,
+   "passed": 9,
+   "wrong": [
+    "가정 설정"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.9
   }
  ]
 }

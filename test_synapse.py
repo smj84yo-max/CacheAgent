@@ -330,6 +330,50 @@ def test_verify_sample_pass_wrong_uncertain():
     print("verify sample ok")
 
 
+def test_verify_cascade_escalates_only_uncertain():
+    graph = {"nodes": [
+        {"id": "risky", "label": "기원노드", "kind": "개념", "desc": "기원",
+         "depth": 1, "verified": False, "category": "기원"},
+        {"id": "ok", "label": "맞는개념", "kind": "개념", "desc": "맞는 설명",
+         "depth": 1, "verified": False},
+        {"id": "bad", "label": "틀린개념", "kind": "개념", "desc": "틀린 설명",
+         "depth": 1, "verified": False},
+        {"id": "unk1", "label": "애매1", "kind": "개념", "desc": "애매",
+         "depth": 1, "verified": False},
+        {"id": "unk2", "label": "애매2", "kind": "개념", "desc": "애매",
+         "depth": 1, "verified": False}],
+        "edges": [], "expansion_log": []}
+    def small(prompt):
+        if "맞는개념" in prompt:
+            return "판정: 맞음\n이유: 맞다"
+        if "틀린개념" in prompt:
+            return "판정: 틀림\n이유: 틀리다"
+        return "판정: 불확실\n이유: 모른다"
+    big_calls = []
+    def big(prompt):
+        big_calls.append(prompt)
+        if "애매1" in prompt:
+            return "판정: 맞음\n이유: 확인됨"
+        return "판정: 불확실\n이유: 큰 모델도 모른다"
+    result = synapse.verify_cascade(graph, 4, small, big)
+    # 기원 노드는 표본에서 빠지고, 큰 모델은 불확실 2개만 본다
+    assert result["checked"] == 4, result
+    assert result["escalated"] == ["애매1", "애매2"], result
+    assert len(big_calls) == 2
+    assert result["escalation_rate"] == 0.5
+    assert result["agreement"]["compared"] == 2
+    assert result["agreement"]["agreed"] == 1  # 애매2만 불확실 일치
+    assert result["final"]["passed"] == 2
+    assert result["final"]["wrong"] == ["틀린개념"]
+    assert result["final"]["uncertain"] == ["애매2"]
+    by_id = {n["id"]: n for n in graph["nodes"]}
+    assert by_id["risky"].get("verify") is None
+    assert by_id["unk1"]["verified"] is True
+    assert by_id["unk1"]["verify"]["judge"] == "big"
+    assert by_id["bad"]["quarantined"] is True
+    print("verify cascade ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -344,4 +388,5 @@ if __name__ == "__main__":
     test_expand_batch_picks_unexpanded_and_totals()
     test_expand_batch_continues_after_failure()
     test_verify_sample_pass_wrong_uncertain()
+    test_verify_cascade_escalates_only_uncertain()
     print("test_synapse all passed")
