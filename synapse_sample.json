@@ -1,0 +1,662 @@
+{
+ "edges": [
+  {
+   "from": "expr",
+   "rel": "포함",
+   "strength": 1.0,
+   "to": "one"
+  },
+  {
+   "from": "expr",
+   "rel": "결과",
+   "strength": 1.0,
+   "to": "two"
+  },
+  {
+   "from": "expr",
+   "rel": "포함",
+   "strength": 1.0,
+   "to": "plus"
+  },
+  {
+   "from": "expr",
+   "rel": "포함",
+   "strength": 1.0,
+   "to": "equal"
+  },
+  {
+   "from": "expr",
+   "rel": "예시",
+   "strength": 0.95,
+   "to": "addition"
+  },
+  {
+   "from": "expr",
+   "rel": "질문",
+   "strength": 0.8,
+   "to": "why"
+  },
+  {
+   "from": "one",
+   "rel": "이다",
+   "strength": 0.95,
+   "to": "number"
+  },
+  {
+   "from": "two",
+   "rel": "이다",
+   "strength": 0.95,
+   "to": "number"
+  },
+  {
+   "from": "one",
+   "rel": "쓰임",
+   "strength": 0.85,
+   "to": "counting"
+  },
+  {
+   "from": "one",
+   "rel": "기원",
+   "strength": 0.7,
+   "to": "tally"
+  },
+  {
+   "from": "number",
+   "rel": "체계",
+   "strength": 0.85,
+   "to": "arabic"
+  },
+  {
+   "from": "number",
+   "rel": "분야",
+   "strength": 0.9,
+   "to": "math"
+  },
+  {
+   "from": "arabic",
+   "rel": "기원",
+   "strength": 0.8,
+   "to": "india"
+  },
+  {
+   "from": "plus",
+   "rel": "만든 사람",
+   "strength": 0.75,
+   "to": "widmann"
+  },
+  {
+   "from": "equal",
+   "rel": "만든 사람",
+   "strength": 0.75,
+   "to": "recorde"
+  },
+  {
+   "from": "plus",
+   "rel": "분야",
+   "strength": 0.7,
+   "to": "language"
+  },
+  {
+   "from": "equal",
+   "rel": "분야",
+   "strength": 0.7,
+   "to": "language"
+  },
+  {
+   "from": "addition",
+   "rel": "분야",
+   "strength": 0.9,
+   "to": "math"
+  },
+  {
+   "from": "why",
+   "rel": "답",
+   "strength": 0.8,
+   "to": "peano"
+  },
+  {
+   "from": "peano",
+   "rel": "분야",
+   "strength": 0.85,
+   "to": "math"
+  },
+  {
+   "from": "expr",
+   "rel": "다른 체계에서는",
+   "strength": 0.6,
+   "to": "binary"
+  },
+  {
+   "from": "binary",
+   "rel": "쓰임",
+   "strength": 0.9,
+   "to": "computer"
+  },
+  {
+   "from": "widmann",
+   "rel": "분야",
+   "strength": 0.65,
+   "to": "history"
+  },
+  {
+   "from": "recorde",
+   "rel": "분야",
+   "strength": 0.65,
+   "to": "history"
+  },
+  {
+   "from": "tally",
+   "rel": "분야",
+   "strength": 0.7,
+   "to": "history"
+  },
+  {
+   "from": "india",
+   "rel": "분야",
+   "strength": 0.6,
+   "to": "history"
+  },
+  {
+   "from": "one",
+   "to": "successor",
+   "rel": "다음은 2",
+   "strength": 0.9
+  },
+  {
+   "from": "successor",
+   "to": "peano",
+   "rel": "정의",
+   "strength": 0.9
+  },
+  {
+   "from": "zero",
+   "to": "identity",
+   "rel": "이다",
+   "strength": 0.9
+  },
+  {
+   "from": "identity",
+   "to": "addition",
+   "rel": "법칙",
+   "strength": 0.85
+  },
+  {
+   "from": "addition",
+   "to": "commutative",
+   "rel": "법칙",
+   "strength": 0.9
+  },
+  {
+   "from": "addition",
+   "to": "associative",
+   "rel": "법칙",
+   "strength": 0.85
+  },
+  {
+   "from": "one",
+   "to": "cardinality",
+   "rel": "의미",
+   "strength": 0.85
+  },
+  {
+   "from": "two",
+   "to": "cardinality",
+   "rel": "의미",
+   "strength": 0.85
+  },
+  {
+   "from": "cardinality",
+   "to": "set",
+   "rel": "개념",
+   "strength": 0.9
+  },
+  {
+   "from": "set",
+   "to": "math",
+   "rel": "토대",
+   "strength": 0.85
+  },
+  {
+   "from": "why",
+   "to": "proof",
+   "rel": "답하는 방법",
+   "strength": 0.9
+  },
+  {
+   "from": "proof",
+   "to": "axiom",
+   "rel": "출발",
+   "strength": 0.9
+  },
+  {
+   "from": "proof",
+   "to": "theorem",
+   "rel": "결과",
+   "strength": 0.9
+  },
+  {
+   "from": "expr",
+   "to": "proposition",
+   "rel": "이다",
+   "strength": 0.9
+  },
+  {
+   "from": "proposition",
+   "to": "true_false",
+   "rel": "값",
+   "strength": 0.95
+  },
+  {
+   "from": "proposition",
+   "to": "inference",
+   "rel": "재료",
+   "strength": 0.85
+  },
+  {
+   "from": "inference",
+   "to": "syllogism",
+   "rel": "형식",
+   "strength": 0.85
+  },
+  {
+   "from": "syllogism",
+   "to": "aristotle",
+   "rel": "만든 사람",
+   "strength": 0.8
+  },
+  {
+   "from": "true_false",
+   "to": "boolean",
+   "rel": "대수",
+   "strength": 0.9
+  },
+  {
+   "from": "boolean",
+   "to": "and_or",
+   "rel": "연산",
+   "strength": 0.95
+  },
+  {
+   "from": "and_or",
+   "to": "logic_gate",
+   "rel": "구현",
+   "strength": 0.9
+  },
+  {
+   "from": "logic_gate",
+   "to": "computer",
+   "rel": "구성",
+   "strength": 0.95
+  },
+  {
+   "from": "proof",
+   "to": "russell",
+   "rel": "사례",
+   "strength": 0.75
+  },
+  {
+   "from": "formal_system",
+   "to": "godel",
+   "rel": "한계",
+   "strength": 0.85
+  },
+  {
+   "from": "peano",
+   "to": "formal_system",
+   "rel": "예시",
+   "strength": 0.85
+  },
+  {
+   "from": "addition",
+   "to": "algorithm",
+   "rel": "이다",
+   "strength": 0.9
+  },
+  {
+   "from": "algorithm",
+   "to": "carry",
+   "rel": "단계",
+   "strength": 0.85
+  },
+  {
+   "from": "algorithm",
+   "to": "computer",
+   "rel": "실행",
+   "strength": 0.85
+  },
+  {
+   "from": "one",
+   "to": "abstraction",
+   "rel": "결과",
+   "strength": 0.8
+  },
+  {
+   "from": "equal",
+   "to": "equality",
+   "rel": "의미",
+   "strength": 0.95
+  },
+  {
+   "from": "equality",
+   "to": "substitution",
+   "rel": "규칙",
+   "strength": 0.85
+  },
+  {
+   "from": "substitution",
+   "to": "inference",
+   "rel": "규칙",
+   "strength": 0.85
+  },
+  {
+   "from": "axiom",
+   "to": "formal_system",
+   "rel": "구성",
+   "strength": 0.9
+  },
+  {
+   "from": "inference",
+   "to": "formal_system",
+   "rel": "구성",
+   "strength": 0.9
+  },
+  {
+   "from": "boolean",
+   "to": "formal_system",
+   "rel": "예시",
+   "strength": 0.8
+  }
+ ],
+ "nodes": [
+  {
+   "desc": "덧셈의 가장 단순한 예",
+   "id": "expr",
+   "kind": "식",
+   "label": "1+1=2"
+  },
+  {
+   "desc": "하나. 셈의 시작",
+   "id": "one",
+   "kind": "숫자",
+   "label": "1"
+  },
+  {
+   "desc": "둘. 1 다음 수",
+   "id": "two",
+   "kind": "숫자",
+   "label": "2"
+  },
+  {
+   "desc": "더하기 기호",
+   "id": "plus",
+   "kind": "기호",
+   "label": "+"
+  },
+  {
+   "desc": "같다는 기호",
+   "id": "equal",
+   "kind": "기호",
+   "label": "="
+  },
+  {
+   "desc": "수를 나타내는 기호 체계",
+   "id": "number",
+   "kind": "분류",
+   "label": "숫자"
+  },
+  {
+   "desc": "합치는 연산",
+   "id": "addition",
+   "kind": "연산",
+   "label": "덧셈"
+  },
+  {
+   "desc": "수·양·구조의 학문",
+   "id": "math",
+   "kind": "분야",
+   "label": "수학"
+  },
+  {
+   "desc": "개수를 세는 행위",
+   "id": "counting",
+   "kind": "행위",
+   "label": "셈"
+  },
+  {
+   "desc": "0-9 십진 표기, 인도에서 기원해 아랍을 거쳐 전파",
+   "id": "arabic",
+   "kind": "체계",
+   "label": "아라비아 숫자"
+  },
+  {
+   "desc": "십진법과 0의 기원지",
+   "id": "india",
+   "kind": "지역",
+   "label": "인도"
+  },
+  {
+   "desc": "1489년 인쇄물에서 + 기호를 처음 사용한 것으로 알려짐",
+   "id": "widmann",
+   "kind": "인물",
+   "label": "요하네스 비트만"
+  },
+  {
+   "desc": "1557년 = 기호를 만든 웨일스 수학자",
+   "id": "recorde",
+   "kind": "인물",
+   "label": "로버트 레코드"
+  },
+  {
+   "desc": "선 하나가 하나. 가장 오래된 셈 기록",
+   "id": "tally",
+   "kind": "도구",
+   "label": "셈막대"
+  },
+  {
+   "desc": "하나에 하나를 합치면 둘이라는 셈의 정의에서 나옴",
+   "id": "why",
+   "kind": "질문",
+   "label": "왜 1+1=2인가"
+  },
+  {
+   "desc": "자연수를 공리로 정의. 1+1=2를 증명 가능하게 함",
+   "id": "peano",
+   "kind": "이론",
+   "label": "페아노 공리"
+  },
+  {
+   "desc": "컴퓨터의 수 체계. 1+1=10",
+   "id": "binary",
+   "kind": "체계",
+   "label": "이진법"
+  },
+  {
+   "desc": "이진 연산으로 계산",
+   "id": "computer",
+   "kind": "도구",
+   "label": "컴퓨터"
+  },
+  {
+   "desc": "시대와 기원의 기록",
+   "id": "history",
+   "kind": "분야",
+   "label": "역사"
+  },
+  {
+   "desc": "기호로 뜻을 전하는 체계",
+   "id": "language",
+   "kind": "분야",
+   "label": "언어·기호"
+  },
+  {
+   "id": "successor",
+   "label": "다음 수",
+   "kind": "개념",
+   "desc": "n 다음은 n+1. 자연수의 뼈대"
+  },
+  {
+   "id": "zero",
+   "label": "0",
+   "kind": "숫자",
+   "desc": "없음. 덧셈의 항등원"
+  },
+  {
+   "id": "identity",
+   "label": "항등원",
+   "kind": "개념",
+   "desc": "더해도 변하지 않는 수. 0"
+  },
+  {
+   "id": "commutative",
+   "label": "교환법칙",
+   "kind": "법칙",
+   "desc": "1+2=2+1. 순서 바꿔도 같음"
+  },
+  {
+   "id": "associative",
+   "label": "결합법칙",
+   "kind": "법칙",
+   "desc": "(1+2)+3=1+(2+3)"
+  },
+  {
+   "id": "set",
+   "label": "집합",
+   "kind": "개념",
+   "desc": "원소들의 모임. 수의 토대"
+  },
+  {
+   "id": "cardinality",
+   "label": "원소 개수",
+   "kind": "개념",
+   "desc": "집합에 몇 개 들었나. 1,2의 의미"
+  },
+  {
+   "id": "proof",
+   "label": "증명",
+   "kind": "행위",
+   "desc": "공리에서 결론을 끌어내는 절차"
+  },
+  {
+   "id": "axiom",
+   "label": "공리",
+   "kind": "개념",
+   "desc": "증명 없이 받아들이는 출발점"
+  },
+  {
+   "id": "theorem",
+   "label": "정리",
+   "kind": "개념",
+   "desc": "증명된 명제"
+  },
+  {
+   "id": "proposition",
+   "label": "명제",
+   "kind": "개념",
+   "desc": "참 또는 거짓인 문장. 1+1=2는 참인 명제"
+  },
+  {
+   "id": "true_false",
+   "label": "참·거짓",
+   "kind": "개념",
+   "desc": "명제의 진리값"
+  },
+  {
+   "id": "inference",
+   "label": "추론",
+   "kind": "행위",
+   "desc": "전제에서 결론으로 이동"
+  },
+  {
+   "id": "syllogism",
+   "label": "삼단논법",
+   "kind": "추론",
+   "desc": "대전제·소전제·결론"
+  },
+  {
+   "id": "aristotle",
+   "label": "아리스토텔레스",
+   "kind": "인물",
+   "desc": "논리학의 창시자"
+  },
+  {
+   "id": "boolean",
+   "label": "불 대수",
+   "kind": "이론",
+   "desc": "참/거짓의 대수. AND OR NOT"
+  },
+  {
+   "id": "and_or",
+   "label": "AND·OR·NOT",
+   "kind": "연산",
+   "desc": "논리 연산자"
+  },
+  {
+   "id": "logic_gate",
+   "label": "논리 게이트",
+   "kind": "도구",
+   "desc": "불 대수를 회로로 구현"
+  },
+  {
+   "id": "russell",
+   "label": "러셀·화이트헤드",
+   "kind": "인물",
+   "desc": "프린키피아에서 1+1=2를 수백 쪽에 걸쳐 증명"
+  },
+  {
+   "id": "godel",
+   "label": "괴델",
+   "kind": "인물",
+   "desc": "불완전성 정리. 체계 안에서는 다 증명 못 함"
+  },
+  {
+   "id": "formal_system",
+   "label": "형식 체계",
+   "kind": "개념",
+   "desc": "기호+규칙으로 이루어진 추론 기계"
+  },
+  {
+   "id": "algorithm",
+   "label": "알고리즘",
+   "kind": "절차",
+   "desc": "단계별 절차. 덧셈도 알고리즘"
+  },
+  {
+   "id": "carry",
+   "label": "자리올림",
+   "kind": "절차",
+   "desc": "10이 되면 다음 자리로 넘김"
+  },
+  {
+   "id": "abstraction",
+   "label": "추상화",
+   "kind": "개념",
+   "desc": "사과 1개와 돌 1개에서 1만 뽑아냄"
+  },
+  {
+   "id": "equality",
+   "label": "같음",
+   "kind": "개념",
+   "desc": "=의 의미. 양쪽이 같은 값"
+  },
+  {
+   "id": "substitution",
+   "label": "대입",
+   "kind": "규칙",
+   "desc": "같은 것은 바꿔 넣어도 참이 유지됨"
+  }
+ ],
+ "note": "하나를 배우면 관련 분류 전체에 노드가 생기고, 다음 학습은 기존 노드에 붙는다. 연결 강도는 사용·검증으로 변한다(헤브 학습).",
+ "seed": "1+1=2",
+ "expansion": {
+  "seed": "1+1",
+  "goal": "논리 수준까지 확장",
+  "layers": [
+   "식·숫자·기호",
+   "연산·법칙",
+   "집합·개수",
+   "명제·참거짓",
+   "추론·증명",
+   "형식체계·불대수·게이트"
+  ]
+ }
+}
