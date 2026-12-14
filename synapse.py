@@ -621,6 +621,13 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False,
             node["verified"] = False
             node["quarantined"] = True
             node["wrong_note"] = {"reason": reason, "date": today}
+        else:
+            # 불확실은 확인 못 한 것이다. 이미 verified였던 노드를
+            # 재감사해 불확실이 나오면 검증 상태를 유지하면 안 된다
+            # (2026-12-14 모델 검증 단계: 큰 모델 불확실인데 verified
+            # 그대로 남음). 격리는 틀림일 때만 새로 걸고, 기존 격리는
+            # 맞음 판정 전까지 유지한다.
+            node["verified"] = False
         results.append({"node": node["id"], "label": node["label"],
                         "verdict": verdict, "reason": reason,
                         "prev_verdict": prev.get("verdict")})
@@ -810,8 +817,17 @@ def _big_verify_fn(prompt):
     if cache_agent.big_provider() == "off":
         raise RuntimeError("큰 모델 승격 경로가 꺼져 있음 (provider=off)")
     # 엄격 판정 프롬프트에서 추론 토큰이 2048을 다 먹어 3건이
-    # finish_reason=length로 실패했다(2026-12-14). 한도를 올린다.
-    answer, _provider, _model = cache_agent.big_generate(prompt, max_tokens=4096)
+    # finish_reason=length로 실패했고(2026-12-14), 한도 4096에서도
+    # 모델 검증 단계 1건이 같은 이유로 실패했다. length 빈 응답이면
+    # 한도를 8192로 올려 1회만 재시도한다. 다른 실패는 그대로 올린다.
+    try:
+        answer, _provider, _model = cache_agent.big_generate(
+            prompt, max_tokens=4096)
+    except RuntimeError as exc:
+        if "finish_reason=length" not in str(exc):
+            raise
+        answer, _provider, _model = cache_agent.big_generate(
+            prompt, max_tokens=8192)
     return answer
 
 

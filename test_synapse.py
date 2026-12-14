@@ -327,6 +327,15 @@ def test_verify_sample_pass_wrong_uncertain():
     assert graph2["verification_log"][-1]["judge"] == "big"
     # 형식 깨진 판정은 불확실로 떨어진다
     assert synapse.parse_verify("아무 말") == ("불확실", "")
+    # 이미 verified인 노드를 재감사해 불확실이면 검증 상태가 풀리고
+    # 미검증 표본으로 돌아간다 (격리는 걸리지 않는다)
+    r4 = synapse.verify_sample(
+        graph, 1, lambda prompt: "판정: 불확실\n이유: 확인 못 함",
+        labels=["맞는개념"], trusted=True, judge_name="big")
+    assert r4["uncertain"] == ["맞는개념"], r4
+    assert by_id["ok"]["verified"] is False
+    assert "quarantined" not in by_id["ok"]
+    assert "ok" in [n["id"] for n in synapse.unverified_nodes(graph)]
     print("verify sample ok")
 
 
@@ -466,6 +475,55 @@ def test_audit_failure_not_in_denominator():
     print("audit failure denominator ok")
 
 
+def test_big_verify_retries_on_length():
+    # finish_reason=length 빈 응답이면 한도를 4096→8192로 올려
+    # 1회 재시도하고, 다른 실패는 재시도 없이 그대로 올린다.
+    import cache_agent
+    orig_provider = cache_agent.big_provider
+    orig_generate = cache_agent.big_generate
+    calls = []
+    try:
+        cache_agent.big_provider = lambda: "nvidia"
+        def flaky(prompt, wrong_notes=None, max_tokens=1536):
+            calls.append(max_tokens)
+            if len(calls) == 1:
+                raise RuntimeError("큰 모델 빈 응답 (finish_reason=length)")
+            return ("판정: 맞음\n이유: 맞다", "nvidia", "big-model")
+        cache_agent.big_generate = flaky
+        answer = synapse._big_verify_fn("프롬프트")
+        assert "맞음" in answer, answer
+        assert calls == [4096, 8192], calls
+
+        calls.clear()
+        def broken(prompt, wrong_notes=None, max_tokens=1536):
+            calls.append(max_tokens)
+            raise RuntimeError("API 오류")
+        cache_agent.big_generate = broken
+        try:
+            synapse._big_verify_fn("프롬프트")
+            raise AssertionError("예외가 올라와야 함")
+        except RuntimeError as exc:
+            assert "API 오류" in str(exc), exc
+        assert calls == [4096], calls
+
+        # 재시도까지 length면 두 번째 실패가 그대로 올라온다
+        calls.clear()
+        def always_length(prompt, wrong_notes=None, max_tokens=1536):
+            calls.append(max_tokens)
+            raise RuntimeError("큰 모델 빈 응답 (finish_reason=length)")
+        cache_agent.big_generate = always_length
+        try:
+            synapse._big_verify_fn("프롬프트")
+            raise AssertionError("예외가 올라와야 함")
+        except RuntimeError as exc:
+            assert "finish_reason=length" in str(exc), exc
+        assert calls == [4096, 8192], calls
+    finally:
+        cache_agent.big_provider = orig_provider
+        cache_agent.big_generate = orig_generate
+    print("big verify length retry ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -484,4 +542,5 @@ if __name__ == "__main__":
     test_verify_cascade_audit_catches_false_pass()
     test_verify_prompt_is_strict()
     test_audit_failure_not_in_denominator()
+    test_big_verify_retries_on_length()
     print("test_synapse all passed")

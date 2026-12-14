@@ -3277,10 +3277,10 @@
    "category": "절차",
    "verify": {
     "verdict": "맞음",
-    "reason": "모델 검증이 형식 체계를 특정 해석에서 성립하는지 확인하는 단계로 정의되어 라벨과 설명이 일치하며 연결된 개념과도 모순되지 않습니다.",
+    "reason": "모델 검증 단계는 형식 체계가 주어진 해석에서 성립하는지 확인하는 절차로, 라벨·설명·연결 개념이 사실과 부합하며 서로 어긋나지 않는다.",
     "date": "2026-12-14",
-    "judge": "small",
-    "attempts": 1
+    "judge": "big",
+    "attempts": 3
    }
   }
  ],
@@ -3870,6 +3870,26 @@
    ],
    "uncertain": [],
    "pass_rate": 0.667
+  },
+  {
+   "date": "2026-12-14T20:48:05",
+   "judge": "big",
+   "checked": 1,
+   "passed": 0,
+   "wrong": [],
+   "uncertain": [
+    "모델 검증 단계"
+   ],
+   "pass_rate": 0.0
+  },
+  {
+   "date": "2026-12-14T20:49:51",
+   "judge": "big",
+   "checked": 1,
+   "passed": 1,
+   "wrong": [],
+   "uncertain": [],
+   "pass_rate": 1.0
   }
  ],
  "audit_log": [
