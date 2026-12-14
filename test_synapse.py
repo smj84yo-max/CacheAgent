@@ -790,8 +790,19 @@ def test_understand_prioritizes_failed_and_second_coaching():
         "표는 최대 6행" in p and "같은 행을 반복하지" in p
         and "결론 숫자와 대조" in p and "단정하지 마세요" in p
         and "요구한 항목을 세어 빠짐없이" in p
+        # 34라운드 실패 후 방법 변경: 탐색 흔적·미검증 전칭 주장 금지
+        and "탐색 과정·자기수정 흔적" in p
+        and "검증된 문장만 쓰세요" in p
+        and "경계값" in p and "직접 대입해 확인한 뒤에만" in p
         for p in small_prompts), small_prompts
     assert result["table_coaching_nodes"] >= 1, result
+    # 재시험에는 가장 최근 코칭 1건만 꺼내 준다(31라운드 실패 후
+    # 방법 변경: 코칭 전부를 쌓아 주면 노트가 방해가 된다).
+    # 조합 원리 2차 코칭 뒤 풀이 프롬프트에는 2차 코칭만 있고
+    # 1차 코칭은 없어야 한다.
+    combo_after = [p for p in small_prompts if "2차 코칭" in p]
+    assert combo_after and all("1차 코칭" not in p
+                               for p in combo_after), small_prompts
     assert length_failures["n"] == 1 and not result["failures"], result
     assert by_label["확인실패 원리"]["coaching_notes"]
     assert by_label["새 원리"].get("understanding") is None
