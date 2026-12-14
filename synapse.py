@@ -1134,16 +1134,48 @@ UNDERSTAND_GROUP_ORDER = ["절차 단계", "반례", "역문제", "왜 되는지
 
 
 def _parse_json_obj(text):
+    # 큰 모델 응답 살리기 (2026-12-15 이해 17라운드: 재시도 1회에도
+    # 출제 JSON이 깨져 재시험 자체가 무산). 첫 균형 잡힌 객체만
+    # 떼어내고(뒤 설명의 중괄호 무시), 후행 쉼표·스마트 따옴표를
+    # 고쳐 한 번 더 읽는다.
     if not text:
         return None
-    start, end = str(text).find("{"), str(text).rfind("}")
-    if start < 0 or end <= start:
+    text = str(text)
+    start = text.find("{")
+    if start < 0:
         return None
-    try:
-        obj = json.loads(str(text)[start:end + 1])
-    except (ValueError, TypeError):
+    depth, in_str, esc, end = 0, False, False, -1
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    if end <= start:
         return None
-    return obj if isinstance(obj, dict) else None
+    chunk = text[start:end + 1]
+    for cand in (chunk,
+                 re.sub(r",\s*([}\]])", r"\1",
+                        chunk.replace("“", '"').replace("”", '"'))):
+        try:
+            obj = json.loads(cand)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(obj, dict):
+            return obj
+    return None
 
 
 def build_question_prompt(problem_label, node, angle, avoid_questions):
@@ -1395,13 +1427,17 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
 
     def big_json(prompt, what):
         # 큰 모델 응답이 JSON으로 안 읽히면(8라운드 비모순적 공리
-        # 집합 출제 실측) 형식만 강조해 1회 재시도한다.
+        # 집합 출제 실측) 형식만 강조해 재시도한다. 17라운드에서
+        # 재시도 1회에도 깨져 재시험이 무산돼 최대 2회로 늘렸다.
         obj = _parse_json_obj(big(prompt))
-        if obj is None:
+        for _ in range(2):
+            if obj is not None:
+                break
             obj = _parse_json_obj(big(
                 prompt + "\n\n주의: 이전 응답을 JSON으로 읽지 "
                 "못했습니다. 설명 없이 요구한 JSON 객체 하나만 "
-                "출력하세요."))
+                "출력하세요. 문자열 안에 줄바꿈·따옴표를 넣지 "
+                "마세요."))
         if obj is None:
             raise RuntimeError(f"{what} JSON 파싱 실패")
         return obj

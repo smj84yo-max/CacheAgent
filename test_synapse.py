@@ -851,6 +851,13 @@ def test_understand_json_parse_retries_once():
             calls["question"] += 1
             if calls["question"] == 1:
                 return "JSON이 아닌 응답"
+            if calls["question"] == 2:
+                # 후행 쉼표+뒤 설명 중괄호는 살리기 파서가 읽는다
+                return ('{"valid": true, "desc_correct": true, '
+                        '"question": "파싱 재시도 새 문제2", '
+                        '"rubric": ["핵심",], "answer_key": "요지", '
+                        '"check_method": "반례: 경계 입력에서 깨지는지 확인",}'
+                        ' 뒤 설명 {무시}')
             return json.dumps(
                 {"valid": True, "desc_correct": True,
                  "question": f"파싱 재시도 새 문제{calls['question']}",
@@ -859,7 +866,8 @@ def test_understand_json_parse_retries_once():
                 ensure_ascii=False)
         if "이해 답 채점" in prompt:
             calls["grade"] += 1
-            if calls["grade"] == 1:
+            if calls["grade"] <= 2:
+                # 재시도 2회까지 허용 (17라운드 재시험 무산 대응)
                 return "채점도 JSON이 아님"
             return json.dumps({"verdict": "맞음", "reason": "이유"},
                               ensure_ascii=False)
@@ -869,7 +877,9 @@ def test_understand_json_parse_retries_once():
         graph, "1+1=2", 1, lambda prompt: "맞는답", fake_big)
     assert not result["failures"], result
     assert result["understood_after"] == 1, result
-    assert calls == {"question": 3, "grade": 3}, calls
+    assert calls == {"question": 3, "grade": 4}, calls
+    assert synapse._parse_json_obj('앞 {"a": 1,} 뒤 {x}') == {"a": 1}
+    assert synapse._parse_json_obj("JSON 없음") is None
     print("understand json parse retry ok")
 
 
