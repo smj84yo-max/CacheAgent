@@ -184,7 +184,7 @@ def generate_generalization(seed):
     val = sum(x for x in range(1, n + 1) if x % m == 0 and x % k != 0)
     qs.append(("일반화-코딩",
                "파이썬에서 sum(x for x in range(1, %d) if x %% %d == 0 and x %% %d != 0)의 값은 무엇인가요?" % (n + 1, m, k),
-               _num_pat(val), str(val), "두 조건을 모두 만족하는 수만 나열한 뒤 합산한다"))
+               _num_pat(val), str(val), "range 끝값은 포함되지 않는다. 첫 조건의 배수를 작은 수부터 전부 나열하고, 둘째 조건에 걸리는 수를 지워 남은 수를 다시 나열한 뒤, 남은 수를 차례로 더하며 누적합을 적는다"))
     keys = rng.sample(["사과", "배", "포도", "감", "귤", "복숭아"], 5)
     # 5 이상과 미만이 섞이게 해 답이 0으로 퇴화하지 않게 한다
     vals = [rng.randint(5, 9), rng.randint(5, 9), rng.randint(2, 4), rng.randint(2, 9), rng.randint(2, 9)]
@@ -193,27 +193,27 @@ def generate_generalization(seed):
     val = sum(v * v for v in dct.values() if v >= 5)
     qs.append(("일반화-코딩",
                "파이썬에서 d = %s 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?" % (dct,),
-               _num_pat(val), str(val), "값만 추려 5 이상인 것만 제곱해 합산한다"))
+               _num_pat(val), str(val), "키는 무시하고 값 5개를 순서대로 나열한다. 5 미만인 값을 지우고 남은 값마다 제곱을 나열한 뒤, 제곱들을 차례로 더하며 누적합을 적는다"))
     pairs = [(name, rng.randint(11, 99)) for name in rng.sample(["민준", "서연", "지훈", "하은", "도윤", "수아"], 5)]
     # 동점 시 원래 순서 유지(안정 정렬)를 그대로 계산에 반영
     ans = sorted(pairs, key=lambda p: p[1])[1][0]
     qs.append(("일반화-코딩",
                "파이썬에서 sorted(%s, key=lambda p: p[1])[1][0]의 값은 무엇인가요?" % (pairs,),
-               [re.escape(ans)], ans, "두 번째 원소 기준으로 정렬한 뒤 인덱스 1의 이름을 고른다"))
+               [re.escape(ans)], ans, "점수 오름차순(작은 점수부터, 동점은 원래 순서 유지)으로 이름과 점수를 나열하고 인덱스 0,1,2를 표시한다. 인덱스 1은 두 번째로 작은 점수의 이름이다"))
     word = rng.choice(["cacheagent", "synapse", "generalize", "procedure", "escalation"])
     vowels = set("aeiou")
     ans = "".join(ch for ch in word if ch not in vowels).upper()
     qs.append(("일반화-코딩",
                "파이썬에서 ''.join(c for c in '%s' if c not in 'aeiou').upper()의 값은 무엇인가요?" % word,
                [r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(ans)], ans,
-               "모음을 제거한 글자를 순서대로 이어 대문자로 바꾼다"))
+               "글자를 왼쪽부터 2~3자씩 묶어 행마다 모음 aeiou인지 판정하고 지금까지 모은 문자열을 적는다. 모든 글자를 빠짐없이 한 번씩 검사하고, 마지막에 모은 문자열을 대문자로 바꾼다"))
     # 3) 규칙 바꾼 추론 (4): 중첩 연산, 2단계 점화, 나머지 요일+역방향, 4명 순서
     a, b, c = rng.randint(3, 19), rng.randint(3, 19), rng.randint(3, 19)
     inner = b * c - (b + c)
     val = a * inner - (a + inner)
     qs.append(("일반화-규칙",
                "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. %d⊕(%d⊕%d)는 얼마인가요?" % (a, b, c),
-               _num_pat(val), str(val), "괄호 안 연산부터 계산해 중간값을 기록한 뒤 바깥 연산에 대입한다"))
+               _num_pat(val), str(val), "괄호 안부터 a×b-(a+b)에 실제 숫자를 대입해 곱과 합을 따로 적고 빼서 중간값을 구한다. 그 중간값을 바깥 연산의 b 자리에 넣어 같은 방식으로 계산한다"))
     start, mul, add = rng.randint(2, 9), rng.randint(2, 3), rng.randint(1, 9)
     seq = [start]
     for _ in range(4):
@@ -222,13 +222,13 @@ def generate_generalization(seed):
     qs.append(("일반화-규칙",
                "수열 %s 다음에 올 수는 무엇인가요? (규칙: ×%d+%d와 -%d를 번갈아 적용, 첫 단계는 ×%d+%d)"
                % (", ".join(map(str, seq)), mul, add, add, mul, add),
-               _num_pat(nxt), str(nxt), "단계가 홀짝 중 어디인지 세어 다음 규칙을 정한다"))
+               _num_pat(nxt), str(nxt), "주어진 항 사이 화살표 4개에 규칙을 번갈아 표시한다(1번째와 3번째가 첫 규칙, 2번째와 4번째가 둘째 규칙). 다음 화살표는 5번째라 첫 규칙을 마지막 항에 적용한다"))
     days = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
     today, offset = rng.randint(0, 6), rng.choice([37, 50, 65, 100, 123])
     ans = days[(today - offset) % 7]
     qs.append(("일반화-규칙",
                "오늘이 %s이면 %d일 전은 무슨 요일인가요?" % (days[today], offset),
-               [ans], ans, "7로 나눈 나머지만큼 요일을 거꾸로 민다"))
+               [ans], ans, "일수를 7로 나눈 나머지를 먼저 구한다. 오늘 요일에서 그 나머지 수만큼 하루씩 거꾸로 세어 요일을 나열하고 마지막 요일을 고른다. 나머지가 0이면 오늘과 같은 요일이다"))
     a, b, c, d = rng.sample(["민준", "서연", "지훈", "하은", "도윤", "수아"], 4)
     # a>b, c>b, b>d, a>c -> 가장 큰 a, 두 번째 c
     qs.append(("일반화-규칙",

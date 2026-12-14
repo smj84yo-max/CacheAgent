@@ -63,6 +63,13 @@ def main():
     # 표 행 반복·7행 거부
     dup = GOOD.format(ans="5") + "\n| 1 | a | 3 | 진행 |"
     assert lc.verify(dup, [r"5"])[1] == "같은 표 행 반복"
+    # 코딩·규칙 노트는 빠뜨리기 쉬운 경계를 명시해야 한다
+    procs = " ".join(q[4] for q in problems)
+    for kw in ("range 끝값은 포함되지 않는다", "동점은 원래 순서",
+               "모든 글자를 빠짐없이", "다음 화살표는 5번째",
+               "나머지가 0이면"):
+        assert kw in procs, kw
+    assert "하나도 빠뜨리지 말고" in lc.PROMPT
     print("test_lora_collect OK")
 
 
