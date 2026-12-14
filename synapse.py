@@ -19,6 +19,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -29,6 +30,13 @@ GRAPH_PATH = BASE / "synapse_sample.json"
 CATEGORIES = ["관련 개념", "분류", "기원", "쓰임", "반례", "절차"]
 DEFAULT_TARGET = 20
 COACHING_RATIO = 0.5  # 유효 분해가 목표의 이 비율 미만이면 코칭 후보
+# 라벨이 달라도 뜻이 겹치는 제안(참/거짓 vs 참·거짓 등)을 기존 노드에 붙인다.
+# 2026-12-14 실측: 임베딩만으로는 못 가른다. 다른 개념인 명제 논리곱~논리합이
+# 0.87로 가장 높고, 진짜 중복인 논리 연산~AND·OR·NOT은 0.69, =~같음은 0.77이다.
+# 그래서 임베딩은 후보 찾기(0.65 이상)만 하고, 같은 개념인지는 작은 모델이
+# 판정한다. 판정기가 없으면 0.90 이상(거의 같은 표현)만 자동으로 붙인다.
+SEMANTIC_CANDIDATE_THRESHOLD = 0.65
+SEMANTIC_AUTO_THRESHOLD = 0.90
 
 
 def load_graph(path=GRAPH_PATH):
@@ -127,8 +135,64 @@ def validate_item(item, parent_label):
     return {"label": label, "kind": kind, "rel": rel, "desc": desc}, ""
 
 
+def cosine(a, b):
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def node_text(label, desc):
+    return f"{label}: {desc}" if desc else label
+
+
+def dup_scan(graph, embed_fn, top=20):
+    """기존 그래프에서 뜻이 겹치는 노드 쌍을 유사도 순으로 찾는다.
+
+    삭제·병합은 하지 않는다. 임계 결정과 중복 현황 파악용이다.
+    embed_fn(texts) -> 벡터 목록 또는 None(실패).
+    """
+    nodes = graph["nodes"]
+    vecs = embed_fn([node_text(n["label"], n.get("desc", "")) for n in nodes])
+    if not vecs or len(vecs) != len(nodes):
+        return None
+    pairs = []
+    for i in range(len(nodes)):
+        for j in range(i + 1, len(nodes)):
+            pairs.append({"a": nodes[i]["label"], "b": nodes[j]["label"],
+                          "score": round(cosine(vecs[i], vecs[j]), 4)})
+    pairs.sort(key=lambda p: -p["score"])
+    return pairs[:top]
+
+
+def build_judge_prompt(clean, existing_node):
+    return (
+        "두 개념이 같은 개념인지 판정하세요. 이름만 다르고 뜻이 같으면 같은 "
+        "개념입니다. 관련 있지만 다른 개념(예: 논리곱과 논리합, 참과 거짓, "
+        "교환법칙과 결합법칙)이면 다른 개념입니다. 한쪽이 다른 쪽의 예시나 "
+        "특수한 경우(예: 0과 항등원, 명제와 명제 논리)여도 다른 개념입니다.\n\n"
+        f"개념 A: {clean['label']} — {clean['desc']}\n"
+        f"개념 B: {existing_node['label']} — {existing_node.get('desc', '')}\n\n"
+        "답은 '같은 개념' 또는 '다른 개념' 중 하나만 쓰세요."
+    )
+
+
+def parse_judge(text):
+    """판정 텍스트 -> True(같은 개념)/False(다른 개념)/None(판정 불가)."""
+    if not text:
+        return None
+    if "같은 개념" in text and "다른 개념" not in text:
+        return True
+    if "다른 개념" in text:
+        return False
+    return None
+
+
 def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
-                source="small-model"):
+                source="small-model", embed_fn=None, judge_fn=None,
+                semantic_threshold=SEMANTIC_CANDIDATE_THRESHOLD):
     """노드 하나를 분해해 그래프에 붙인다. generate_fn(prompt)->텍스트.
 
     반환: 요약 dict (추가/기존연결/거부 수와 이유, 코칭 후보 여부, 전후 규모).
@@ -143,12 +207,27 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
     text = generate_fn(build_expand_prompt(graph, parent, target))
     items, parse_error = parse_decomposition(text)
 
-    added, attached, rejected = [], [], []
+    added, attached, rejected, semantic_attached = [], [], [], []
+    semantic_candidates = []
     if items is None:
         rejected.append({"label": "", "reason": parse_error})
         items = []
 
     by_label = {normalize_label(n["label"]): n for n in graph["nodes"]}
+
+    # 의미 중복 검사 준비: 기존 노드 벡터를 한 번에 얻는다.
+    # embed_fn이 없거나 실패하면 라벨 일치만으로 진행하고 그 사실을 기록한다.
+    semantic_check = "skipped"
+    known_nodes, known_vecs = [], []
+    if embed_fn is not None:
+        vecs = embed_fn([node_text(n["label"], n.get("desc", ""))
+                         for n in graph["nodes"]])
+        if vecs and len(vecs) == len(graph["nodes"]):
+            known_nodes = list(graph["nodes"])
+            known_vecs = list(vecs)
+            semantic_check = "ok"
+        else:
+            semantic_check = "failed"
     edge_keys = {(e["from"], e["to"], e["rel"]) for e in graph["edges"]}
     seen_in_batch = set()
     parent_depth = parent.get("depth", 0)
@@ -167,6 +246,44 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
         seen_in_batch.add(key)
 
         existing = by_label.get(key)
+        semantic_match = None
+        proposal_vec = None
+        if existing is None and semantic_check == "ok":
+            vecs = embed_fn([node_text(clean["label"], clean["desc"])])
+            if vecs:
+                proposal_vec = vecs[0]
+                best_node, best_score = None, 0.0
+                for kn, kv in zip(known_nodes, known_vecs):
+                    score = cosine(vecs[0], kv)
+                    if score > best_score:
+                        best_node, best_score = kn, score
+                if best_node is not None and best_score >= semantic_threshold:
+                    # 임베딩은 후보만 찾는다. 같은 개념인지는 판정기가 정하고,
+                    # 판정기가 없으면 거의 같은 표현(0.90+)만 자동으로 붙인다.
+                    if best_score >= SEMANTIC_AUTO_THRESHOLD:
+                        verdict = True
+                    elif judge_fn is not None:
+                        verdict = parse_judge(
+                            judge_fn(build_judge_prompt(clean, best_node)))
+                    else:
+                        verdict = None
+                    semantic_candidates.append({
+                        "label": clean["label"],
+                        "candidate": best_node["label"],
+                        "score": round(best_score, 4),
+                        "verdict": ("same" if verdict is True else
+                                    "different" if verdict is False
+                                    else "unjudged")})
+                    if verdict is True and best_node["id"] == parent["id"]:
+                        rejected.append({
+                            "label": clean["label"],
+                            "reason": f"부모와 의미 중복 ({best_score:.3f})"})
+                        continue
+                    if verdict is True:
+                        existing = best_node
+                        semantic_match = {"label": clean["label"],
+                                          "matched": best_node["label"],
+                                          "score": round(best_score, 4)}
         if existing is not None:
             target_node = existing
             is_new = False
@@ -182,6 +299,9 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
             }
             graph["nodes"].append(target_node)
             by_label[key] = target_node
+            if proposal_vec is not None:
+                known_nodes.append(target_node)
+                known_vecs.append(proposal_vec)
             is_new = True
 
         edge_key = (parent["id"], target_node["id"], clean["rel"])
@@ -196,12 +316,17 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
             "verified": False, "source": source,
         })
         (added if is_new else attached).append(clean["label"])
+        if semantic_match is not None:
+            semantic_attached.append(semantic_match)
 
     valid = len(added) + len(attached)
     summary = {
         "node": parent["id"], "label": parent["label"],
         "target": target, "proposed": len(items),
         "added": added, "attached_existing": attached,
+        "semantic_attached": semantic_attached,
+        "semantic_candidates": semantic_candidates,
+        "semantic_check": semantic_check,
         "rejected": rejected,
         "coaching_candidate": valid < target * COACHING_RATIO,
         "before": before, "after": graph_stats(graph),
@@ -213,6 +338,9 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
         ("date", "node", "label", "target", "proposed", "coaching_candidate",
          "source")
     } | {"added": len(added), "attached_existing": len(attached),
+         "semantic_attached": semantic_attached,
+         "semantic_candidates": semantic_candidates,
+         "semantic_check": semantic_check,
          "rejected": rejected,
          "nodes": summary["after"]["nodes"],
          "edges": summary["after"]["edges"],
@@ -228,6 +356,20 @@ def _small_model_generate(prompt):
     return text
 
 
+def _embed_fn(texts):
+    import cache_agent
+    cache_agent.ensure_ollama()
+    return cache_agent.embed_texts(texts)
+
+
+def _judge_fn(prompt):
+    import cache_agent
+    cache_agent.ensure_ollama()
+    text, _tok_s, _tokens = cache_agent._generate_prompt(
+        prompt, temperature=0, num_predict=16)
+    return text
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="시냅스 자동 대량 확장기")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -236,10 +378,22 @@ def main(argv=None):
     p_expand.add_argument("--target", type=int, default=DEFAULT_TARGET)
     p_expand.add_argument("--dry-run", action="store_true",
                           help="저장하지 않고 결과만 본다")
+    p_expand.add_argument("--no-semantic", action="store_true",
+                          help="임베딩 의미 중복 검사를 끈다")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
+    p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
+    p_dup.add_argument("--top", type=int, default=20)
     args = parser.parse_args(argv)
 
     graph = load_graph()
+    if args.cmd == "dup-scan":
+        pairs = dup_scan(graph, _embed_fn, top=args.top)
+        if pairs is None:
+            print(json.dumps({"error": "임베딩 실패"}, ensure_ascii=False))
+            return 1
+        for pair in pairs:
+            print(json.dumps(pair, ensure_ascii=False))
+        return 0
     if args.cmd == "stats":
         print(json.dumps(graph_stats(graph), ensure_ascii=False))
         for entry in graph.get("expansion_log", []):
@@ -247,7 +401,9 @@ def main(argv=None):
         return 0
 
     summary = expand_node(graph, args.node_id, _small_model_generate,
-                          target=args.target)
+                          target=args.target,
+                          embed_fn=None if args.no_semantic else _embed_fn,
+                          judge_fn=None if args.no_semantic else _judge_fn)
     if not args.dry_run:
         save_graph(graph)
     print(json.dumps(summary, ensure_ascii=False, indent=1))

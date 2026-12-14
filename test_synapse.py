@@ -77,9 +77,115 @@ def test_prompt_lists_categories_and_existing():
     print("prompt ok")
 
 
+def fake_embed(texts):
+    """키워드 기반 가짜 임베딩: '합치' 계열은 같은 방향, 나머지는 직교."""
+    vecs = []
+    for t in texts:
+        if "합치" in t or "더하" in t:
+            vecs.append([1.0, 0.05, 0.0])
+        elif "학문" in t:
+            vecs.append([0.0, 1.0, 0.0])
+        else:
+            vecs.append([0.0, 0.0, 1.0])
+    return vecs
+
+
+def test_semantic_dedup_attaches_to_existing():
+    graph = fake_graph()  # 덧셈: 수를 합치는 연산 / 수학: ...학문
+    proposal = json.dumps([
+        {"label": "더하기", "kind": "연산", "rel": "같은 뜻",
+         "desc": "수를 더하는 연산"},          # 덧셈과 의미 중복 → 연결만
+        {"label": "곱셈", "kind": "연산", "rel": "관련 개념",
+         "desc": "같은 수를 반복해 곱하는 연산"},  # 새 노드
+    ], ensure_ascii=False)
+    summary = synapse.expand_node(graph, "math", lambda p: proposal,
+                                  target=20, embed_fn=fake_embed)
+    assert summary["semantic_check"] == "ok", summary
+    assert summary["added"] == ["곱셈"], summary
+    assert summary["attached_existing"] == ["더하기"], summary
+    assert summary["semantic_attached"][0]["matched"] == "덧셈", summary
+    assert summary["semantic_attached"][0]["score"] >= 0.85, summary
+    assert summary["after"]["nodes"] == 3, summary  # 더하기 노드는 안 생김
+    print("semantic dedup ok")
+
+
+def test_semantic_embed_failure_falls_back():
+    graph = fake_graph()
+    proposal = json.dumps([
+        {"label": "더하기", "kind": "연산", "rel": "같은 뜻",
+         "desc": "수를 더하는 연산"},
+    ], ensure_ascii=False)
+    summary = synapse.expand_node(graph, "math", lambda p: proposal,
+                                  target=20, embed_fn=lambda texts: None)
+    assert summary["semantic_check"] == "failed", summary
+    assert summary["added"] == ["더하기"], summary  # 라벨만으로 진행
+    print("semantic fallback ok")
+
+
+def test_dup_scan_orders_pairs():
+    graph = fake_graph()
+    graph["nodes"].append({"id": "plus", "label": "더하기", "kind": "연산",
+                           "desc": "수를 더하는 연산"})
+    pairs = synapse.dup_scan(graph, fake_embed, top=3)
+    assert pairs[0]["score"] >= 0.85, pairs
+    assert {pairs[0]["a"], pairs[0]["b"]} == {"덧셈", "더하기"}, pairs
+    assert synapse.dup_scan(graph, lambda texts: None) is None
+    print("dup scan ok")
+
+
+def mid_embed(texts):
+    """후보 구간(0.65~0.90) 유사도를 만드는 가짜 임베딩."""
+    vecs = []
+    for t in texts:
+        if "합치" in t:
+            vecs.append([1.0, 0.0, 0.0])
+        elif "더하" in t:
+            vecs.append([0.75, 0.66, 0.0])  # 덧셈과 코사인 약 0.75
+        elif "학문" in t:
+            vecs.append([0.0, 0.0, 1.0])
+        else:
+            vecs.append([0.0, 1.0, 0.0])
+    return vecs
+
+
+def test_semantic_judge_decides_candidate():
+    proposal = json.dumps([
+        {"label": "더하기", "kind": "연산", "rel": "같은 뜻",
+         "desc": "수를 더하는 연산"},
+    ], ensure_ascii=False)
+    # 판정기가 같은 개념이라 하면 연결만
+    graph = fake_graph()
+    summary = synapse.expand_node(graph, "math", lambda p: proposal, target=20,
+                                  embed_fn=mid_embed,
+                                  judge_fn=lambda p: "같은 개념")
+    assert summary["added"] == [] and summary["attached_existing"] == ["더하기"], summary
+    assert summary["semantic_candidates"][0]["verdict"] == "same", summary
+    # 다른 개념이라 하면 새 노드 (논리곱/논리합 같은 오병합 방지)
+    graph = fake_graph()
+    summary = synapse.expand_node(graph, "math", lambda p: proposal, target=20,
+                                  embed_fn=mid_embed,
+                                  judge_fn=lambda p: "다른 개념")
+    assert summary["added"] == ["더하기"], summary
+    assert summary["semantic_candidates"][0]["verdict"] == "different", summary
+    # 판정기가 없으면 후보 구간은 자동으로 붙이지 않는다
+    graph = fake_graph()
+    summary = synapse.expand_node(graph, "math", lambda p: proposal, target=20,
+                                  embed_fn=mid_embed)
+    assert summary["added"] == ["더하기"], summary
+    assert summary["semantic_candidates"][0]["verdict"] == "unjudged", summary
+    assert synapse.parse_judge("같은 개념입니다") is True
+    assert synapse.parse_judge("다른 개념") is False
+    assert synapse.parse_judge("모르겠습니다") is None
+    print("semantic judge ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
     test_code_fence_and_full_batch()
     test_prompt_lists_categories_and_existing()
+    test_semantic_dedup_attaches_to_existing()
+    test_semantic_embed_failure_falls_back()
+    test_dup_scan_orders_pairs()
+    test_semantic_judge_decides_candidate()
     print("test_synapse all passed")
