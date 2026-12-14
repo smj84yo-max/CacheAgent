@@ -7,6 +7,7 @@ CacheAgent prototype
 - 2순위: 비슷한 질문의 답 재사용 (숫자가 다르면 재사용 안 함)
 - 3순위: 작은 로컬 모델(Qwen3.5-9B Q4_K_M)로 생성 후 캐시에 저장
 - precompute: 자주 나올 질문을 미리 계산해 캐시에 쌓기
+- 대화 기억: 최근 몇 턴을 프롬프트에 넣되 맥락 의존 질문은 캐시 재사용·저장 안 함
 """
 import argparse
 import array
@@ -536,8 +537,54 @@ def ensure_ollama():
     return False
 
 
-def generate(question, context=None, wrong_notes=None):
+# ---------- 대화 기억 ----------
+# 맥락 의존 표현: 앞 대화를 봐야만 뜻이 정해지는 질문. 이런 질문은 같은 문장이라도
+# 대화마다 답이 달라 캐시에 저장하거나 재사용하면 오염되므로 도구·캐시·문서를 건너뛰고
+# 최근 대화를 넣어 모델이 답한다. 독립 질문은 이력이 있어도 단독으로 답해 캐시 가능하게 둔다.
+_CONTEXT_MARKERS = [
+    "그거", "그것", "그건", "그게", "그걸", "이거", "이것", "이건", "저거", "저것",
+    "아까", "방금", "위에서", "위의", "앞에서 말", "그 사람", "그곳", "거기",
+    "그 답", "그 질문", "그 코드", "그 함수", "이어서", "계속해", "더 자세히",
+    "왜 그런", "왜 그래", "그럼 왜", "그러면 왜", "그 다음은", "그다음은",
+]
+HISTORY_TURNS = 4
+HISTORY_CHAR_LIMIT = 500
+
+
+def is_context_dependent(question):
+    q = question or ""
+    return any(m in q for m in _CONTEXT_MARKERS)
+
+
+def clean_history(history):
+    """[{question, answer}, ...] 또는 [{role, content}, ...]를 최근 턴만 남겨 정리."""
+    turns = []
+    if not isinstance(history, list):
+        return turns
+    for item in history:
+        if not isinstance(item, dict):
+            continue
+        q = str(item.get("question") or "").strip()
+        a = str(item.get("answer") or "").strip()
+        if q and a:
+            turns.append({"question": q[:HISTORY_CHAR_LIMIT],
+                          "answer": a[:HISTORY_CHAR_LIMIT]})
+    return turns[-HISTORY_TURNS:]
+
+
+def _history_prompt(turns):
+    lines = ["다음은 바로 앞 대화입니다. 마지막 질문은 이 맥락을 이어서 답하세요."]
+    for t in turns:
+        lines.append("사용자: " + t["question"])
+        lines.append("도우미: " + t["answer"])
+    return "\n".join(lines)
+
+
+
+def generate(question, context=None, wrong_notes=None, history=None):
     parts = []
+    if history:
+        parts.append(_history_prompt(history))
     if wrong_notes:
         parts.append(_wrong_prompt(wrong_notes))
     if context:
@@ -565,11 +612,13 @@ def generate(question, context=None, wrong_notes=None):
     return data.get("response", "").strip(), tok_s
 
 
-def ask(question, use_cache=True, use_tools=True, use_docs=True):
+def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
     started = time.perf_counter()
+    turns = clean_history(history)
+    dependent = bool(turns) and is_context_dependent(question)
     conn = db()
     try:
-        if use_tools:
+        if use_tools and not dependent:
             tool = try_tool(question)
             if tool:
                 answer, tool_name = tool
@@ -584,7 +633,7 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
                     "elapsed_ms": round((time.perf_counter() - started) * 1000),
                     "tok_s": None,
                 }
-        if use_cache:
+        if use_cache and not dependent:
             hit = find_cached(conn, question)
             if hit:
                 conn.execute("UPDATE qa SET hits = hits + 1 WHERE id = ?", (hit["id"],))
@@ -601,11 +650,12 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
                 }
         if not ensure_ollama():
             raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
-        doc_hits = search_docs(question) if use_docs else []
+        doc_hits = search_docs(question) if (use_docs and not dependent) else []
         context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
         wrong_notes = find_wrong_notes(conn, question)
         answer, tok_s = generate(question, context=context,
-                                 wrong_notes=wrong_notes or None)
+                                 wrong_notes=wrong_notes or None,
+                                 history=turns if dependent else None)
         repeated_wrong = any(answer == n["wrong_answer"] for n in wrong_notes)
         if doc_hits:
             # 문서가 바뀌면 답이 낡으므로 문서 근거 답은 캐시에 저장하지 않는다
@@ -622,7 +672,10 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
                 "tok_s": tok_s,
             }
-        if repeated_wrong:
+        if dependent:
+            # 맥락 의존 답은 대화마다 달라 캐시에 저장하지 않는다
+            bump(conn, "history_calls")
+        elif repeated_wrong:
             # 오답 노트에 있는 답을 또 냈으면 캐시에 저장하지 않는다
             bump(conn, "wrong_repeats")
         else:
@@ -640,6 +693,8 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
             "wrong_notes_avoided": len(wrong_notes),
             "repeated_wrong": repeated_wrong,
             "escalation_candidate": len(wrong_notes) >= 2,
+            "context_dependent": dependent,
+            "history_turns_used": len(turns) if dependent else 0,
             "matched_question": None,
             "similarity": None,
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -706,20 +761,25 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 <div class="row">
 <input id="q" placeholder="질문을 입력하세요" autofocus>
 <button id="b">묻기</button>
+<button id="reset" style="background:#2b3140">대화 초기화</button>
 </div>
 <div id="out"></div>
 <script>
 const q=document.getElementById('q'),b=document.getElementById('b'),out=document.getElementById('out');
+let turns=[];
+document.getElementById('reset').onclick=()=>{turns=[];out.innerHTML='';q.focus();};
 const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델'};
 async function go(){
   const text=q.value.trim(); if(!text) return;
   b.disabled=true; out.innerHTML='<div class="card">생각 중...</div>';
   try{
     const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({question:text})});
+      body:JSON.stringify({question:text,history:turns.slice(-4)})});
     const d=await r.json();
     if(d.error) throw new Error(d.error);
+    turns.push({question:text,answer:d.answer});
     const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
+      d.context_dependent?('앞 대화 '+d.history_turns_used+'턴 맥락 사용 · 캐시 저장 안 함'):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
       '</span><div></div><div class="meta">'+meta+'</div>'+
@@ -779,7 +839,8 @@ class Handler(BaseHTTPRequestHandler):
                     correct_answer=str(data.get("correct_answer", "")),
                     source="ui"))
             else:
-                self.send_json(ask(str(data.get("question", "")).strip()))
+                self.send_json(ask(str(data.get("question", "")).strip(),
+                               history=data.get("history")))
         except Exception as e:
             self.send_json({"error": str(e)}, status=500)
 

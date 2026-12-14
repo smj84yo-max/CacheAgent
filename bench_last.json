@@ -1,19 +1,23 @@
 {
-  "date": "2026-12-14 17:32",
+  "date": "2026-12-14 18:27",
   "mode": "auto",
   "model": "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M",
   "score": 19,
   "total": 20,
-  "total_s": 0.1,
-  "avg_tok_s": null,
+  "total_s": 0.7,
+  "avg_tok_s": 40.3,
   "by_source": {
     "tool": {
       "n": 4,
       "correct": 4
     },
     "cache": {
-      "n": 16,
+      "n": 15,
       "correct": 15
+    },
+    "model": {
+      "n": 1,
+      "correct": 0
     }
   },
   "by_category": {
@@ -42,8 +46,9 @@
       "answer": "17 * 24 = 408입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 5,
-      "tok_s": null
+      "elapsed_ms": 4,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 2,
@@ -52,8 +57,9 @@
       "answer": "144 / 12 + 7 = 19입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 3,
-      "tok_s": null
+      "elapsed_ms": 5,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 3,
@@ -62,8 +68,9 @@
       "answer": "200의 15%는 30입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 3,
-      "tok_s": null
+      "elapsed_ms": 4,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 4,
@@ -72,8 +79,9 @@
       "answer": "x 는 12 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
-      "tok_s": null
+      "elapsed_ms": 4,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 5,
@@ -82,8 +90,9 @@
       "answer": "29 다음에 오는 소수는 31 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
-      "tok_s": null
+      "elapsed_ms": 4,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 6,
@@ -92,8 +101,9 @@
       "answer": "대한민국의 수도는 서울입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 7,
@@ -102,8 +112,9 @@
       "answer": "사과를 영어로 하면 apple 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 5,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 8,
@@ -112,8 +123,9 @@
       "answer": "'빠르다'의 반대말은 '느리다'입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 9,
@@ -122,18 +134,20 @@
       "answer": "세종대왕이 만든 문자의 이름은 한글입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 10,
       "category": "한국어",
       "question": "'가는 말이 고와야' 다음에 오는 말은 무엇인가요?",
-      "answer": "'가는 말이 고와야 오는 것이 즐거워'입니다.",
+      "answer": "오는 말이 고우면 오는 것이 즐거워요.",
       "correct": false,
-      "source": "cache",
-      "elapsed_ms": 6,
-      "tok_s": null
+      "source": "model",
+      "elapsed_ms": 635,
+      "tok_s": 40.3,
+      "wrong_recorded": true
     },
     {
       "no": 11,
@@ -143,7 +157,8 @@
       "correct": true,
       "source": "cache",
       "elapsed_ms": 4,
-      "tok_s": null
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 12,
@@ -153,7 +168,8 @@
       "correct": true,
       "source": "cache",
       "elapsed_ms": 4,
-      "tok_s": null
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 13,
@@ -163,7 +179,8 @@
       "correct": true,
       "source": "cache",
       "elapsed_ms": 3,
-      "tok_s": null
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 14,
@@ -172,8 +189,9 @@
       "answer": "시계가 정확히 3시를 가리킬 때 시침과 분침 사이 각도는 90 도입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 15,
@@ -182,8 +200,9 @@
       "answer": "다음에 올 수는 30 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
-      "tok_s": null
+      "elapsed_ms": 4,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 16,
@@ -193,7 +212,8 @@
       "correct": true,
       "source": "cache",
       "elapsed_ms": 3,
-      "tok_s": null
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 17,
@@ -202,8 +222,9 @@
       "answer": "2^10 = 1024입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 5,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 18,
@@ -213,7 +234,8 @@
       "correct": true,
       "source": "cache",
       "elapsed_ms": 4,
-      "tok_s": null
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 19,
@@ -222,8 +244,9 @@
       "answer": "SQL 에서 데이터를 조회하는 명령어는 SELECT 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 5,
-      "tok_s": null
+      "elapsed_ms": 4,
+      "tok_s": null,
+      "wrong_recorded": false
     },
     {
       "no": 20,
@@ -232,8 +255,9 @@
       "answer": "HTML 에서 하이퍼링크를 만드는 태그는 `<a>` 태그입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
-      "tok_s": null
+      "elapsed_ms": 3,
+      "tok_s": null,
+      "wrong_recorded": false
     }
   ]
 }
