@@ -1,116 +1,285 @@
 {
-  "date": "2026-12-15 00:49",
+  "date": "2026-12-15 00:55",
   "seeds": [
-    1797263159,
-    1797263160,
-    1797263161,
-    1797263162
+    1797263459,
+    1797263460,
+    1797263461,
+    1797263462,
+    1797263463
   ],
-  "tried": 48,
-  "kept": 36,
+  "tried": 60,
+  "kept": 48,
   "rejected_reasons": {
-    "표 행 6개 초과": 1,
-    "정답 불일치": 6,
-    "같은 질문 중복": 3,
-    "표 행 2개 미만": 2
+    "정답 불일치": 7,
+    "같은 질문 중복": 5
   },
-  "total_collected": 158,
-  "elapsed_s": 187.9,
+  "total_collected": 206,
+  "elapsed_s": 242.2,
   "runs": [
     {
-      "seed": 1797263159,
+      "seed": 1797263459,
       "tried": 12,
-      "kept": 9,
-      "rejected_reasons": {
-        "표 행 6개 초과": 1,
-        "정답 불일치": 1,
-        "같은 질문 중복": 1
-      },
-      "total_collected": 131,
-      "elapsed_s": 50.4
+      "kept": 12,
+      "rejected_reasons": {},
+      "total_collected": 170,
+      "elapsed_s": 58.8
     },
     {
-      "seed": 1797263160,
+      "seed": 1797263460,
       "tried": 12,
-      "kept": 9,
+      "kept": 8,
       "rejected_reasons": {
         "정답 불일치": 1,
-        "표 행 2개 미만": 1,
-        "같은 질문 중복": 1
+        "같은 질문 중복": 3
       },
-      "total_collected": 140,
-      "elapsed_s": 43.3
+      "total_collected": 178,
+      "elapsed_s": 40.2
     },
     {
-      "seed": 1797263161,
+      "seed": 1797263461,
       "tried": 12,
       "kept": 9,
       "rejected_reasons": {
         "정답 불일치": 2,
         "같은 질문 중복": 1
       },
-      "total_collected": 149,
-      "elapsed_s": 45.0
+      "total_collected": 187,
+      "elapsed_s": 53.3
     },
     {
-      "seed": 1797263162,
+      "seed": 1797263462,
+      "tried": 12,
+      "kept": 10,
+      "rejected_reasons": {
+        "정답 불일치": 1,
+        "같은 질문 중복": 1
+      },
+      "total_collected": 197,
+      "elapsed_s": 41.9
+    },
+    {
+      "seed": 1797263463,
       "tried": 12,
       "kept": 9,
       "rejected_reasons": {
-        "정답 불일치": 2,
-        "표 행 2개 미만": 1
+        "정답 불일치": 3
       },
-      "total_collected": 158,
-      "elapsed_s": 49.2
+      "total_collected": 206,
+      "elapsed_s": 47.8
     }
   ],
   "rows": [
     {
       "category": "일반화-산술",
-      "question": "608826 더하기 283794는 얼마인가요?",
-      "expected": "892620",
-      "kept": false,
-      "reason": "표 행 6개 초과"
-    },
-    {
-      "category": "일반화-산술",
-      "question": "808 곱하기 433는 얼마인가요?",
-      "expected": "349864",
+      "question": "611597 더하기 457978는 얼마인가요?",
+      "expected": "1069575",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-산술",
-      "question": "(718 + 578) × 10 - 208는 얼마인가요?",
-      "expected": "12752",
+      "question": "279 곱하기 869는 얼마인가요?",
+      "expected": "242451",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-산술",
-      "question": "98102를 92로 나눈 나머지는 얼마인가요?",
-      "expected": "30",
+      "question": "(908 + 159) × 7 - 682는 얼마인가요?",
+      "expected": "6787",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "24582를 50로 나눈 나머지는 얼마인가요?",
+      "expected": "32",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sum(x for x in range(1, 21) if x % 4 == 0 and x % 5 != 0)의 값은 무엇인가요?",
+      "expected": "40",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 d = {'귤': 6, '배': 8, '감': 5, '포도': 3, '사과': 5} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
+      "expected": "150",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sorted([('수아', 63), ('민준', 30), ('하은', 61), ('서연', 62), ('도윤', 31)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "expected": "도윤",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 ''.join(c for c in 'procedure' if c not in 'aeiou').upper()의 값은 무엇인가요?",
+      "expected": "PRCDR",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 19⊕(7⊕8)는 얼마인가요?",
+      "expected": "719",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "수열 8, 17, 16, 33, 32 다음에 올 수는 무엇인가요? (규칙: ×2+1와 -1를 번갈아 적용, 첫 단계는 ×2+1)",
+      "expected": "65",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "오늘이 목요일이면 100일 전은 무슨 요일인가요?",
+      "expected": "화요일",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "서연는 지훈보다 크고, 도윤는 지훈보다 크고, 지훈는 수아보다 크고, 서연는 도윤보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
+      "expected": "도윤",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "539631 더하기 837112는 얼마인가요?",
+      "expected": "1376743",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "173 곱하기 370는 얼마인가요?",
+      "expected": "64010",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "(434 + 502) × 14 - 718는 얼마인가요?",
+      "expected": "12386",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "36018를 87로 나눈 나머지는 얼마인가요?",
+      "expected": "0",
       "kept": false,
       "reason": "정답 불일치"
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 sum(x for x in range(1, 23) if x % 4 == 0 and x % 4 != 0)의 값은 무엇인가요?",
-      "expected": "0",
+      "question": "파이썬에서 sum(x for x in range(1, 26) if x % 4 == 0 and x % 7 != 0)의 값은 무엇인가요?",
+      "expected": "84",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 d = {'사과': 7, '복숭아': 4, '포도': 9, '감': 8, '귤': 5} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
-      "expected": "219",
+      "question": "파이썬에서 d = {'감': 9, '포도': 5, '사과': 3, '귤': 8, '복숭아': 4} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
+      "expected": "170",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 sorted([('서연', 38), ('수아', 12), ('지훈', 39), ('도윤', 88), ('민준', 26)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
-      "expected": "민준",
+      "question": "파이썬에서 sorted([('지훈', 29), ('도윤', 54), ('수아', 25), ('하은', 49), ('서연', 55)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "expected": "지훈",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 ''.join(c for c in 'synapse' if c not in 'aeiou').upper()의 값은 무엇인가요?",
+      "kept": false,
+      "reason": "같은 질문 중복"
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 14⊕(14⊕5)는 얼마인가요?",
+      "expected": "649",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "수열 4, 12, 8, 20, 16 다음에 올 수는 무엇인가요? (규칙: ×2+4와 -4를 번갈아 적용, 첫 단계는 ×2+4)",
+      "kept": false,
+      "reason": "같은 질문 중복"
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "오늘이 목요일이면 100일 전은 무슨 요일인가요?",
+      "kept": false,
+      "reason": "같은 질문 중복"
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "지훈는 민준보다 크고, 도윤는 민준보다 크고, 민준는 수아보다 크고, 지훈는 도윤보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
+      "expected": "도윤",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "653439 더하기 315100는 얼마인가요?",
+      "expected": "968539",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "649 곱하기 977는 얼마인가요?",
+      "expected": "634073",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "(840 + 564) × 17 - 744는 얼마인가요?",
+      "expected": "23124",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "32403를 88로 나눈 나머지는 얼마인가요?",
+      "expected": "19",
+      "kept": false,
+      "reason": "정답 불일치"
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sum(x for x in range(1, 27) if x % 2 == 0 and x % 5 != 0)의 값은 무엇인가요?",
+      "expected": "152",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 d = {'귤': 7, '감': 9, '사과': 2, '포도': 4, '배': 7} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
+      "expected": "179",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sorted([('민준', 42), ('하은', 91), ('수아', 11), ('서연', 76), ('도윤', 17)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "expected": "도윤",
       "kept": true,
       "reason": ""
     },
@@ -122,279 +291,196 @@
     },
     {
       "category": "일반화-규칙",
-      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 18⊕(9⊕5)는 얼마인가요?",
-      "expected": "509",
+      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 18⊕(12⊕17)는 얼마인가요?",
+      "expected": "2957",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-규칙",
-      "question": "수열 3, 13, 6, 19, 12 다음에 올 수는 무엇인가요? (규칙: ×2+7와 -7를 번갈아 적용, 첫 단계는 ×2+7)",
-      "expected": "31",
+      "question": "수열 8, 22, 16, 38, 32 다음에 올 수는 무엇인가요? (규칙: ×2+6와 -6를 번갈아 적용, 첫 단계는 ×2+6)",
+      "expected": "70",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-규칙",
-      "question": "오늘이 일요일이면 123일 전은 무슨 요일인가요?",
-      "expected": "수요일",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "수아는 민준보다 크고, 지훈는 민준보다 크고, 민준는 서연보다 크고, 수아는 지훈보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
-      "expected": "지훈",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "982962 더하기 352412는 얼마인가요?",
-      "expected": "1335374",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "372 곱하기 836는 얼마인가요?",
-      "expected": "310992",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "(588 + 533) × 27 - 493는 얼마인가요?",
-      "expected": "29774",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "49766를 45로 나눈 나머지는 얼마인가요?",
-      "expected": "41",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 sum(x for x in range(1, 31) if x % 2 == 0 and x % 3 != 0)의 값은 무엇인가요?",
-      "expected": "150",
+      "question": "오늘이 토요일이면 65일 전은 무슨 요일인가요?",
+      "expected": "목요일",
       "kept": false,
       "reason": "정답 불일치"
     },
     {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 d = {'귤': 3, '복숭아': 4, '사과': 5, '감': 6, '포도': 9} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
-      "expected": "142",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 sorted([('수아', 55), ('서연', 29), ('지훈', 23), ('하은', 20), ('민준', 22)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "category": "일반화-규칙",
+      "question": "지훈는 서연보다 크고, 민준는 서연보다 크고, 서연는 도윤보다 크고, 지훈는 민준보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
       "expected": "민준",
       "kept": true,
       "reason": ""
     },
     {
+      "category": "일반화-산술",
+      "question": "899320 더하기 246451는 얼마인가요?",
+      "expected": "1145771",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "322 곱하기 710는 얼마인가요?",
+      "expected": "228620",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "(730 + 281) × 13 - 340는 얼마인가요?",
+      "expected": "12803",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "76560를 84로 나눈 나머지는 얼마인가요?",
+      "expected": "36",
+      "kept": true,
+      "reason": ""
+    },
+    {
       "category": "일반화-코딩",
-      "question": "파이썬에서 ''.join(c for c in 'cacheagent' if c not in 'aeiou').upper()의 값은 무엇인가요?",
-      "expected": "CCHGNT",
-      "kept": false,
-      "reason": "표 행 2개 미만"
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 5⊕(19⊕12)는 얼마인가요?",
-      "expected": "783",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "수열 9, 22, 18, 40, 36 다음에 올 수는 무엇인가요? (규칙: ×2+4와 -4를 번갈아 적용, 첫 단계는 ×2+4)",
-      "expected": "76",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "오늘이 월요일이면 37일 전은 무슨 요일인가요?",
-      "expected": "토요일",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "민준는 서연보다 크고, 하은는 서연보다 크고, 서연는 지훈보다 크고, 민준는 하은보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
-      "kept": false,
-      "reason": "같은 질문 중복"
-    },
-    {
-      "category": "일반화-산술",
-      "question": "830104 더하기 681775는 얼마인가요?",
-      "expected": "1511879",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "419 곱하기 610는 얼마인가요?",
-      "expected": "255590",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "(943 + 203) × 13 - 160는 얼마인가요?",
-      "expected": "14738",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "68943를 62로 나눈 나머지는 얼마인가요?",
-      "expected": "61",
+      "question": "파이썬에서 sum(x for x in range(1, 31) if x % 3 == 0 and x % 5 != 0)의 값은 무엇인가요?",
+      "expected": "120",
       "kept": false,
       "reason": "정답 불일치"
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 sum(x for x in range(1, 28) if x % 2 == 0 and x % 7 != 0)의 값은 무엇인가요?",
+      "question": "파이썬에서 d = {'포도': 6, '복숭아': 8, '귤': 7, '배': 3, '사과': 9} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
+      "expected": "230",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sorted([('도윤', 73), ('수아', 62), ('하은', 92), ('서연', 42), ('민준', 33)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "expected": "서연",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 ''.join(c for c in 'generalize' if c not in 'aeiou').upper()의 값은 무엇인가요?",
+      "kept": false,
+      "reason": "같은 질문 중복"
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 3⊕(17⊕6)는 얼마인가요?",
+      "expected": "155",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "수열 3, 11, 9, 29, 27 다음에 올 수는 무엇인가요? (규칙: ×3+2와 -2를 번갈아 적용, 첫 단계는 ×3+2)",
+      "expected": "83",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "오늘이 화요일이면 65일 전은 무슨 요일인가요?",
+      "expected": "일요일",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "수아는 도윤보다 크고, 하은는 도윤보다 크고, 도윤는 민준보다 크고, 수아는 하은보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
+      "expected": "하은",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "405646 더하기 895500는 얼마인가요?",
+      "expected": "1301146",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "474 곱하기 641는 얼마인가요?",
+      "expected": "303834",
+      "kept": false,
+      "reason": "정답 불일치"
+    },
+    {
+      "category": "일반화-산술",
+      "question": "(849 + 410) × 22 - 183는 얼마인가요?",
+      "expected": "27515",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "65803를 87로 나눈 나머지는 얼마인가요?",
+      "expected": "31",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sum(x for x in range(1, 30) if x % 2 == 0 and x % 7 != 0)의 값은 무엇인가요?",
       "expected": "168",
       "kept": false,
       "reason": "정답 불일치"
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 d = {'복숭아': 3, '배': 9, '감': 7, '사과': 3, '귤': 5} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
-      "expected": "155",
+      "question": "파이썬에서 d = {'귤': 9, '사과': 2, '감': 8, '복숭아': 4, '배': 7} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
+      "expected": "194",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 sorted([('하은', 87), ('서연', 81), ('민준', 24), ('수아', 75), ('지훈', 72)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
-      "expected": "지훈",
+      "question": "파이썬에서 sorted([('도윤', 37), ('하은', 85), ('민준', 21), ('서연', 76), ('수아', 14)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "expected": "민준",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-코딩",
-      "question": "파이썬에서 ''.join(c for c in 'synapse' if c not in 'aeiou').upper()의 값은 무엇인가요?",
-      "expected": "SYNPS",
+      "question": "파이썬에서 ''.join(c for c in 'escalation' if c not in 'aeiou').upper()의 값은 무엇인가요?",
+      "expected": "SCLTN",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-규칙",
-      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 12⊕(14⊕5)는 얼마인가요?",
-      "expected": "549",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "수열 4, 13, 12, 37, 36 다음에 올 수는 무엇인가요? (규칙: ×3+1와 -1를 번갈아 적용, 첫 단계는 ×3+1)",
-      "expected": "109",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "오늘이 월요일이면 37일 전은 무슨 요일인가요?",
-      "kept": false,
-      "reason": "같은 질문 중복"
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "수아는 민준보다 크고, 지훈는 민준보다 크고, 민준는 도윤보다 크고, 수아는 지훈보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
-      "expected": "지훈",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "580970 더하기 588548는 얼마인가요?",
-      "expected": "1169518",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "379 곱하기 158는 얼마인가요?",
-      "expected": "59882",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "(461 + 851) × 13 - 972는 얼마인가요?",
-      "expected": "16084",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-산술",
-      "question": "88402를 49로 나눈 나머지는 얼마인가요?",
-      "expected": "6",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 sum(x for x in range(1, 29) if x % 2 == 0 and x % 3 != 0)의 값은 무엇인가요?",
-      "expected": "150",
+      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 10⊕(10⊕4)는 얼마인가요?",
+      "expected": "224",
       "kept": false,
       "reason": "정답 불일치"
     },
     {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 d = {'배': 5, '복숭아': 6, '귤': 6, '감': 2, '포도': 5} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
-      "expected": "122",
-      "kept": false,
-      "reason": "정답 불일치"
-    },
-    {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 sorted([('도윤', 65), ('하은', 32), ('지훈', 73), ('수아', 21), ('서연', 70)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
-      "expected": "하은",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-코딩",
-      "question": "파이썬에서 ''.join(c for c in 'cacheagent' if c not in 'aeiou').upper()의 값은 무엇인가요?",
-      "expected": "CCHGNT",
-      "kept": false,
-      "reason": "표 행 2개 미만"
-    },
-    {
       "category": "일반화-규칙",
-      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 4⊕(17⊕11)는 얼마인가요?",
-      "expected": "473",
+      "question": "수열 5, 20, 15, 50, 45 다음에 올 수는 무엇인가요? (규칙: ×3+5와 -5를 번갈아 적용, 첫 단계는 ×3+5)",
+      "expected": "140",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-규칙",
-      "question": "수열 4, 12, 8, 20, 16 다음에 올 수는 무엇인가요? (규칙: ×2+4와 -4를 번갈아 적용, 첫 단계는 ×2+4)",
-      "expected": "36",
+      "question": "오늘이 금요일이면 65일 전은 무슨 요일인가요?",
+      "expected": "수요일",
       "kept": true,
       "reason": ""
     },
     {
       "category": "일반화-규칙",
-      "question": "오늘이 금요일이면 123일 전은 무슨 요일인가요?",
-      "expected": "월요일",
-      "kept": true,
-      "reason": ""
-    },
-    {
-      "category": "일반화-규칙",
-      "question": "수아는 민준보다 크고, 도윤는 민준보다 크고, 민준는 지훈보다 크고, 수아는 도윤보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
-      "expected": "도윤",
+      "question": "수아는 하은보다 크고, 지훈는 하은보다 크고, 하은는 도윤보다 크고, 수아는 지훈보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
+      "expected": "지훈",
       "kept": true,
       "reason": ""
     }

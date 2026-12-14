@@ -1,7 +1,7 @@
 {
-  "examples": 161,
+  "examples": 209,
   "from_understanding": 3,
-  "from_collected": 158,
+  "from_collected": 206,
   "rejected": 57,
   "rejected_reasons": {
     "검증 미통과 풀이": 30,
@@ -13,6 +13,6 @@
     "비유클리드 기하학"
   ],
   "min_train_examples": 200,
-  "ready_to_train": false,
+  "ready_to_train": true,
   "note": "검증 통과+표 형식 풀이만 학습 자료로 셈. 부족하면 학습하지 않는다."
 }
