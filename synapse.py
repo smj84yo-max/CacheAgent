@@ -90,7 +90,10 @@ def build_expand_prompt(graph, node, target=DEFAULT_TARGET):
         f"이미 있는 노드(중복 생성 금지, 필요하면 이 이름 그대로 써서 연결만): {existing}\n\n"
         "출력은 JSON 배열만. 설명·코드펜스 금지. 각 원소 형식:\n"
         '{"label": "노드 이름(짧게)", "kind": "종류", '
-        '"rel": "위 개념과의 관계", "desc": "한 줄 설명"}\n'
+        '"rel": "위 개념과의 관계", "category": "위 6개 관점 중 하나", '
+        '"desc": "한 줄 설명"}\n'
+        "category는 반드시 위 6개 관점 이름 중 하나를 그대로 쓰고, "
+        "어느 관점도 비우지 마세요.\n"
         "지어낸 사실은 넣지 말고, 확실한 것만 넣으세요."
     )
 
@@ -110,6 +113,19 @@ def parse_decomposition(text):
     if not isinstance(items, list):
         return None, "배열이 아님"
     return items, ""
+
+
+def classify_category(item, kind="", rel=""):
+    """제안의 관점을 정한다. category가 6개 중 하나면 그대로, 아니면
+    kind/rel에 관점 이름이 들어 있으면 그 관점으로 본다. 못 정하면 None."""
+    cat = str(item.get("category", "")).strip() if isinstance(item, dict) else ""
+    if cat in CATEGORIES:
+        return cat
+    for text in (rel, kind):
+        for c in CATEGORIES:
+            if c in text:
+                return c
+    return None
 
 
 def validate_item(item, parent_label):
@@ -132,7 +148,8 @@ def validate_item(item, parent_label):
         return None, f"rel 부적합: {label}"
     if len(desc) < 4:
         return None, f"desc 너무 짧음: {label}"
-    return {"label": label, "kind": kind, "rel": rel, "desc": desc}, ""
+    return {"label": label, "kind": kind, "rel": rel, "desc": desc,
+            "category": classify_category(item, kind, rel)}, ""
 
 
 def cosine(a, b):
@@ -190,6 +207,32 @@ def parse_judge(text):
     return None
 
 
+def build_retry_prompt(graph, node, missing, per_missing=3):
+    """비어 있는 관점만 다시 요청하는 2차 분해 프롬프트 (재요청 1회 제한)."""
+    existing = ", ".join(n["label"] for n in graph["nodes"])
+    guides = {
+        "관련 개념": "이 개념과 직접 이어지는 다른 개념",
+        "분류": "이 개념이 속한 상위 분류나 하위 종류",
+        "기원": "만든 사람, 유래, 역사적 배경",
+        "쓰임": "실제로 쓰이는 곳, 예시",
+        "반례": "성립하지 않는 경우, 한계, 예외",
+        "절차": "이 개념을 적용·계산·판단하는 단계나 규칙",
+    }
+    lines = "\n".join(f"- {c}: {guides[c]}" for c in missing)
+    return (
+        "지식 그래프 분해에서 아래 관점이 비었습니다. 그 관점만 채우세요.\n\n"
+        f"개념: {node['label']} (종류: {node.get('kind', '')}, "
+        f"설명: {node.get('desc', '')})\n\n"
+        f"비어 있는 관점 (각 관점마다 {per_missing}개 안팎):\n{lines}\n\n"
+        f"이미 있는 노드(중복 생성 금지, 필요하면 이 이름 그대로 써서 연결만): {existing}\n\n"
+        "출력은 JSON 배열만. 설명·코드펜스 금지. 각 원소 형식:\n"
+        '{"label": "노드 이름(짧게)", "kind": "종류", '
+        '"rel": "위 개념과의 관계", "category": "비어 있는 관점 중 하나", '
+        '"desc": "한 줄 설명"}\n'
+        "지어낸 사실은 넣지 말고, 확실한 것만 넣으세요."
+    )
+
+
 def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
                 source="small-model", embed_fn=None, judge_fn=None,
                 semantic_threshold=SEMANTIC_CANDIDATE_THRESHOLD):
@@ -232,92 +275,115 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
     seen_in_batch = set()
     parent_depth = parent.get("depth", 0)
 
-    for item in items:
-        clean, reason = validate_item(item, parent["label"])
-        if clean is None:
-            rejected.append({"label": str(item.get("label", ""))[:30]
-                             if isinstance(item, dict) else "",
-                             "reason": reason})
-            continue
-        key = normalize_label(clean["label"])
-        if key in seen_in_batch:
-            rejected.append({"label": clean["label"], "reason": "배치 내 중복"})
-            continue
-        seen_in_batch.add(key)
+    coverage = {c: 0 for c in CATEGORIES}
+    def process_items(batch):
+        for item in batch:
+            clean, reason = validate_item(item, parent["label"])
+            if clean is None:
+                rejected.append({"label": str(item.get("label", ""))[:30]
+                                 if isinstance(item, dict) else "",
+                                 "reason": reason})
+                continue
+            key = normalize_label(clean["label"])
+            if key in seen_in_batch:
+                rejected.append({"label": clean["label"], "reason": "배치 내 중복"})
+                continue
+            seen_in_batch.add(key)
+            if clean.get("category") in coverage:
+                coverage[clean["category"]] += 1
 
-        existing = by_label.get(key)
-        semantic_match = None
-        proposal_vec = None
-        if existing is None and semantic_check == "ok":
-            vecs = embed_fn([node_text(clean["label"], clean["desc"])])
-            if vecs:
-                proposal_vec = vecs[0]
-                best_node, best_score = None, 0.0
-                for kn, kv in zip(known_nodes, known_vecs):
-                    score = cosine(vecs[0], kv)
-                    if score > best_score:
-                        best_node, best_score = kn, score
-                if best_node is not None and best_score >= semantic_threshold:
-                    # 임베딩은 후보만 찾는다. 같은 개념인지는 판정기가 정하고,
-                    # 판정기가 없으면 거의 같은 표현(0.90+)만 자동으로 붙인다.
-                    if best_score >= SEMANTIC_AUTO_THRESHOLD:
-                        verdict = True
-                    elif judge_fn is not None:
-                        verdict = parse_judge(
-                            judge_fn(build_judge_prompt(clean, best_node)))
-                    else:
-                        verdict = None
-                    semantic_candidates.append({
-                        "label": clean["label"],
-                        "candidate": best_node["label"],
-                        "score": round(best_score, 4),
-                        "verdict": ("same" if verdict is True else
-                                    "different" if verdict is False
-                                    else "unjudged")})
-                    if verdict is True and best_node["id"] == parent["id"]:
-                        rejected.append({
+            existing = by_label.get(key)
+            semantic_match = None
+            proposal_vec = None
+            if existing is None and semantic_check == "ok":
+                vecs = embed_fn([node_text(clean["label"], clean["desc"])])
+                if vecs:
+                    proposal_vec = vecs[0]
+                    best_node, best_score = None, 0.0
+                    for kn, kv in zip(known_nodes, known_vecs):
+                        score = cosine(vecs[0], kv)
+                        if score > best_score:
+                            best_node, best_score = kn, score
+                    if best_node is not None and best_score >= semantic_threshold:
+                        # 임베딩은 후보만 찾는다. 같은 개념인지는 판정기가 정하고,
+                        # 판정기가 없으면 거의 같은 표현(0.90+)만 자동으로 붙인다.
+                        if best_score >= SEMANTIC_AUTO_THRESHOLD:
+                            verdict = True
+                        elif judge_fn is not None:
+                            verdict = parse_judge(
+                                judge_fn(build_judge_prompt(clean, best_node)))
+                        else:
+                            verdict = None
+                        semantic_candidates.append({
                             "label": clean["label"],
-                            "reason": f"부모와 의미 중복 ({best_score:.3f})"})
-                        continue
-                    if verdict is True:
-                        existing = best_node
-                        semantic_match = {"label": clean["label"],
-                                          "matched": best_node["label"],
-                                          "score": round(best_score, 4)}
-        if existing is not None:
-            target_node = existing
-            is_new = False
-        else:
-            target_node = {
-                "id": node_id_for(clean["label"]),
-                "label": clean["label"],
-                "kind": clean["kind"],
-                "desc": clean["desc"],
-                "depth": parent_depth + 1,
-                "verified": False,
-                "source": source,
-            }
-            graph["nodes"].append(target_node)
-            by_label[key] = target_node
-            if proposal_vec is not None:
-                known_nodes.append(target_node)
-                known_vecs.append(proposal_vec)
-            is_new = True
+                            "candidate": best_node["label"],
+                            "score": round(best_score, 4),
+                            "verdict": ("same" if verdict is True else
+                                        "different" if verdict is False
+                                        else "unjudged")})
+                        if verdict is True and best_node["id"] == parent["id"]:
+                            rejected.append({
+                                "label": clean["label"],
+                                "reason": f"부모와 의미 중복 ({best_score:.3f})"})
+                            continue
+                        if verdict is True:
+                            existing = best_node
+                            semantic_match = {"label": clean["label"],
+                                              "matched": best_node["label"],
+                                              "score": round(best_score, 4)}
+            if existing is not None:
+                target_node = existing
+                is_new = False
+            else:
+                target_node = {
+                    "id": node_id_for(clean["label"]),
+                    "label": clean["label"],
+                    "kind": clean["kind"],
+                    "desc": clean["desc"],
+                    "depth": parent_depth + 1,
+                    "verified": False,
+                    "source": source,
+                    "category": clean.get("category"),
+                }
+                graph["nodes"].append(target_node)
+                by_label[key] = target_node
+                if proposal_vec is not None:
+                    known_nodes.append(target_node)
+                    known_vecs.append(proposal_vec)
+                is_new = True
 
-        edge_key = (parent["id"], target_node["id"], clean["rel"])
-        if edge_key in edge_keys:
-            rejected.append({"label": clean["label"],
-                             "reason": "이미 있는 연결"})
-            continue
-        edge_keys.add(edge_key)
-        graph["edges"].append({
-            "from": parent["id"], "to": target_node["id"],
-            "rel": clean["rel"], "strength": 0.5,
-            "verified": False, "source": source,
-        })
-        (added if is_new else attached).append(clean["label"])
-        if semantic_match is not None:
-            semantic_attached.append(semantic_match)
+            edge_key = (parent["id"], target_node["id"], clean["rel"])
+            if edge_key in edge_keys:
+                rejected.append({"label": clean["label"],
+                                 "reason": "이미 있는 연결"})
+                continue
+            edge_keys.add(edge_key)
+            graph["edges"].append({
+                "from": parent["id"], "to": target_node["id"],
+                "rel": clean["rel"], "strength": 0.5,
+                "category": clean.get("category"),
+                "verified": False, "source": source,
+            })
+            (added if is_new else attached).append(clean["label"])
+            if semantic_match is not None:
+                semantic_attached.append(semantic_match)
+
+    process_items(items)
+    # 관점 커버리지 강제: 비어 있는 관점만 1회 재요청한다.
+    missing_before = [c for c in CATEGORIES if coverage[c] == 0]
+    retry_proposed = 0
+    if missing_before:
+        per_missing = max(2, target // len(CATEGORIES))
+        retry_text = generate_fn(build_retry_prompt(
+            graph, parent, missing_before, per_missing))
+        retry_items, retry_error = parse_decomposition(retry_text)
+        if retry_items is None:
+            rejected.append({"label": "",
+                             "reason": f"관점 재요청 실패: {retry_error}"})
+        else:
+            retry_proposed = len(retry_items)
+            process_items(retry_items)
+    missing_categories = [c for c in CATEGORIES if coverage[c] == 0]
 
     valid = len(added) + len(attached)
     summary = {
@@ -328,7 +394,11 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
         "semantic_candidates": semantic_candidates,
         "semantic_check": semantic_check,
         "rejected": rejected,
-        "coaching_candidate": valid < target * COACHING_RATIO,
+        "category_coverage": coverage,
+        "missing_categories": missing_categories,
+        "retry_proposed": retry_proposed,
+        "coaching_candidate": (valid < target * COACHING_RATIO
+                               or bool(missing_categories)),
         "before": before, "after": graph_stats(graph),
         "date": datetime.datetime.now().isoformat(timespec="seconds"),
         "source": source,
@@ -341,6 +411,9 @@ def expand_node(graph, node_id, generate_fn, target=DEFAULT_TARGET,
          "semantic_attached": semantic_attached,
          "semantic_candidates": semantic_candidates,
          "semantic_check": semantic_check,
+         "category_coverage": coverage,
+         "missing_categories": missing_categories,
+         "retry_proposed": retry_proposed,
          "rejected": rejected,
          "nodes": summary["after"]["nodes"],
          "edges": summary["after"]["edges"],

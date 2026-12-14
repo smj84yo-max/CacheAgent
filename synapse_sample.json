@@ -517,6 +517,195 @@
    "strength": 0.5,
    "verified": false,
    "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x0d24fae2fa",
+   "rel": "추론의 출발점",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x5b12bcf246",
+   "rel": "추론의 도착점",
+   "strength": 0.5,
+   "category": "관련 개념",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "syllogism",
+   "rel": "전통적 추론 형식",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x8125221a37",
+   "rel": "현대 논리 체계",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "boolean",
+   "rel": "이산적 추론 도구",
+   "strength": 0.5,
+   "category": "분류",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "aristotle",
+   "rel": "삼단논법 창시자",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "russell",
+   "rel": "형식 논리 창시자",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "godel",
+   "rel": "불완전성 정리 증명자",
+   "strength": 0.5,
+   "category": "기원",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "proof",
+   "rel": "추론의 검증 과정",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "algorithm",
+   "rel": "계산적 추론 절차",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "computer",
+   "rel": "자동화된 추론 장치",
+   "strength": 0.5,
+   "category": "쓰임",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x605becb4f9",
+   "rel": "추론의 뼈대",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x165b78bd66",
+   "rel": "진리값 확인 수단",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x644fe1ed37",
+   "rel": "논리적 동치 판단",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x18d9405228",
+   "rel": "논리적 충돌 판단",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x2fd02e4387",
+   "rel": "진리값 반전",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "xb641c0d4fc",
+   "rel": "AND 연산",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x6d8bbd935b",
+   "rel": "OR 연산",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x87a8df2fbe",
+   "rel": "IF-THEN 연산",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "x741a044655",
+   "rel": "모든/존재 연산",
+   "strength": 0.5,
+   "category": "절차",
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "inference",
+   "to": "xeee1d64e00",
+   "rel": "추론의 유효성",
+   "strength": 0.5,
+   "category": "반례",
+   "verified": false,
+   "source": "small-model"
   }
  ],
  "nodes": [
@@ -996,6 +1185,43 @@
    "rejected": [],
    "nodes": 65,
    "edges": 80,
+   "max_depth": 1
+  },
+  {
+   "date": "2026-12-14T19:52:06",
+   "node": "inference",
+   "label": "추론",
+   "target": 20,
+   "proposed": 23,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 0,
+   "attached_existing": 21,
+   "semantic_attached": [],
+   "semantic_candidates": [],
+   "semantic_check": "ok",
+   "category_coverage": {
+    "관련 개념": 2,
+    "분류": 3,
+    "기원": 3,
+    "쓰임": 3,
+    "반례": 1,
+    "절차": 9
+   },
+   "missing_categories": [],
+   "retry_proposed": 0,
+   "rejected": [
+    {
+     "label": "명제 모순",
+     "reason": "배치 내 중복"
+    },
+    {
+     "label": "명제 부정",
+     "reason": "배치 내 중복"
+    }
+   ],
+   "nodes": 65,
+   "edges": 101,
    "max_depth": 1
   }
  ]

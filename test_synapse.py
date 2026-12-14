@@ -57,6 +57,7 @@ def test_parse_failure_is_coaching_candidate():
 def test_code_fence_and_full_batch():
     graph = fake_graph()
     items = [{"label": f"개념{i}", "kind": "개념", "rel": "관련 개념",
+              "category": synapse.CATEGORIES[i % len(synapse.CATEGORIES)],
               "desc": f"개념{i}에 대한 설명"} for i in range(20)]
     text = "```json\n" + json.dumps(items, ensure_ascii=False) + "\n```"
     summary = synapse.expand_node(graph, "addition", lambda p: text, target=20)
@@ -179,6 +180,55 @@ def test_semantic_judge_decides_candidate():
     print("semantic judge ok")
 
 
+def test_category_coverage_retry_fills_missing():
+    graph = fake_graph()
+    first = json.dumps([
+        {"label": "뺄셈", "kind": "연산", "rel": "역연산",
+         "category": "관련 개념", "desc": "덧셈의 반대 연산"},
+        {"label": "자리올림", "kind": "절차", "rel": "절차",
+         "desc": "자릿수가 넘어가는 처리"},  # category 없음 -> rel로 분류
+    ], ensure_ascii=False)
+    fill = json.dumps([
+        {"label": f"채움{c}", "kind": "개념", "rel": "관계",
+         "category": c, "desc": f"{c} 관점 설명"}
+        for c in ["분류", "기원", "쓰임", "반례"]
+    ], ensure_ascii=False)
+    calls = []
+    def gen(prompt):
+        calls.append(prompt)
+        return first if len(calls) == 1 else fill
+    summary = synapse.expand_node(graph, "addition", gen, target=6)
+    assert len(calls) == 2, calls  # 재요청 1회만
+    for c in ["분류", "기원", "쓰임", "반례"]:
+        assert c in calls[1], calls[1]
+    assert summary["missing_categories"] == [], summary
+    assert all(v >= 1 for v in summary["category_coverage"].values()), summary
+    assert summary["retry_proposed"] == 4, summary
+    assert summary["coaching_candidate"] is False, summary
+    node = [n for n in graph["nodes"] if n["label"] == "채움기원"][0]
+    assert node["category"] == "기원", node
+    assert graph["expansion_log"][0]["missing_categories"] == []
+    print("category coverage retry ok")
+
+
+def test_category_still_missing_is_coaching():
+    graph = fake_graph()
+    only = json.dumps([
+        {"label": "뺄셈", "kind": "연산", "rel": "역연산",
+         "category": "관련 개념", "desc": "덧셈의 반대 연산"},
+    ], ensure_ascii=False)
+    calls = []
+    def gen(prompt):
+        calls.append(prompt)
+        return only  # 재요청에도 같은 것만 -> 중복 거부, 관점 계속 빔
+    summary = synapse.expand_node(graph, "addition", gen, target=6)
+    assert len(calls) == 2, calls
+    assert set(summary["missing_categories"]) == {
+        "분류", "기원", "쓰임", "반례", "절차"}, summary
+    assert summary["coaching_candidate"] is True, summary
+    print("category still missing ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -188,4 +238,6 @@ if __name__ == "__main__":
     test_semantic_embed_failure_falls_back()
     test_dup_scan_orders_pairs()
     test_semantic_judge_decides_candidate()
+    test_category_coverage_retry_fills_missing()
+    test_category_still_missing_is_coaching()
     print("test_synapse all passed")
