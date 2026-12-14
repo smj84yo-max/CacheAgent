@@ -859,6 +859,28 @@ def test_harvest_inverse_prompt_bans_invented_terms():
     print("harvest inverse prompt ban ok")
 
 
+def test_lock_blocks_concurrent_and_replaces_stale():
+    import os
+    import tempfile
+    import time
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as tmp:
+        lock = Path(tmp) / ".synapse.lock"
+        ok, holder = synapse.acquire_lock(lock)
+        assert ok and holder is None
+        ok2, holder2 = synapse.acquire_lock(lock)
+        assert not ok2 and "pid=" in holder2
+        # 오래된 잠금은 죽은 실행으로 보고 교체한다.
+        old = time.time() - synapse.LOCK_STALE_SECONDS - 60
+        os.utime(lock, (old, old))
+        ok3, _ = synapse.acquire_lock(lock)
+        assert ok3
+        synapse.release_lock(lock)
+        assert not lock.exists()
+        synapse.release_lock(lock)  # 없어도 오류 없음
+    print("lock ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -885,4 +907,5 @@ if __name__ == "__main__":
     test_understand_confirm_invalid_retries_question()
     test_understand_json_parse_retries_once()
     test_harvest_inverse_prompt_bans_invented_terms()
+    test_lock_blocks_concurrent_and_replaces_stale()
     print("test_synapse all passed")

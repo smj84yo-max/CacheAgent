@@ -26,12 +26,57 @@ import datetime
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+import time
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 GRAPH_PATH = BASE / "synapse_sample.json"
+LOCK_PATH = BASE / ".synapse.lock"
+LOCK_STALE_SECONDS = 1800  # 이해·수확 라운드 최장 실측 약 15분
+MUTATING_COMMANDS = {"expand", "expand-batch", "verify-sample",
+                     "harvest", "understand"}
+
+
+def acquire_lock(path=LOCK_PATH, stale_seconds=LOCK_STALE_SECONDS):
+    """그래프를 바꾸는 명령의 동시 실행을 막는다.
+
+    2026-12-14 23:18·23:32 겹친 이해 라운드 둘이 같은 그래프를
+    각자 읽고 저장해 앞 라운드의 understanding_log가 덮였다.
+    잠금이 있으면 (False, 기존 잠금 내용), 잡으면 (True, None).
+    stale_seconds보다 오래된 잠금은 죽은 실행으로 보고 교체한다.
+    """
+    for _ in range(2):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                age = time.time() - os.path.getmtime(path)
+                with open(path, encoding="utf-8") as f:
+                    holder = f.read().strip()
+            except OSError:
+                age, holder = 0, ""
+            if age <= stale_seconds:
+                return False, holder
+            try:
+                os.unlink(path)
+            except OSError:
+                return False, holder
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(f"pid={os.getpid()} "
+                    f"started={datetime.datetime.now().isoformat()}\n")
+        return True, None
+    return False, ""
+
+
+def release_lock(path=LOCK_PATH):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
 
 CATEGORIES = ["관련 개념", "분류", "기원", "쓰임", "반례", "절차"]
 DEFAULT_TARGET = 20
@@ -1567,6 +1612,25 @@ def _judge_fn(prompt):
 
 
 def main(argv=None):
+    tokens = list(sys.argv[1:] if argv is None else argv)
+    mutating = (any(t in MUTATING_COMMANDS for t in tokens)
+                and "--dry-run" not in tokens)
+    if mutating:
+        ok, holder = acquire_lock()
+        if not ok:
+            print(json.dumps(
+                {"error": "다른 synapse 실행이 그래프를 쓰는 중이라 "
+                          "시작하지 않음 (동시 실행 시 로그가 덮인다)",
+                 "lock_holder": holder}, ensure_ascii=False))
+            return 2
+    try:
+        return _main_inner(argv)
+    finally:
+        if mutating:
+            release_lock()
+
+
+def _main_inner(argv=None):
     parser = argparse.ArgumentParser(description="시냅스 자동 대량 확장기")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_expand = sub.add_parser("expand", help="노드 하나를 분해해 붙인다")
