@@ -784,6 +784,13 @@ def test_understand_prioritizes_failed_and_second_coaching():
     assert any("표 절차로" in p and "단계|입력값|중간값|판정" in p
                for p in coaching_prompts), coaching_prompts
     assert any("반드시 표를 먼저" in p for p in small_prompts)
+    # 15라운드 답안 형식 실패(숫자 실수·표 반복 잘림·없는 규칙
+    # 단정·요구 항목 누락) 방지 규칙이 모든 풀이 프롬프트에 있다
+    assert small_prompts and all(
+        "표는 최대 6행" in p and "같은 행을 반복하지" in p
+        and "결론 숫자와 대조" in p and "단정하지 마세요" in p
+        and "요구한 항목을 세어 빠짐없이" in p
+        for p in small_prompts), small_prompts
     assert result["table_coaching_nodes"] >= 1, result
     assert length_failures["n"] == 1 and not result["failures"], result
     assert by_label["확인실패 원리"]["coaching_notes"]
