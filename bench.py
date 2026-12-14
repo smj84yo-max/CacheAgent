@@ -74,6 +74,9 @@ def run(mode="model", limit=None):
                 "answer": r["answer"], "correct": ok,
                 "source": r["source"], "elapsed_ms": r["elapsed_ms"],
                 "tok_s": r["tok_s"], "wrong_recorded": wrong_recorded,
+                "gen_tokens": r.get("gen_tokens"), "model_called": r.get("model_called"),
+                "saved_ms_est": r.get("saved_ms_est"),
+                "saved_tokens_est": r.get("saved_tokens_est"),
             }
         except Exception as e:  # 모델/서버 오류도 기록하고 계속
             row = {"no": i, "category": cat, "question": q, "answer": "",
@@ -96,7 +99,12 @@ def run(mode="model", limit=None):
         c["n"] += 1
         c["correct"] += 1 if r["correct"] else 0
     toks = [r["tok_s"] for r in rows if r["tok_s"]]
+    saved = [r["saved_ms_est"] for r in rows if r.get("saved_ms_est") is not None]
     summary = {
+        "model_calls_avoided": sum(1 for r in rows if r.get("model_called") is False),
+        "saved_ms_est": round(sum(saved)) if saved else None,
+        "saved_tokens_est": round(sum(r["saved_tokens_est"] for r in rows
+            if r.get("saved_tokens_est") is not None), 1) if saved else None,
         "date": time.strftime("%Y-%m-%d %H:%M"),
         "mode": mode,
         "model": cache_agent.MODEL,
@@ -124,16 +132,19 @@ def append_bench_md(s):
             "문제 20개(수학·한국어·추론·코딩 각 5개), 패턴 채점(근사).\n"
             "mode=model은 캐시를 건너뛴 모델 실력, mode=auto는 캐시 포함 실제 경로다.\n"
             "상세 답 원문은 bench_last.json에 남는다(다음 실행 때 덮어씀).\n\n"
-            "| 날짜 | 모드 | 점수 | 분야별 | 출처별 | 총시간 | 평균 속도 |\n"
-            "|---|---|---|---|---|---|---|\n",
+            "| 날짜 | 모드 | 점수 | 분야별 | 출처별 | 총시간 | 평균 속도 | 절감(추정) |\n"
+            "|---|---|---|---|---|---|---|---|\n",
             encoding="utf-8")
     cats = " ".join("%s %d/%d" % (k, v["correct"], v["n"])
                     for k, v in s["by_category"].items())
     srcs = " ".join("%s %d/%d" % (k, v["correct"], v["n"])
                     for k, v in s["by_source"].items())
-    line = "| %s | %s | %d/%d | %s | %s | %ss | %s tok/s |\n" % (
+    saved = ("모델 회피 %d회 · %.1f초 · 토큰 %s" % (
+        s.get("model_calls_avoided", 0), (s.get("saved_ms_est") or 0) / 1000,
+        s.get("saved_tokens_est"))) if s.get("saved_ms_est") is not None else "기준선 표본 없음"
+    line = "| %s | %s | %d/%d | %s | %s | %ss | %s tok/s | %s |\n" % (
         s["date"], s["mode"], s["score"], s["total"], cats, srcs,
-        s["total_s"], s["avg_tok_s"] if s["avg_tok_s"] is not None else "-")
+        s["total_s"], s["avg_tok_s"] if s["avg_tok_s"] is not None else "-", saved)
     with path.open("a", encoding="utf-8") as f:
         f.write(line)
 

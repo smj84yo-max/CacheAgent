@@ -1,5 +1,8 @@
 {
-  "date": "2026-12-14 18:42",
+  "model_calls_avoided": 20,
+  "saved_ms_est": 20694,
+  "saved_tokens_est": 282.0,
+  "date": "2026-12-14 18:49",
   "mode": "auto",
   "model": "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M",
   "score": 20,
@@ -44,7 +47,11 @@
       "source": "tool",
       "elapsed_ms": 4,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1034,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 2,
@@ -55,7 +62,11 @@
       "source": "tool",
       "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 3,
@@ -66,7 +77,11 @@
       "source": "tool",
       "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 4,
@@ -77,7 +92,11 @@
       "source": "cache",
       "elapsed_ms": 4,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1034,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 5,
@@ -86,9 +105,13 @@
       "answer": "29 다음에 오는 소수는 31 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 5,
+      "elapsed_ms": 4,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1034,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 6,
@@ -97,20 +120,28 @@
       "answer": "대한민국의 수도는 서울입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 7,
       "category": "한국어",
       "question": "'사과'를 영어로 하면 무엇인가요?",
-      "answer": "사과를 영어로 하면 apple 입니다.",
+      "answer": "사과를 영어로 하면 \"apple\"입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 8,
@@ -119,9 +150,13 @@
       "answer": "'빠르다'의 반대말은 '느리다'입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 8,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 9,
@@ -130,9 +165,13 @@
       "answer": "세종대왕이 만든 문자의 이름은 한글입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 10,
@@ -141,20 +180,28 @@
       "answer": "오는 말이 곱다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 7,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 11,
       "category": "추론",
       "question": "모든 장미는 꽃입니다. 붉은 장미는 꽃인가요, 아닌가요?",
-      "answer": "붉은 장미는 꽃입니다.",
+      "answer": "네, 붉은 장미는 꽃입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
+      "elapsed_ms": 5,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1033,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 12,
@@ -163,9 +210,13 @@
       "answer": "가장 큰 것은 A 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 5,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 13,
@@ -174,9 +225,13 @@
       "answer": "오늘은 일요일입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 14,
@@ -185,9 +240,13 @@
       "answer": "시계가 정확히 3시를 가리킬 때 시침과 분침 사이 각도는 90 도입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 15,
@@ -196,20 +255,28 @@
       "answer": "다음에 올 수는 30 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 16,
       "category": "코딩",
       "question": "파이썬에서 len([1, 2, 3])의 값은 무엇인가요?",
-      "answer": "len([1, 2, 3])의 값은 3입니다.",
+      "answer": "len([1, 2, 3])의 값은 3 입니다.",
       "correct": true,
       "source": "cache",
       "elapsed_ms": 4,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1034,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 17,
@@ -220,18 +287,26 @@
       "source": "tool",
       "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 18,
       "category": "코딩",
       "question": "파이썬 리스트를 뒤집는 메서드의 이름은 무엇인가요?",
-      "answer": "파이썬 리스트의 뒤집는 메서드는 `reverse()`입니다.",
+      "answer": "파이썬 리스트를 뒤집는 메서드는 reverse 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 22,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 19,
@@ -240,9 +315,13 @@
       "answer": "SQL 에서 데이터를 조회하는 명령어는 SELECT 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     },
     {
       "no": 20,
@@ -251,9 +330,13 @@
       "answer": "HTML 에서 하이퍼링크를 만드는 태그는 `<a>` 태그입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
+      "elapsed_ms": 3,
       "tok_s": null,
-      "wrong_recorded": false
+      "wrong_recorded": false,
+      "gen_tokens": 0,
+      "model_called": false,
+      "saved_ms_est": 1035,
+      "saved_tokens_est": 14.1
     }
   ]
 }

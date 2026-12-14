@@ -278,6 +278,21 @@ def db():
         )"""
     )
     conn.execute(
+        """CREATE TABLE IF NOT EXISTS query_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            question TEXT NOT NULL,
+            source TEXT NOT NULL,
+            elapsed_ms INTEGER NOT NULL,
+            model_called INTEGER NOT NULL DEFAULT 0,
+            gen_tokens INTEGER NOT NULL DEFAULT 0,
+            baseline_ms_est REAL,
+            baseline_tokens_est REAL,
+            saved_ms_est REAL,
+            saved_tokens_est REAL
+        )"""
+    )
+    conn.execute(
         """CREATE TABLE IF NOT EXISTS wrong_notes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             norm TEXT NOT NULL,
@@ -612,7 +627,7 @@ def _generate_prompt(prompt, temperature=0.3, num_predict=512, model=None):
     tok_s = None
     if data.get("eval_count") and data.get("eval_duration"):
         tok_s = round(data["eval_count"] / (data["eval_duration"] / 1e9), 1)
-    return data.get("response", "").strip(), tok_s
+    return data.get("response", "").strip(), tok_s, int(data.get("eval_count") or 0)
 
 
 def generate(question, context=None, wrong_notes=None, history=None):
@@ -663,7 +678,7 @@ def self_check(question, answer, wrong_notes=None):
         "판정: 맞음 또는 틀림 또는 불확실 중 하나\n"
         "이유: 한 문장")
     try:
-        text, _tok_s = _generate_prompt("\n\n".join(parts),
+        text, _tok_s, _tok_n = _generate_prompt("\n\n".join(parts),
                                         temperature=0.0, num_predict=128)
     except Exception as e:  # 점검 자체가 실패하면 위험한 답을 캐시에 넣지 않는다
         return {"verdict": "unsure", "reason": "점검 실패: %s" % e}
@@ -728,13 +743,13 @@ def big_generate(question, wrong_notes=None):
         answer = data["choices"][0]["message"]["content"].strip()
         return answer, provider, BIG_MODEL_NVIDIA
     if provider == "ollama":
-        answer, _tok_s = _generate_prompt(
+        answer, _tok_s, _tok_n = _generate_prompt(
             prompt, temperature=0.2, num_predict=512, model=BIG_MODEL_LOCAL)
         return answer, provider, BIG_MODEL_LOCAL
     raise RuntimeError("승격 경로가 꺼져 있음 (provider=off)")
 
 
-def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
+def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=None,
         use_escalation=True):
     started = time.perf_counter()
     turns = clean_history(history)
@@ -776,7 +791,7 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
         doc_hits = search_docs(question) if (use_docs and not dependent) else []
         context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
         wrong_notes = find_wrong_notes(conn, question)
-        answer, tok_s = generate(question, context=context,
+        answer, tok_s, gen_tokens = generate(question, context=context,
                                  wrong_notes=wrong_notes or None,
                                  history=turns if dependent else None)
         repeated_wrong = any(answer == n["wrong_answer"] for n in wrong_notes)
@@ -797,7 +812,7 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
                 "matched_question": None,
                 "similarity": None,
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
-                "tok_s": tok_s,
+                "tok_s": tok_s, "gen_tokens": gen_tokens,
             }
         # 큰 모델 승격: 자기점검에서 막혔거나 오답이 반복된 질문만 넘긴다.
         # 승격 답이 오답 노트에 있는 답과 같으면 증류하지 않는다.
@@ -838,7 +853,7 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
                         "matched_question": None,
                         "similarity": None,
                         "elapsed_ms": round((time.perf_counter() - started) * 1000),
-                        "tok_s": tok_s,
+                        "tok_s": tok_s, "gen_tokens": gen_tokens,
                     }
                 except Exception as e:  # 승격 실패 시 작은 모델 답으로 돌아간다
                     bump(conn, "big_failures")
@@ -880,10 +895,104 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
             "matched_question": None,
             "similarity": None,
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
-            "tok_s": tok_s,
+            "tok_s": tok_s, "gen_tokens": gen_tokens,
         }
     finally:
         conn.close()
+
+
+# ---------- 연산 절감 측정 ----------
+# 질문마다 출처·실제 시간·모델 호출 여부·생성 토큰을 query_log에 남긴다.
+# 기준선(추정): 캐시·도구 없이 작은 모델로만 답한 과거 실측(source=model)의
+# 평균 시간·토큰. 모델을 부른 질문은 절감 0으로 보수적으로 잡고, 승격(big)은
+# 기준선과의 차이(보통 음수)를 그대로 기록한다. 기준선 표본이 없으면 절감은
+# 모른다고(None) 남긴다 — 주장하지 않고 측정한다.
+MODEL_SOURCES = ("model", "docs", "big")
+
+
+def _baseline(conn):
+    row = conn.execute(
+        "SELECT COUNT(*), AVG(elapsed_ms), AVG(gen_tokens) FROM query_log"
+        " WHERE source = 'model' AND gen_tokens > 0").fetchone()
+    if not row or not row[0]:
+        return {"samples": 0, "ms": None, "tokens": None}
+    return {"samples": row[0], "ms": row[1], "tokens": row[2]}
+
+
+def log_query(question, result):
+    """ask 결과를 query_log에 기록하고 절감 추정치를 result에 붙여 돌려준다."""
+    source = result.get("source", "model")
+    elapsed = int(result.get("elapsed_ms") or 0)
+    gen_tokens = int(result.get("gen_tokens") or 0)
+    model_called = source in MODEL_SOURCES
+    conn = db()
+    try:
+        base = _baseline(conn)
+        if model_called and source != "big":
+            baseline_ms, baseline_tok = float(elapsed), float(gen_tokens)
+        elif base["ms"] is not None:
+            baseline_ms, baseline_tok = base["ms"], base["tokens"]
+        else:
+            baseline_ms = baseline_tok = None
+        saved_ms = (baseline_ms - elapsed) if baseline_ms is not None else None
+        saved_tok = (baseline_tok - gen_tokens) if baseline_tok is not None else None
+        conn.execute(
+            "INSERT INTO query_log(created_at, question, source, elapsed_ms,"
+            " model_called, gen_tokens, baseline_ms_est, baseline_tokens_est,"
+            " saved_ms_est, saved_tokens_est) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (time.strftime("%Y-%m-%d %H:%M:%S"), question, source, elapsed,
+             1 if model_called else 0, gen_tokens,
+             baseline_ms, baseline_tok, saved_ms, saved_tok))
+        conn.commit()
+    finally:
+        conn.close()
+    result.update({
+        "model_called": model_called,
+        "gen_tokens": gen_tokens,
+        "baseline_ms_est": round(baseline_ms) if baseline_ms is not None else None,
+        "baseline_tokens_est": round(baseline_tok, 1) if baseline_tok is not None else None,
+        "saved_ms_est": round(saved_ms) if saved_ms is not None else None,
+        "saved_tokens_est": round(saved_tok, 1) if saved_tok is not None else None,
+        "savings_is_estimate": True,
+        "baseline_samples": base["samples"],
+    })
+    return result
+
+
+def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
+        use_escalation=True):
+    result = _ask_inner(question, use_cache=use_cache, use_tools=use_tools,
+                         use_docs=use_docs, history=history,
+                         use_escalation=use_escalation)
+    try:
+        return log_query(question, result)
+    except Exception:
+        return result  # 측정 실패가 답을 막으면 안 된다
+
+
+def savings_summary(conn):
+    base = _baseline(conn)
+    row = conn.execute(
+        "SELECT COUNT(*), SUM(model_called = 0), SUM(saved_ms_est),"
+        " SUM(saved_tokens_est), SUM(baseline_ms_est), AVG(elapsed_ms)"
+        " FROM query_log").fetchone()
+    by_source = {s: n for s, n in conn.execute(
+        "SELECT source, COUNT(*) FROM query_log GROUP BY source")}
+    saved_ms = row[2] or 0.0
+    baseline_ms = row[4] or 0.0
+    return {
+        "queries_logged": row[0] or 0,
+        "model_calls_avoided": row[1] or 0,
+        "saved_ms_est": round(saved_ms),
+        "saved_tokens_est": round(row[3] or 0.0, 1),
+        "savings_pct_est": round(saved_ms / baseline_ms * 100, 1) if baseline_ms else None,
+        "avg_elapsed_ms": round(row[5]) if row[5] is not None else None,
+        "by_source": by_source,
+        "baseline_samples": base["samples"],
+        "baseline_ms_est": round(base["ms"]) if base["ms"] is not None else None,
+        "baseline_tokens_est": round(base["tokens"], 1) if base["tokens"] is not None else None,
+        "note": "절감량은 모델 단독 실측 평균을 기준선으로 한 추정치, 실제 시간·토큰은 실측",
+    }
 
 
 def stats():
@@ -904,6 +1013,7 @@ def stats():
         ).fetchone()[0]
         return {"cached_questions": total, "embedded_questions": embedded,
                 "embed_model": EMBED_MODEL, "big_provider": big_provider(),
+                "savings": savings_summary(conn),
                 "meta": meta,
                 "top": [{"question": q, "hits": h} for q, h in top],
                 "wrong_notes": wrong_total,
@@ -947,10 +1057,14 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 <button id="reset" style="background:#2b3140">대화 초기화</button>
 </div>
 <div id="out"></div>
+<div id="stats" class="meta"></div>
 <script>
 const q=document.getElementById('q'),b=document.getElementById('b'),out=document.getElementById('out');
 let turns=[];
 document.getElementById('reset').onclick=()=>{turns=[];out.innerHTML='';q.focus();};
+async function loadStats(){try{const s=await (await fetch('/api/stats')).json();const v=s.savings;
+document.getElementById('stats').textContent='연산 절감(추정): 누적 '+(v.saved_ms_est/1000).toFixed(1)+'초 · 모델 호출 회피 '+v.model_calls_avoided+'회 · 회피 토큰 약 '+v.saved_tokens_est+' · 절감률 '+(v.savings_pct_est===null?'기준선 표본 없음':v.savings_pct_est+'%')+' (기준선: 모델 단독 실측 '+v.baseline_samples+'건 평균)';}catch(e){}}
+loadStats();
 const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델',big:'큰 모델 승격 · 캐시에 증류 저장'};
 async function go(){
   const text=q.value.trim(); if(!text) return;
@@ -960,11 +1074,12 @@ async function go(){
       body:JSON.stringify({question:text,history:turns.slice(-4)})});
     const d=await r.json();
     if(d.error) throw new Error(d.error);
-    turns.push({question:text,answer:d.answer});
+    turns.push({question:text,answer:d.answer}); loadStats();
     const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
       d.context_dependent?('앞 대화 '+d.history_turns_used+'턴 맥락 사용 · 캐시 저장 안 함'):'',
       d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
       d.escalation?('승격: '+d.escalation.provider+' · '+d.escalation.reason+(d.escalation.error?(' · 실패 '+d.escalation.error):'')):'',
+      d.saved_ms_est!==null&&d.saved_ms_est!==undefined?('절감 추정 '+d.saved_ms_est+'ms · 토큰 '+d.saved_tokens_est):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
       '</span><div></div><div class="meta">'+meta+'</div>'+
