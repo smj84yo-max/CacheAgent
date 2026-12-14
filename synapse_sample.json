@@ -4839,11 +4839,51 @@
    "id": "x4c2c2bab05",
    "label": "유한체",
    "kind": "대수 구조",
-   "desc": "특정 모듈로 연산에서 1+1=0 이 되는 경우",
+   "desc": "유한체는 원소의 개수가 유한한 체이며, characteristic 2인 유한체에서만 1+1=0이 성립한다.",
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "understanding": {
+    "history": [
+     {
+      "question": "어떤 유한체 F에서 임의의 원소 a에 대해 a+a=0이 성립합니다. 이 체에서 원소 1에 1을 더한 결과가 0이 되는 이유를 설명하고, 1+1+1+1의 값을 구하세요.",
+      "answer": "주어진 조건 $a+a=0$ 은 체의 특성 (characteristic) 이 2임을 의미합니다.\n1. **1+1=0 이유**: 주어진 규칙 $a+a=0$ 에 $a=1$ 을 대입하면 $1+1=0$ 이 성립합니다.\n2. **1+1+1+1 계산**:\n   | 단계 | 식 | 계산 결과 |\n   | :--- | :--- | :--- |\n   | 1 | $1+1$ | $0$ |\n   | 2 | $0+1$ | $1$ |\n   | 3 | $1+1$ | $0$ |\n   정답: 1+1=0 이 성립하며, 1+1+1+1 의 값은 0 입니다.",
+      "verdict": "틀림",
+      "reason": "1+1+1+1=(1+1)+(1+1)=0+0=0을 결합법칙으로 도출하는 과정을 제시하지 않아 채점 핵심이 빠졌습니다.",
+      "phase": "first",
+      "date": "2026-12-15T07:27:38"
+     },
+     {
+      "question": "원소 개수가 27개인 유한체 F가 있습니다. 다음 두 주장 중 참인 것을 고르고, 유한체의 원소 개수와 characteristic의 관계를 바탕으로 그 이유를 설명하세요.\n(가) 1+1+1=0이다.\n(나) 1+1+1+1+1=0이다.",
+      "answer": "주어진 유한체 $F$의 원소 개수는 27개이므로, $|F| = 3^3$입니다. 유한체의 원소 개수가 $p^n$ ($p$는 소수) 형태일 때, 그 체의 특성 (characteristic) 은 $p$와 같습니다. 따라서 이 체의 특성은 3입니다.\n\n특성이 3인 체에서는 1을 3 번 더했을 때 0 이 되므로, $1+1+1=0$이 성립합니다. 반면, 1 을 5 번 더하면 $1+1+1+1+1 = (1+1+1) + 1 + 1 = 0 + 1 + 1 = 2$이 되어 0 이 아닙니다.\n\n| 단계 | 연산 과정 | 결과 |\n| :--- | :--- | :--- |\n| 1 | 원소 개수 27 의 소인수 분해 | $27 = 3^3$ |\n| 2 | 유한체의 특성 결정 | 특성 = 3 |\n| 3 | 특성 정의 적용 ($1+1+1$) | $1+1+1 = 0$ |\n| 4 | 주장 (나) 검증 ($1+1+1+1+1$) | $0 + 1 + 1 = 2 \\neq 0$ |\n\n정답: (가)",
+      "verdict": "맞음",
+      "reason": "모든 채점 핵심을 정확히 충족하고 틀린 주장이 없다.",
+      "phase": "retest",
+      "date": "2026-12-15T07:29:05"
+     }
+    ]
+   },
+   "desc_history": [
+    {
+     "old_desc": "특정 모듈로 연산에서 1+1=0 이 되는 경우",
+     "new_desc": "유한체는 원소의 개수가 유한한 체이며, characteristic 2인 유한체에서만 1+1=0이 성립한다.",
+     "date": "2026-12-15T07:27:25"
+    }
+   ],
+   "desc_correct": true,
+   "desc_corrected": true,
+   "check_method": "경계 조건: F_27에서 1+1+1을 계산하면 0이 나와야 하고, 1+1을 계산하면 0이 나오지 않아야 한다. 1+1=0이 성립하면 characteristic 2이므로 원소 개수는 2의 거듭제곱이어야 해 27이 될 수 없다.",
+   "coaching_notes": [
+    {
+     "text": "노드 설명(보완): 유한체는 원소의 개수가 유한한 체이다. **characteristic 2인 유한체에서만 1+1=0**이 성립하며, characteristic이 2가 아닌 유한체(예: mod 3)에서는 1+1=2≠0이다.\n\n1) 왜 틀렸는지(부족한지)\n학생은 최종 결과 0은 맞췄으나, 채점 핵심인 **덧셈 결합법칙을 이용한 그룹화 (1+1)+(1+1)=0+0=0**을 제시하지 않았다. 순차 계산만으로 정답을 맞췄을 뿐, 특성 2인 체에서 왜 결합법칙에 따라 묶어도 결과가 0이 되는지 원리를 설명하지 못했다.\n\n2) 원리의 정확한 정의\n- **유한체**: 원소의 개수가 유한한 체(덧셈·곱셈이 정의되고 0, 1, 역원이 존재하며 결합법칙·교환법칙·분배법칙이 성립하는 대수 구조).\n- **characteristic(특성)**: 1을 k번 더했을 때 0이 되는 가장 작은 양의 정수 k. 유한체의 characteristic은 항상 소수 p이며, 이 경우 1을 p번 더하면 0이다.\n- **characteristic 2인 유한체**: 1+1=0이며, 임의의 원소 a에 대해 a+a=0이다.\n\n3) 흔한 오해\n- “1+1=2는 모든 체에서 성립한다.” → characteristic 2인 체에서는 1+1=0이다.\n- “모든 유한체에서 1+1=0이다.” → characteristic 3인 유한체(mod 3)에서는 1+1=2≠0이다.\n- “결과만 맞으면 증명이 충분하다.” → 원리 코칭에서는 결합법칙 등 체의 공리를 명시적으로 사용해야 한다.\n\n4) 예시와 반례\n- 예시: F₂ = {0,1} (mod 2). 1+1=0, 1+1+1+1=(1+1)+(1+1)=0+0=0.\n- 반례: F₃ = {0,1,2} (mod 3). 1+1=2≠0이고, 1+1+1+1=4 mod 3=1≠0. 따라서 “모든 유한체에서 1+1=0”은 거짓이다.\n\n5) 단계별 유도\n1. 주어진 조건: 임의의 a∈F에 대해 a+a=0.\n2. 이는 1을 두 번 더하면 0이 되므로, characteristic(F)=2임을 의미한다.\n3. a=1을 대입하면 1+1=0.\n4. 체의 덧셈 결합법칙에 의해 1+1+1+1=(1+1)+(1+1)로 그룹화할 수 있다.\n5. 1+1=0이므로, (1+1)+(1+1)=0+0=0.\n6. 따라서 1+1+1+1=0.\n\n6) 확인 방법(경계 테스트)\n경계: characteristic 3인 유한체 F₃(mod 3 연산)에서 테스트한다.\n- F₃에서는 1+1=2≠0이므로 전제 “모든 a에 대해 a+a=0”이 성립하지 않는다.\n- 만약 “모든 유한체에서 1+1=0”이라고 오답한다면, F₃에서 1+1=2가 나와 바로 드러난다.\n- 만약 “1+1+1+1=2”라고 주장한다면, F₃에서는 1+1+1+1=1이므로 틀린 것임이 드러난다.",
+     "question": "어떤 유한체 F에서 임의의 원소 a에 대해 a+a=0이 성립합니다. 이 체에서 원소 1에 1을 더한 결과가 0이 되는 이유를 설명하고, 1+1+1+1의 값을 구하세요.",
+     "date": "2026-12-15T07:28:33",
+     "coaching_round": 1,
+     "table_forced": false
+    }
+   ],
+   "understood": true
   },
   {
    "id": "xf02fbde52a",
@@ -7575,7 +7615,12 @@
    "problem": "1+1=2",
    "angle": "왜 되는지",
    "category": "왜 되는지",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "데이비드 리처드의 교육학은 실재하는 교육 원리나 이론이 아닌 지어낸 용어입니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x4331557bdb",
@@ -8139,7 +8184,12 @@
    "problem": "1+1=2",
    "angle": "전제",
    "category": "전제",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "부르바키 집합론 전제는 실재하는 특정 원리명이 아니며, 자연수를 순서쌍으로 정의하는 설명도 표준적이지 않다."
+   },
+   "quarantined": true
   },
   {
    "id": "x215a2b7d49",
@@ -8564,7 +8614,12 @@
    "problem": "1+1=2",
    "angle": "역문제",
    "category": "역문제",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "실재하는 수학 원리가 아닌 지어낸 용어입니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x4b60f0f655",
@@ -8901,7 +8956,12 @@
    "problem": "1+1=2",
    "angle": "다른 분야 적용",
    "category": "다른 분야 적용",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "\"+1=2의 균형 원리\"는 실재하는 원리가 아닌 지어낸 용어입니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x285680e358",
@@ -9677,7 +9737,12 @@
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "알고리즘적 덧셈 루프는 실재하는 명명된 원리가 아닌 일반적인 덧셈 알고리즘을 지은 가짜 용어입니다."
+   },
+   "quarantined": true
   },
   {
    "id": "xa505067262",
@@ -14011,6 +14076,105 @@
      "first_verdict": "맞음",
      "confirm_verdict": "맞음",
      "understood": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15T07:29:29",
+   "problem": "1+1=2",
+   "attempted": 6,
+   "refill_attempts": 4,
+   "valid": 1,
+   "invalid_quarantined": 5,
+   "first_attempted": 1,
+   "first_pass": 0,
+   "first_pass_rate": 0.0,
+   "coaching_count": 1,
+   "check_methods_stored": 1,
+   "desc_corrections": 1,
+   "table_coaching_nodes": 0,
+   "retest_attempted": 1,
+   "retest_pass": 1,
+   "retest_pass_rate": 1.0,
+   "understood_before": 43,
+   "understood_after": 44,
+   "big_calls": 10,
+   "failures": [],
+   "details": [
+    {
+     "label": "알고리즘적 덧셈 루프",
+     "angle": "절차 단계",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "알고리즘적 덧셈 루프는 실재하는 명명된 원리가 아닌 일반적인 덧셈 알고리즘을 지은 가짜 용어입니다.",
+     "understood": false
+    },
+    {
+     "label": "유한체",
+     "angle": "",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 1,
+     "retest_verdicts": [
+      "맞음"
+     ],
+     "valid": true,
+     "desc_correct": true,
+     "desc_corrected": true,
+     "corrected_desc": "유한체는 원소의 개수가 유한한 체이며, characteristic 2인 유한체에서만 1+1=0이 성립한다.",
+     "check_method_stored": true,
+     "check_method": "경계 조건: F_27에서 1+1+1을 계산하면 0이 나와야 하고, 1+1을 계산하면 0이 나오지 않아야 한다. 1+1=0이 성립하면 characteristic 2이므로 원소 개수는 2의 거듭제곱이어야 해 27이 될 수 없다.",
+     "first_verdict": "틀림",
+     "coached": true,
+     "retest_verdict": "맞음",
+     "understood": true
+    },
+    {
+     "label": "역산술적 역행",
+     "angle": "역문제",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "실재하는 수학 원리가 아닌 지어낸 용어입니다.",
+     "understood": false
+    },
+    {
+     "label": "데이비드 리처드의 교육학",
+     "angle": "왜 되는지",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "데이비드 리처드의 교육학은 실재하는 교육 원리나 이론이 아닌 지어낸 용어입니다.",
+     "understood": false
+    },
+    {
+     "label": "부르바키 집합론 전제",
+     "angle": "전제",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "부르바키 집합론 전제는 실재하는 특정 원리명이 아니며, 자연수를 순서쌍으로 정의하는 설명도 표준적이지 않다.",
+     "understood": false
+    },
+    {
+     "label": "+1=2의 균형 원리가 경제학 물량 균형에 적용됨",
+     "angle": "다른 분야 적용",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "\"+1=2의 균형 원리\"는 실재하는 원리가 아닌 지어낸 용어입니다.",
+     "understood": false
     }
    ]
   }
