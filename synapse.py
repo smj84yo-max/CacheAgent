@@ -1351,7 +1351,7 @@ def understand_candidates(graph, problem_label, count):
         degree[e["from"]] = degree.get(e["from"], 0) + 1
         degree[e["to"]] = degree.get(e["to"], 0) + 1
     _flag_wrong_desc_from_log(graph)
-    pending, groups, repair = [], {}, []
+    pending, groups, repair, verified_pool = [], {}, [], []
     for n in problem_nodes(graph, problem_label):
         if n.get("quarantined"):
             continue
@@ -1367,6 +1367,14 @@ def understand_candidates(graph, problem_label, count):
             last_date = hist[-1].get("date", "")
             pending.append((last_date, -degree.get(n["id"], 0),
                             n["label"], n))
+            continue
+        # 검증 통과 노드는 각도가 그룹 순서에 없어도 먼저 뽑는다.
+        # 2026-12-15 21라운드 실측: 미검증 수확 노드 6개가 전부
+        # 무효 격리됐는데 검증 노드 36개는 각도 조건에 걸려
+        # 후보에 아예 못 들어갔다.
+        if n.get("verified"):
+            verified_pool.append((-degree.get(n["id"], 0),
+                                  n["label"], n))
             continue
         angle = n.get("angle") or n.get("category") or ""
         if angle not in UNDERSTAND_GROUP_ORDER:
@@ -1385,6 +1393,11 @@ def understand_candidates(graph, problem_label, count):
     picked += [t[3] for t in pending
                if len(t[3].get("coaching_notes", [])) < 4]
     picked = picked[:count]
+    verified_pool.sort(key=lambda t: t[:2])
+    for _, _, node in verified_pool:
+        if len(picked) >= count:
+            break
+        picked.append(node)
     for angle in groups:
         groups[angle].sort(key=lambda t: t[:2])
     while len(picked) < count:

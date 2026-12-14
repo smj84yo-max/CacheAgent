@@ -1022,6 +1022,24 @@ def test_understand_refills_after_invalid_quarantine():
     print("understand refill after invalid ok")
 
 
+def test_understand_candidates_prefer_verified():
+    # 2026-12-15 21라운드 실측: 미검증 수확 노드 6개 전부 무효
+    # 격리, 검증 노드는 각도 조건에 걸려 후보에 못 들어갔다.
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "junk", "label": "미검증 수확 노드", "kind": "개념",
+         "desc": "일반론", "problem": "1+1=2", "angle": "절차 단계",
+         "verified": False, "understood": False},
+        {"id": "good", "label": "검증된 노드", "kind": "개념",
+         "desc": "검증 통과", "problem": "1+1=2", "angle": "",
+         "verified": True, "understood": False},
+    ]
+    picked = [n["label"] for n in
+              synapse.understand_candidates(graph, "1+1=2", 2)]
+    assert picked[0] == "검증된 노드", picked
+    print("understand candidates prefer verified ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -1051,4 +1069,5 @@ if __name__ == "__main__":
     test_harvest_inverse_prompt_bans_invented_terms()
     test_lock_blocks_concurrent_and_replaces_stale()
     test_understand_refills_after_invalid_quarantine()
+    test_understand_candidates_prefer_verified()
     print("test_synapse all passed")
