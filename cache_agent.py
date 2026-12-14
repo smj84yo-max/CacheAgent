@@ -750,7 +750,7 @@ def big_generate(question, wrong_notes=None):
 
 
 def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=None,
-        use_escalation=True):
+        use_escalation=True, save_cache=True):
     started = time.perf_counter()
     turns = clean_history(history)
     dependent = bool(turns) and is_context_dependent(question)
@@ -860,7 +860,10 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
                     escalation = {"reason": reason, "provider": provider,
                                   "error": str(e)[:200]}
         cached = False
-        if dependent:
+        if not save_cache:
+            # 일반화 평가 등: 답을 캐시에 남기지 않아 다음 측정을 오염시키지 않는다
+            pass
+        elif dependent:
             # 맥락 의존 답은 대화마다 달라 캐시에 저장하지 않는다
             bump(conn, "history_calls")
         elif repeated_wrong:
@@ -960,10 +963,10 @@ def log_query(question, result):
 
 
 def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
-        use_escalation=True):
+        use_escalation=True, save_cache=True):
     result = _ask_inner(question, use_cache=use_cache, use_tools=use_tools,
                          use_docs=use_docs, history=history,
-                         use_escalation=use_escalation)
+                         use_escalation=use_escalation, save_cache=save_cache)
     try:
         return log_query(question, result)
     except Exception:
