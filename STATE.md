@@ -1,6 +1,6 @@
 # CacheAgent 상태
 
-최종 갱신: 2026-12-15 01:02 KST (학습 환경 확인 완료: F:\python3.10에 torch·peft 등 이미 있음, lora_train.py PC 검증)
+최종 갱신: 2026-12-15 01:06 KST (베이스 모델 Qwen/Qwen3.5-9B 다운로드 완료, 토크나이저·설정 로컬 로딩 확인)
 
 ## 목표
 캐시 + 작은 로컬 모델(Qwen3.5-9B Q4_K_M)로, 큰 모델을 부르는 횟수를 줄이면서
@@ -863,6 +863,27 @@
   이해된 원리 17, 처음 보는 문제 해결 누적 9/20, 코칭 누적 25,
   재시험 16/35는 환경 확인 라운드라 변화 없다.
 
+- 베이스 모델 다운로드 완료·PC 검증 (2026-12-15 01:00~01:06):
+  시작 전 PC 집계 일치(자료 209건·ready_to_train=true), 절전·최대 절전
+  AC 시간 초과 0 유지, 잠금 없음, 잔류 수집 프로세스 없음,
+  VRAM 여유 4,443MiB(Ollama 9B 상주), F: 여유 약 121.7GB를 확인했다.
+  lora_download.py를 만들어(snapshot_download, 중단 시 이어받기,
+  --check 상태 출력) PC에 복사하고 WMI로 분리 실행했다(SSH 세션이
+  끊겨도 계속 받도록). Qwen/Qwen3.5-9B를 F:\CacheAgentTrain\base-Qwen3.5-9B
+  로 292.1초에 받았고, 파일 35개·19,329,398,535바이트·safetensors
+  4조각을 확인했으며 F: 여유는 약 102.4GB가 됐다. 로그는
+  F:\CacheAgentTrain\download.log. 토크나이저(Qwen2Tokenizer,
+  vocab 248077, eos <|im_end|>)와 설정(Qwen3_5Config,
+  Qwen3_5ForConditionalGeneration)이 로컬 폴더에서 읽히는 것도
+  확인했다. 주의: 채팅 템플릿이 생성 프롬프트 끝에 <think>를 열어
+  주므로, 작은 표본 학습 전에 lora_train.py 인코딩 결과(프롬프트
+  마스킹 경계와 표 풀이 위치)를 실제 토크나이저로 디코딩해 확인해야
+  한다. 실제 학습은 아직 안 했다. 다음 라운드는 인코딩 확인 후
+  Ollama 모델을 내려 VRAM을 비우고 작은 표본 학습(--limit 16,
+  --base F:\CacheAgentTrain\base-Qwen3.5-9B)으로 VRAM·속도·손실을
+  실측한다. 이해된 원리 17, 처음 보는 문제 해결 누적 9/20, 코칭
+  누적 25, 재시험 16/35는 다운로드 라운드라 변화 없다.
+
 ## 백로그 (한 라운드에 하나씩, 5분 안에 끝나는 크기로)
 1. ~~평가 하네스~~ 완료 (2026-12-14, 기준 19/20)
 2. ~~결정적 도구: 계산기·날짜~~ 완료 (2026-12-14, test 20/20, bench auto tool 4/4)
@@ -969,11 +990,14 @@
 16/35(0.457), 무효 격리 누적 17/49.
 학습 자료: 이해 이력 3건+수집 206건=209건으로 최소 기준 200건을
 넘겼다(ready_to_train=true, 5 seed 수집 48/60 통과 242.2초).
-학습 환경은 확인됐다(F:\python3.10에 torch 2.7.1+cu118·peft·
-transformers 5.9 등 이미 있음, lora_train.py PC 검증 완료).
-다음 라운드는 베이스 모델 Qwen/Qwen3.5-9B(약 19.3GB)를
-F:\CacheAgentTrain 아래로 받고, Ollama 모델을 내려 VRAM을 비운 뒤
-작은 표본 학습(--limit 16)으로 VRAM·속도·손실을 실측한다.
+학습 환경은 확인됐고(F:\python3.10에 torch 2.7.1+cu118·peft·
+transformers 5.9 등 이미 있음, lora_train.py PC 검증 완료),
+베이스 모델 Qwen/Qwen3.5-9B도 F:\CacheAgentTrain\base-Qwen3.5-9B에
+받았다(19,329,398,535바이트, safetensors 4조각, 292.1초).
+다음 라운드는 채팅 템플릿 <think>를 포함한 인코딩 경계를 실제
+토크나이저로 확인한 뒤, Ollama 모델을 내려 VRAM을 비우고 작은
+표본 학습(--limit 16, --base F:\CacheAgentTrain\base-Qwen3.5-9B)으로
+VRAM·속도·손실을 실측한다.
 학습과 추론을 동시에 돌리지 않으며, 체크포인트를 무한히 쌓지 않는다.
 학습이 되면 같은 처음 보는 문제로 맨몸 / 노트만 / 학습 후 노트
 제공을 비교한다.
