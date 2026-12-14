@@ -833,7 +833,7 @@ def _big_prompt(question, wrong_notes=None):
     return "\n\n".join(parts)
 
 
-def big_generate(question, wrong_notes=None):
+def big_generate(question, wrong_notes=None, max_tokens=1536):
     """큰 모델 답을 (답, provider, 모델명)으로 돌려준다. 실패하면 예외."""
     provider = big_provider()
     prompt = _big_prompt(question, wrong_notes)
@@ -848,7 +848,9 @@ def big_generate(question, wrong_notes=None):
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.2,
-            "max_tokens": 512,
+            # 네모트론은 추론 토큰이 한도를 같이 먹어 512에서는
+            # content가 None으로 돌아오는 경우가 실측됐다(2026-12-14).
+            "max_tokens": max_tokens,
         }).encode("utf-8")
         req = urllib.request.Request(
             NVIDIA_API_URL, data=body,
@@ -856,7 +858,13 @@ def big_generate(question, wrong_notes=None):
                      "Authorization": "Bearer " + key})
         with urllib.request.urlopen(req, timeout=180) as r:
             data = json.loads(r.read().decode("utf-8"))
-        answer = data["choices"][0]["message"]["content"].strip()
+        choice = data["choices"][0]
+        content = choice["message"].get("content")
+        if not content or not content.strip():
+            raise RuntimeError(
+                "큰 모델 빈 응답 (finish_reason=%s)"
+                % choice.get("finish_reason"))
+        answer = content.strip()
         return answer, provider, BIG_MODEL_NVIDIA
     if provider == "ollama":
         answer, _tok_s, _tok_n = _generate_prompt(

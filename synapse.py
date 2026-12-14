@@ -552,7 +552,8 @@ def parse_verify(text):
 RISKY_KINDS = {"인물", "수학자", "철학자", "과학자", "역사"}
 
 
-def verify_sample(graph, count, judge_fn, labels=None, trusted=False):
+def verify_sample(graph, count, judge_fn, labels=None, trusted=False,
+                  judge_name="small"):
     """미검증 노드 표본을 사실 판정한다. 맞음만 verified로 올리고,
     틀림은 격리(quarantined)해 재사용을 막으며 오답 기록을 남긴다.
     불확실은 코칭 후보로 표시한다. labels를 주면 그 노드를 먼저 넣고
@@ -588,7 +589,7 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False):
                       f"없음 (원판정 맞음: {reason})")
         prev = node.get("verify", {})
         node["verify"] = {"verdict": verdict, "reason": reason,
-                          "date": today,
+                          "date": today, "judge": judge_name,
                           "attempts": prev.get("attempts", 0) + 1}
         if verdict == "맞음":
             node["verified"] = True
@@ -598,11 +599,13 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False):
             node["quarantined"] = True
             node["wrong_note"] = {"reason": reason, "date": today}
         results.append({"node": node["id"], "label": node["label"],
-                        "verdict": verdict, "reason": reason})
+                        "verdict": verdict, "reason": reason,
+                        "prev_verdict": prev.get("verdict")})
     passed = sum(1 for r in results if r["verdict"] == "맞음")
     wrong = [r["label"] for r in results if r["verdict"] == "틀림"]
     uncertain = [r["label"] for r in results if r["verdict"] == "불확실"]
     summary = {
+        "judge": judge_name, "trusted": trusted,
         "requested": count, "checked": len(results), "passed": passed,
         "wrong": wrong, "uncertain": uncertain,
         "coaching_candidates": wrong + uncertain,
@@ -612,8 +615,8 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False):
         "date": datetime.datetime.now().isoformat(timespec="seconds"),
     }
     graph.setdefault("verification_log", []).append(
-        {k: summary[k] for k in ("date", "checked", "passed", "wrong",
-                                 "uncertain", "pass_rate")})
+        {k: summary[k] for k in ("date", "judge", "checked", "passed",
+                                 "wrong", "uncertain", "pass_rate")})
     return summary
 
 
@@ -637,6 +640,16 @@ def _verify_fn(prompt):
     text, _tok_s, _tokens = cache_agent._generate_prompt(
         prompt, temperature=0, num_predict=192)
     return text
+
+
+def _big_verify_fn(prompt):
+    """큰 모델(네모트론 등) 판정. 승격 경로가 꺼져 있으면 예외를 내
+    작은 모델 판정으로 조용히 대체하지 않는다."""
+    import cache_agent
+    if cache_agent.big_provider() == "off":
+        raise RuntimeError("큰 모델 승격 경로가 꺼져 있음 (provider=off)")
+    answer, _provider, _model = cache_agent.big_generate(prompt, max_tokens=2048)
+    return answer
 
 
 def _judge_fn(prompt):
@@ -672,6 +685,8 @@ def main(argv=None):
                           help="쉼표로 구분한 우선 검증 라벨")
     p_verify.add_argument("--dry-run", action="store_true",
                           help="저장하지 않고 결과만 본다")
+    p_verify.add_argument("--big", action="store_true",
+                          help="큰 모델로 판정한다 (기원·인물 노드 확정 가능)")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -694,8 +709,18 @@ def main(argv=None):
 
     if args.cmd == "verify-sample":
         labels = [s.strip() for s in args.labels.split(",") if s.strip()]
-        result = verify_sample(graph, args.count, _verify_fn,
-                               labels=labels)
+        if args.big:
+            import cache_agent
+            if cache_agent.big_provider() == "off":
+                print(json.dumps(
+                    {"error": "큰 모델 승격 경로가 꺼져 있음 (provider=off)"},
+                    ensure_ascii=False))
+                return 1
+        result = verify_sample(
+            graph, args.count,
+            _big_verify_fn if args.big else _verify_fn,
+            labels=labels, trusted=args.big,
+            judge_name="big" if args.big else "small")
         if not args.dry_run:
             save_graph(graph)
         print(json.dumps(result, ensure_ascii=False, indent=1))

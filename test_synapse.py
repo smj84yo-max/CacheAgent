@@ -318,8 +318,13 @@ def test_verify_sample_pass_wrong_uncertain():
     assert graph2["nodes"][0]["verified"] is False
     # 큰 모델 판정(trusted)이면 통과할 수 있다
     r3 = synapse.verify_sample(
-        graph2, 1, lambda prompt: "판정: 맞음\n이유: 확인됨", trusted=True)
+        graph2, 1, lambda prompt: "판정: 맞음\n이유: 확인됨", trusted=True,
+        judge_name="big")
     assert r3["passed"] == 1 and graph2["nodes"][0]["verified"] is True
+    assert r3["judge"] == "big" and r3["trusted"] is True
+    assert graph2["nodes"][0]["verify"]["judge"] == "big"
+    assert r3["results"][0]["prev_verdict"] == "불확실"
+    assert graph2["verification_log"][-1]["judge"] == "big"
     # 형식 깨진 판정은 불확실로 떨어진다
     assert synapse.parse_verify("아무 말") == ("불확실", "")
     print("verify sample ok")

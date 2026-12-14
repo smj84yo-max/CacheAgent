@@ -2049,10 +2049,16 @@
    "source": "small-model",
    "category": "기원",
    "verify": {
-    "verdict": "불확실",
-    "reason": "작은 모델이 맞음으로 오판정한 것을 확인해 되돌림. 큰 모델 확인 필요",
+    "verdict": "틀림",
+    "reason": "피타고라스는 1+1=2의 엄밀한 증명을 시도한 인물로 알려지지 않아 설명의 핵심 사실이 틀렸다.",
     "date": "2026-12-14",
-    "attempts": 1
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "피타고라스는 1+1=2의 엄밀한 증명을 시도한 인물로 알려지지 않아 설명의 핵심 사실이 틀렸다.",
+    "date": "2026-12-14"
    }
   },
   {
@@ -2221,9 +2227,16 @@
    "kind": "기호",
    "desc": "고대 로마에서 사용된 1의 표기",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "로마 숫자 I는 고대 로마에서 1을 나타내는 기호로, 설명과 연결 개념이 라벨과 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 1
+   }
   },
   {
    "id": "xa40dc9c732",
@@ -2439,9 +2452,16 @@
    "kind": "인물",
    "desc": "기원전 3 세기 그리스 수학자",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "아키메데스는 기원전 3세기 실존한 그리스 수학자로 설명이 사실과 일치하며, 연결된 개념인 덧셈과도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 1
+   }
   },
   {
    "id": "xac16032bbc",
@@ -2449,9 +2469,16 @@
    "kind": "역사",
    "desc": "고대 인도에서 발달한 계산법",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "고대 인도에서 수학과 계산법이 발달했다는 사실은 대체로 정확하며 라벨과 설명이 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 1
+   }
   },
   {
    "id": "xb1073cf007",
@@ -2781,7 +2808,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "'루트 폰 노이만'이라는 실존하지 않는 인물 이름을 사용했다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 1
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "'루트 폰 노이만'이라는 실존하지 않는 인물 이름을 사용했다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x3c0d3c60da",
@@ -2794,9 +2833,10 @@
    "category": "기원",
    "verify": {
     "verdict": "불확실",
-    "reason": "작은 모델이 맞음으로 오판정한 것을 확인해 되돌림. 큰 모델 확인 필요",
+    "reason": "프랑크 플레트라는 논리학자와 그의 기여에 대한 확립된 지식이 없어 사실 여부를 확인할 수 없다.",
     "date": "2026-12-14",
-    "attempts": 1
+    "judge": "big",
+    "attempts": 2
    }
   },
   {
@@ -3335,6 +3375,30 @@
   {
    "date": "2026-12-14T20:07:00",
    "correction": "프랑크 플레트·피타고라스 작은 모델 오판정 verified 되돌림, 기원·인물 가드 추가"
+  },
+  {
+   "date": "2026-12-14T20:12:54",
+   "judge": "big",
+   "checked": 3,
+   "passed": 2,
+   "wrong": [
+    "피타고라스"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.667
+  },
+  {
+   "date": "2026-12-14T20:14:15",
+   "judge": "big",
+   "checked": 3,
+   "passed": 1,
+   "wrong": [
+    "루트 폰 노이만"
+   ],
+   "uncertain": [
+    "프랑크 플레트"
+   ],
+   "pass_rate": 0.333
   }
  ]
 }
