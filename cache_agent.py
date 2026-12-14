@@ -743,10 +743,13 @@ def _generate_prompt(prompt, temperature=0.3, num_predict=512, model=None):
     return data.get("response", "").strip(), tok_s, int(data.get("eval_count") or 0)
 
 
-def generate(question, context=None, wrong_notes=None, history=None):
+def generate(question, context=None, wrong_notes=None, history=None,
+             skills=None):
     parts = []
     if history:
         parts.append(_history_prompt(history))
+    if skills:
+        parts.append(_skill_prompt(skills))
     if wrong_notes:
         parts.append(_wrong_prompt(wrong_notes))
     if context:
@@ -863,7 +866,7 @@ def big_generate(question, wrong_notes=None):
 
 
 def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=None,
-        use_escalation=True, save_cache=True):
+        use_escalation=True, save_cache=True, use_skills=True):
     started = time.perf_counter()
     turns = clean_history(history)
     dependent = bool(turns) and is_context_dependent(question)
@@ -879,6 +882,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
                     "answer": answer,
                     "source": "tool",
                     "tool": tool_name,
+                    "skills_used": [],
                     "matched_question": None,
                     "similarity": None,
                     "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -893,6 +897,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
                 return {
                     "answer": hit["answer"],
                     "source": hit["source"],
+                    "skills_used": [],
                     "match_kind": hit.get("match_kind"),
                     "matched_question": hit["question"],
                     "similarity": round(hit["similarity"], 3),
@@ -904,9 +909,22 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
         doc_hits = search_docs(question) if (use_docs and not dependent) else []
         context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
         wrong_notes = find_wrong_notes(conn, question)
+        # 기술 주입: search_skills가 적중한 실패 잦은 유형에만. 문서 근거·
+        # 맥락 의존 경로는 건드리지 않는다. 표 형식 절차는 압축하지 않는다.
+        skills = (search_skills(question)
+                  if (use_skills and not dependent and not doc_hits) else [])
         answer, tok_s, gen_tokens = generate(question, context=context,
                                  wrong_notes=wrong_notes or None,
-                                 history=turns if dependent else None)
+                                 history=turns if dependent else None,
+                                 skills=skills or None)
+        if skills:
+            # 일반 ask는 채점하지 않으므로 uses만 올린다 (성공/실패는 평가에서만)
+            for sk in skills:
+                conn.execute(
+                    "UPDATE skills SET uses=uses+1, updated_at=? WHERE name=?",
+                    (time.strftime("%Y-%m-%d %H:%M:%S"), sk["name"]))
+            conn.commit()
+        skills_used = [sk["name"] for sk in skills]
         repeated_wrong = any(answer == n["wrong_answer"] for n in wrong_notes)
         check = None
         if (needs_self_check(wrong_notes) and not dependent
@@ -919,6 +937,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
             return {
                 "answer": answer,
                 "source": "docs",
+                "skills_used": skills_used,
                 "docs": [{"file": h["file"], "score": h["score"]} for h in doc_hits],
                 "wrong_notes_avoided": len(wrong_notes),
                 "repeated_wrong": repeated_wrong,
@@ -953,6 +972,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
                     return {
                         "answer": big_answer,
                         "source": "big",
+                        "skills_used": skills_used,
                         "escalation": {"reason": reason, "provider": provider,
                                        "model": big_model},
                         "small_answer": answer,
@@ -1000,6 +1020,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
         return {
             "answer": answer,
             "source": "model",
+            "skills_used": skills_used,
             "wrong_notes_avoided": len(wrong_notes),
             "repeated_wrong": repeated_wrong,
             "escalation_candidate": len(wrong_notes) >= 2,
@@ -1076,10 +1097,11 @@ def log_query(question, result):
 
 
 def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
-        use_escalation=True, save_cache=True):
+        use_escalation=True, save_cache=True, use_skills=True):
     result = _ask_inner(question, use_cache=use_cache, use_tools=use_tools,
                          use_docs=use_docs, history=history,
-                         use_escalation=use_escalation, save_cache=save_cache)
+                         use_escalation=use_escalation, save_cache=save_cache,
+                         use_skills=use_skills)
     try:
         return log_query(question, result)
     except Exception:
@@ -1202,6 +1224,7 @@ async function go(){
       d.context_dependent?('앞 대화 '+d.history_turns_used+'턴 맥락 사용 · 캐시 저장 안 함'):'',
       d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
       d.escalation?('승격: '+d.escalation.provider+' · '+d.escalation.reason+(d.escalation.error?(' · 실패 '+d.escalation.error):'')):'',
+      (d.skills_used&&d.skills_used.length)?('기술 절차 주입: '+d.skills_used.join(', ')):'',
       d.saved_ms_est!==null&&d.saved_ms_est!==undefined?('절감 추정 '+d.saved_ms_est+'ms · 토큰 '+d.saved_tokens_est):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+

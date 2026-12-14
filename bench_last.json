@@ -1,13 +1,13 @@
 {
   "model_calls_avoided": 20,
-  "saved_ms_est": 20694,
-  "saved_tokens_est": 282.0,
-  "date": "2026-12-14 18:49",
+  "saved_ms_est": 40966,
+  "saved_tokens_est": 1608.0,
+  "date": "2026-12-14 19:33",
   "mode": "auto",
   "model": "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M",
   "score": 20,
   "total": 20,
-  "total_s": 0.1,
+  "total_s": 0.2,
   "avg_tok_s": null,
   "by_source": {
     "tool": {
@@ -50,8 +50,8 @@
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1034,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 2,
@@ -60,13 +60,13 @@
       "answer": "144 / 12 + 7 = 19입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 3,
@@ -75,13 +75,13 @@
       "answer": "200의 15%는 30입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 4,
@@ -95,8 +95,8 @@
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1034,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 5,
@@ -110,8 +110,8 @@
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1034,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 6,
@@ -120,13 +120,13 @@
       "answer": "대한민국의 수도는 서울입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 7,
@@ -135,13 +135,13 @@
       "answer": "사과를 영어로 하면 \"apple\"입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 8,
@@ -150,13 +150,13 @@
       "answer": "'빠르다'의 반대말은 '느리다'입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 9,
@@ -170,8 +170,8 @@
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2050,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 10,
@@ -180,13 +180,13 @@
       "answer": "오는 말이 곱다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 11,
@@ -195,13 +195,13 @@
       "answer": "네, 붉은 장미는 꽃입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 5,
+      "elapsed_ms": 3,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1033,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2050,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 12,
@@ -210,13 +210,13 @@
       "answer": "가장 큰 것은 A 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 13,
@@ -225,13 +225,13 @@
       "answer": "오늘은 일요일입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 5,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2048,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 14,
@@ -240,13 +240,13 @@
       "answer": "시계가 정확히 3시를 가리킬 때 시침과 분침 사이 각도는 90 도입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2049,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 15,
@@ -255,13 +255,13 @@
       "answer": "다음에 올 수는 30 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 5,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2048,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 16,
@@ -270,13 +270,13 @@
       "answer": "len([1, 2, 3])의 값은 3 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 4,
+      "elapsed_ms": 5,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1034,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2048,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 17,
@@ -285,13 +285,13 @@
       "answer": "2^10 = 1024입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 3,
+      "elapsed_ms": 6,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2047,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 18,
@@ -300,13 +300,13 @@
       "answer": "파이썬 리스트를 뒤집는 메서드는 reverse 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 8,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2045,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 19,
@@ -315,13 +315,13 @@
       "answer": "SQL 에서 데이터를 조회하는 명령어는 SELECT 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 8,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2045,
+      "saved_tokens_est": 80.4
     },
     {
       "no": 20,
@@ -330,13 +330,13 @@
       "answer": "HTML 에서 하이퍼링크를 만드는 태그는 `<a>` 태그입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 3,
+      "elapsed_ms": 7,
       "tok_s": null,
       "wrong_recorded": false,
       "gen_tokens": 0,
       "model_called": false,
-      "saved_ms_est": 1035,
-      "saved_tokens_est": 14.1
+      "saved_ms_est": 2046,
+      "saved_tokens_est": 80.4
     }
   ]
 }

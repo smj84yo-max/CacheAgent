@@ -60,7 +60,8 @@ def run(mode="model", limit=None):
             # mode=model은 작은 모델 실력만 측정하므로 큰 모델 승격도 끈다
             r = cache_agent.ask(q + SUFFIX, use_cache=(mode == "auto"),
                                 use_tools=(mode == "auto"), use_docs=(mode == "auto"),
-                                use_escalation=(mode == "auto"))
+                                use_escalation=(mode == "auto"),
+                                use_skills=(mode == "auto"))
             ok = check(r["answer"], patterns)
             wrong_recorded = False
             if not ok:
@@ -261,7 +262,7 @@ def run_generalize(seed=None, limit=None, use_skills=False, only=None,
         try:
             r = cache_agent.ask(prompt, use_cache=False, use_tools=False,
                                 use_docs=False, use_escalation=False,
-                                save_cache=False)
+                                save_cache=False, use_skills=False)
             ok = check_final(r["answer"], patterns) and r["source"] == "model"
             for s in skills:
                 cache_agent.record_skill_result(s["name"], ok)
