@@ -1,0 +1,239 @@
+{
+  "date": "2026-12-14 17:32",
+  "mode": "auto",
+  "model": "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M",
+  "score": 19,
+  "total": 20,
+  "total_s": 0.1,
+  "avg_tok_s": null,
+  "by_source": {
+    "tool": {
+      "n": 4,
+      "correct": 4
+    },
+    "cache": {
+      "n": 16,
+      "correct": 15
+    }
+  },
+  "by_category": {
+    "수학": {
+      "n": 5,
+      "correct": 5
+    },
+    "한국어": {
+      "n": 5,
+      "correct": 4
+    },
+    "추론": {
+      "n": 5,
+      "correct": 5
+    },
+    "코딩": {
+      "n": 5,
+      "correct": 5
+    }
+  },
+  "rows": [
+    {
+      "no": 1,
+      "category": "수학",
+      "question": "17 곱하기 24는 얼마인가요?",
+      "answer": "17 * 24 = 408입니다.",
+      "correct": true,
+      "source": "tool",
+      "elapsed_ms": 5,
+      "tok_s": null
+    },
+    {
+      "no": 2,
+      "category": "수학",
+      "question": "144 나누기 12 더하기 7은 얼마인가요?",
+      "answer": "144 / 12 + 7 = 19입니다.",
+      "correct": true,
+      "source": "tool",
+      "elapsed_ms": 3,
+      "tok_s": null
+    },
+    {
+      "no": 3,
+      "category": "수학",
+      "question": "200의 15퍼센트는 얼마인가요?",
+      "answer": "200의 15%는 30입니다.",
+      "correct": true,
+      "source": "tool",
+      "elapsed_ms": 3,
+      "tok_s": null
+    },
+    {
+      "no": 4,
+      "category": "수학",
+      "question": "x 더하기 7이 19이면 x는 얼마인가요?",
+      "answer": "x 는 12 입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 3,
+      "tok_s": null
+    },
+    {
+      "no": 5,
+      "category": "수학",
+      "question": "29 다음에 오는 소수는 무엇인가요?",
+      "answer": "29 다음에 오는 소수는 31 입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 6,
+      "tok_s": null
+    },
+    {
+      "no": 6,
+      "category": "한국어",
+      "question": "대한민국의 수도는 어디인가요?",
+      "answer": "대한민국의 수도는 서울입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 6,
+      "tok_s": null
+    },
+    {
+      "no": 7,
+      "category": "한국어",
+      "question": "'사과'를 영어로 하면 무엇인가요?",
+      "answer": "사과를 영어로 하면 apple 입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 5,
+      "tok_s": null
+    },
+    {
+      "no": 8,
+      "category": "한국어",
+      "question": "'빠르다'의 반대말은 무엇인가요?",
+      "answer": "'빠르다'의 반대말은 '느리다'입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 6,
+      "tok_s": null
+    },
+    {
+      "no": 9,
+      "category": "한국어",
+      "question": "세종대왕이 만든 문자의 이름은 무엇인가요?",
+      "answer": "세종대왕이 만든 문자의 이름은 한글입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 6,
+      "tok_s": null
+    },
+    {
+      "no": 10,
+      "category": "한국어",
+      "question": "'가는 말이 고와야' 다음에 오는 말은 무엇인가요?",
+      "answer": "'가는 말이 고와야 오는 것이 즐거워'입니다.",
+      "correct": false,
+      "source": "cache",
+      "elapsed_ms": 6,
+      "tok_s": null
+    },
+    {
+      "no": 11,
+      "category": "추론",
+      "question": "모든 장미는 꽃입니다. 붉은 장미는 꽃인가요, 아닌가요?",
+      "answer": "붉은 장미는 꽃입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 4,
+      "tok_s": null
+    },
+    {
+      "no": 12,
+      "category": "추론",
+      "question": "A는 B보다 크고 B는 C보다 큽니다. 가장 큰 것은 무엇인가요?",
+      "answer": "가장 큰 것은 A 입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 4,
+      "tok_s": null
+    },
+    {
+      "no": 13,
+      "category": "추론",
+      "question": "3일 후가 수요일이면 오늘은 무슨 요일인가요?",
+      "answer": "오늘은 일요일입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 3,
+      "tok_s": null
+    },
+    {
+      "no": 14,
+      "category": "추론",
+      "question": "시계가 정확히 3시를 가리킬 때 시침과 분침 사이 각도는 몇 도인가요?",
+      "answer": "시계가 정확히 3시를 가리킬 때 시침과 분침 사이 각도는 90 도입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 4,
+      "tok_s": null
+    },
+    {
+      "no": 15,
+      "category": "추론",
+      "question": "수열 2, 6, 12, 20 다음에 올 수는 무엇인가요?",
+      "answer": "다음에 올 수는 30 입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 3,
+      "tok_s": null
+    },
+    {
+      "no": 16,
+      "category": "코딩",
+      "question": "파이썬에서 len([1, 2, 3])의 값은 무엇인가요?",
+      "answer": "len([1, 2, 3])의 값은 3입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 3,
+      "tok_s": null
+    },
+    {
+      "no": 17,
+      "category": "코딩",
+      "question": "파이썬에서 2**10의 값은 무엇인가요?",
+      "answer": "2^10 = 1024입니다.",
+      "correct": true,
+      "source": "tool",
+      "elapsed_ms": 5,
+      "tok_s": null
+    },
+    {
+      "no": 18,
+      "category": "코딩",
+      "question": "파이썬 리스트를 뒤집는 메서드의 이름은 무엇인가요?",
+      "answer": "파이썬 리스트의 뒤집는 메서드는 `reverse()`입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 4,
+      "tok_s": null
+    },
+    {
+      "no": 19,
+      "category": "코딩",
+      "question": "SQL에서 데이터를 조회하는 명령어는 무엇인가요?",
+      "answer": "SQL 에서 데이터를 조회하는 명령어는 SELECT 입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 5,
+      "tok_s": null
+    },
+    {
+      "no": 20,
+      "category": "코딩",
+      "question": "HTML에서 하이퍼링크를 만드는 태그는 무엇인가요?",
+      "answer": "HTML 에서 하이퍼링크를 만드는 태그는 `<a>` 태그입니다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 4,
+      "tok_s": null
+    }
+  ]
+}
