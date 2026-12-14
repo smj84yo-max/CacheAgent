@@ -1,0 +1,16 @@
+{
+  "examples": 3,
+  "rejected": 57,
+  "rejected_reasons": {
+    "검증 미통과 풀이": 30,
+    "표 절차 형식 없음": 27
+  },
+  "labels": [
+    "논리 게이트 조합",
+    "논리 게이트의 전력 소모",
+    "비유클리드 기하학"
+  ],
+  "min_train_examples": 200,
+  "ready_to_train": false,
+  "note": "검증 통과+표 형식 풀이만 학습 자료로 셈. 부족하면 학습하지 않는다."
+}
