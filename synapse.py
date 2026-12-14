@@ -1035,6 +1035,278 @@ def harvest_problem(graph, problem_label, generate_fn, calls=10,
     return summary
 
 
+# ---------- 이해 루프 (2026-12-14 21:19 송만종님: 수확보다 이해 먼저) ----------
+# 수확된 원리에서 매번 새 이해 문제를 출제해 작은 모델이 노드 문장을
+# 읽지 않고 풀고, 틀리면 큰 모델 코칭을 시냅스에 저장한 뒤 새 문제로
+# 재시험한다. 이해됨은 서로 다른 새 문제 2개를 통과할 때만 붙인다
+# (첫 문제 통과 시 확인 문제 1개 추가, 실패 시 코칭 후 재시험).
+# 출제·채점·코칭은 큰 모델이 맡지만 푸는 것은 작은 모델이라, 첫 문제
+# 통과율이 '처음 보는 문제 승격 없이 해결 비율'이다. 출제 전에 원리
+# 자체가 실재하는지 큰 모델이 판정해 지어낸 이름·무의미한 노드는
+# 격리한다(수확 품질 감사를 겸한다). 기원·인물류는 출제 대상에서 뺀다.
+UNDERSTAND_ANGLES = ["왜 되는지", "전제", "반례·경계", "다른 표현",
+                     "노드에 없는 조합", "변형 적용"]
+UNDERSTAND_GROUP_ORDER = ["절차 단계", "반례", "역문제", "왜 되는지",
+                          "전제", "다른 분야 적용", "변형", "경계",
+                          "흔한 오해"]
+
+
+def _parse_json_obj(text):
+    if not text:
+        return None
+    start, end = str(text).find("{"), str(text).rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        obj = json.loads(str(text)[start:end + 1])
+    except (ValueError, TypeError):
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def build_question_prompt(problem_label, node, angle, avoid_questions):
+    avoid = "\n".join(f"- {q}" for q in avoid_questions) or "(없음)"
+    return (
+        "이해 문제 출제입니다. 먼저 아래 원리 노드가 실재하는 원리인지 "
+        "판정하세요. 지어낸 인물·용어, 뜻이 없는 이름 나열, 문제와 "
+        "무관한 일반론이면 valid=false로 하고 이유는 한 줄로 쓰세요. "
+        "노드 설명이 틀렸어도 이름이 실재하는 원리면 valid=true로 하고 "
+        "desc_correct=false로 표시하세요.\n"
+        f"문제: {problem_label}\n원리 이름: {node['label']}\n"
+        f"노드 설명: {node.get('desc', '')}\n\n"
+        "valid=true면 이해 문제를 1개 출제하세요. 조건: "
+        f"'{angle}' 각도, 정의를 외워 읊는 문제가 아니라 원리를 새 "
+        "숫자·상황·조합에 적용해야 풀리는 문제, 노드 설명 문장을 "
+        "그대로 옮기면 답이 되지 않는 문제, 계산 법칙·공식을 문제 "
+        "안에 다 주고 숫자만 대입하면 풀리는 문제는 금지(2026-12-14 "
+        "첫 이해 라운드에서 공식 대입만으로 통과한 사례 확인), "
+        "채점 핵심에는 원리의 왜·전제·경계 중 하나를 설명해야 하는 "
+        "항목을 최소 1개 포함할 것, 문제 안에 정답을 넣지 "
+        "않을 것, 한국어로 자족적으로 쓸 것. 아래 이미 낸 문제와 "
+        f"겹치면 안 됩니다.\n이미 낸 문제:\n{avoid}\n\n"
+        "출력은 JSON 객체 하나만:\n"
+        '{"valid": true, "desc_correct": true, "question": "문제", '
+        '"rubric": ["채점 핵심 1", "채점 핵심 2"], '
+        '"answer_key": "정답 요지"}\n'
+        '무효면 {"valid": false, "reason": "이유"}만 출력하세요.'
+    )
+
+
+def build_answer_prompt(question, coaching_text=None):
+    parts = []
+    if coaching_text:
+        parts.append("관련 시냅스(이전 코칭 기록):\n" + coaching_text)
+    parts.append(
+        "다음 문제를 푸세요. 중간 과정을 표나 단계로 짧게 적고, "
+        "마지막 줄에 '정답:'으로 결론을 쓰세요.\n\n문제: " + question)
+    return "\n\n".join(parts)
+
+
+def build_grade_prompt(question, rubric, answer_key, answer):
+    points = "\n".join(f"- {p}" for p in rubric)
+    return (
+        "이해 답 채점입니다. 엄격하게 판정하세요. 채점 핵심을 모두 "
+        "충족하고 틀린 주장이 없을 때만 맞음입니다. 핵심이 빠졌거나 "
+        "틀린 주장이 섞이면 틀림, 답이 모호해 판단할 수 없으면 "
+        "불확실입니다.\n\n"
+        f"문제: {question}\n채점 핵심:\n{points}\n"
+        f"정답 요지: {answer_key}\n\n학생 답:\n{answer}\n\n"
+        '출력은 JSON 객체 하나만: {"verdict": "맞음|틀림|불확실", '
+        '"reason": "한 줄 이유"}'
+    )
+
+
+def build_coaching_prompt(problem_label, node, question, rubric,
+                          answer, grade_reason):
+    points = "\n".join(f"- {p}" for p in rubric)
+    return (
+        "원리 코칭입니다. 정답만 알려주지 말고 원리를 가르치세요. "
+        "아래 순서로 한국어로 간결하게 쓰세요: 1) 왜 틀렸는지 "
+        "2) 원리의 정확한 정의 3) 흔한 오해 4) 예시와 반례 "
+        "5) 단계별 유도. 노드 설명이 틀렸으면 올바른 내용으로 "
+        "바로잡으세요.\n\n"
+        f"문제 맥락: {problem_label}\n원리 이름: {node['label']}\n"
+        f"노드 설명: {node.get('desc', '')}\n"
+        f"이해 문제: {question}\n채점 핵심:\n{points}\n"
+        f"학생 답: {answer}\n채점 이유: {grade_reason}"
+    )
+
+
+def understand_candidates(graph, problem_label, count):
+    """각도 그룹을 돌아가며 연결 많은 노드부터. 이해됨·격리·기원류 제외."""
+    degree = {}
+    for e in graph["edges"]:
+        degree[e["from"]] = degree.get(e["from"], 0) + 1
+        degree[e["to"]] = degree.get(e["to"], 0) + 1
+    groups = {}
+    for n in problem_nodes(graph, problem_label):
+        if n.get("understood") or n.get("quarantined"):
+            continue
+        angle = n.get("angle") or n.get("category") or ""
+        if angle not in UNDERSTAND_GROUP_ORDER:
+            continue
+        attempts = len(n.get("understanding", {}).get("history", []))
+        groups.setdefault(angle, []).append((attempts, -degree.get(n["id"], 0),
+                                              n["label"], n))
+    for angle in groups:
+        groups[angle].sort(key=lambda t: t[:3])
+    picked = []
+    while len(picked) < count:
+        progressed = False
+        for angle in UNDERSTAND_GROUP_ORDER:
+            if groups.get(angle) and len(picked) < count:
+                picked.append(groups[angle].pop(0)[3])
+                progressed = True
+        if not progressed:
+            break
+    return picked
+
+
+def understand_round(graph, problem_label, count, small_fn, big_fn,
+                     on_node=None):
+    """이해 루프 한 라운드. 지표: 첫 문제 통과율(승격 없이 해결),
+    코칭 횟수, 재시험 통과율, 이해된 원리 수 변화."""
+    before = problem_stats(graph, problem_label)
+    details, failures = [], []
+    big_calls = 0
+
+    def big(prompt):
+        nonlocal big_calls
+        big_calls += 1
+        return big_fn(prompt)
+
+    def ask_question(node, angle, avoid):
+        obj = _parse_json_obj(big(build_question_prompt(
+            problem_label, node, angle, avoid)))
+        if obj is None:
+            raise RuntimeError("출제 JSON 파싱 실패")
+        return obj
+
+    def solve_and_grade(node, qobj, coaching_text=None):
+        answer = small_fn(build_answer_prompt(qobj["question"],
+                                              coaching_text))
+        grade = _parse_json_obj(big(build_grade_prompt(
+            qobj["question"], qobj.get("rubric", []),
+            qobj.get("answer_key", ""), answer)))
+        if grade is None or grade.get("verdict") not in (
+                "맞음", "틀림", "불확실"):
+            raise RuntimeError("채점 JSON 파싱 실패")
+        return answer, grade
+
+    for node in understand_candidates(graph, problem_label, count):
+        hist = node.setdefault("understanding", {}).setdefault("history", [])
+        avoid = [h["question"] for h in hist if h.get("question")]
+        base = len(hist)
+        detail = {"label": node["label"], "angle": node.get("angle", "")}
+        try:
+            q1 = ask_question(node, UNDERSTAND_ANGLES[
+                (base * 2) % len(UNDERSTAND_ANGLES)], avoid)
+            if not q1.get("valid"):
+                node["quarantined"] = True
+                node["understanding"]["invalid_reason"] = q1.get("reason", "")
+                detail.update({"valid": False,
+                               "invalid_reason": q1.get("reason", "")})
+                details.append(detail)
+                if on_node is not None:
+                    on_node(detail)
+                continue
+            if not q1.get("question"):
+                raise RuntimeError("출제 문제 없음")
+            detail["valid"] = True
+            detail["desc_correct"] = q1.get("desc_correct")
+            answer1, grade1 = solve_and_grade(node, q1)
+            entry = {"question": q1["question"], "answer": answer1[:2000],
+                     "verdict": grade1["verdict"],
+                     "reason": grade1.get("reason", ""), "phase": "first",
+                     "date": datetime.datetime.now().isoformat(
+                         timespec="seconds")}
+            hist.append(entry)
+            detail["first_verdict"] = grade1["verdict"]
+            coaching_text = None
+            if grade1["verdict"] != "맞음":
+                coaching_text = big(build_coaching_prompt(
+                    problem_label, node, q1["question"],
+                    q1.get("rubric", []), answer1,
+                    grade1.get("reason", ""))).strip()
+                if not coaching_text:
+                    raise RuntimeError("코칭 빈 응답")
+                node.setdefault("coaching_notes", []).append({
+                    "text": coaching_text[:4000],
+                    "question": q1["question"],
+                    "date": datetime.datetime.now().isoformat(
+                        timespec="seconds")})
+                detail["coached"] = True
+            q2 = ask_question(node, UNDERSTAND_ANGLES[
+                (base * 2 + 1) % len(UNDERSTAND_ANGLES)],
+                avoid + [q1["question"]])
+            if not q2.get("valid") or not q2.get("question"):
+                raise RuntimeError("재시험 출제 실패")
+            if normalize_label(q2["question"]) == \
+                    normalize_label(q1["question"]):
+                raise RuntimeError("재시험 문제가 첫 문제와 같음")
+            answer2, grade2 = solve_and_grade(node, q2, coaching_text)
+            phase = "retest" if coaching_text else "confirm"
+            hist.append({"question": q2["question"],
+                         "answer": answer2[:2000],
+                         "verdict": grade2["verdict"],
+                         "reason": grade2.get("reason", ""),
+                         "phase": phase,
+                         "date": datetime.datetime.now().isoformat(
+                             timespec="seconds")})
+            detail[phase + "_verdict"] = grade2["verdict"]
+            if grade2["verdict"] == "맞음":
+                node["understood"] = True
+            detail["understood"] = bool(node.get("understood"))
+        except Exception as exc:  # 한 노드 실패로 라운드를 잃지 않는다
+            failures.append({"label": node["label"],
+                             "error": f"{type(exc).__name__}: {exc}"})
+            detail["error"] = failures[-1]["error"]
+        details.append(detail)
+        if on_node is not None:
+            on_node(detail)
+
+    after = problem_stats(graph, problem_label)
+    valid = [d for d in details if d.get("valid")]
+    first_pass = sum(1 for d in valid if d.get("first_verdict") == "맞음")
+    retests = [d for d in valid if "retest_verdict" in d]
+    retest_pass = sum(1 for d in retests
+                      if d["retest_verdict"] == "맞음")
+    summary = {
+        "problem": problem_label, "attempted": len(details),
+        "valid": len(valid),
+        "invalid_quarantined": sum(1 for d in details
+                                   if d.get("valid") is False),
+        "first_pass": first_pass,
+        "first_pass_rate": (round(first_pass / len(valid), 3)
+                            if valid else None),
+        "coaching_count": sum(1 for d in valid if d.get("coached")),
+        "retest_attempted": len(retests), "retest_pass": retest_pass,
+        "retest_pass_rate": (round(retest_pass / len(retests), 3)
+                             if retests else None),
+        "understood_before": before["understood_nodes"],
+        "understood_after": after["understood_nodes"],
+        "big_calls": big_calls, "failures": failures, "details": details,
+        "problem_after": after,
+        "date": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+    graph.setdefault("understanding_log", []).append({
+        k: summary[k] for k in
+        ("date", "problem", "attempted", "valid", "invalid_quarantined",
+         "first_pass", "first_pass_rate", "coaching_count",
+         "retest_attempted", "retest_pass", "retest_pass_rate",
+         "understood_before", "understood_after", "big_calls",
+         "failures", "details")})
+    return summary
+
+
+def _understand_answer_fn(prompt):
+    import cache_agent
+    cache_agent.ensure_ollama()
+    text, _tok_s, _tokens = cache_agent._generate_prompt(
+        prompt, temperature=0.2, num_predict=768)
+    return text
+
+
 def _harvest_generate(prompt):
     import cache_agent
     cache_agent.ensure_ollama()
@@ -1138,6 +1410,12 @@ def main(argv=None):
                            default=PROBLEM_TARGET)
     p_harvest.add_argument("--dry-run", action="store_true",
                            help="저장하지 않고 결과만 본다")
+    p_understand = sub.add_parser(
+        "understand", help="수확 원리 이해 루프 (출제→풀이→코칭→재시험)")
+    p_understand.add_argument("--problem", default="1+1=2")
+    p_understand.add_argument("--count", type=int, default=6)
+    p_understand.add_argument("--dry-run", action="store_true",
+                              help="저장하지 않고 결과만 본다")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -1174,6 +1452,23 @@ def main(argv=None):
             save_graph(graph)
         print(json.dumps(result, ensure_ascii=False, indent=1))
         return 0 if result["success"] else 1
+
+    if args.cmd == "understand":
+        import cache_agent
+        if cache_agent.big_provider() == "off":
+            print(json.dumps(
+                {"error": "큰 모델 승격 경로가 꺼져 있음 (provider=off)"},
+                ensure_ascii=False))
+            return 1
+        save = (lambda _s: None) if args.dry_run else \
+            (lambda _s: save_graph(graph))
+        result = understand_round(graph, args.problem, args.count,
+                                  _understand_answer_fn, _big_verify_fn,
+                                  on_node=save)
+        if not args.dry_run:
+            save_graph(graph)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0 if not result["failures"] else 1
 
     if args.cmd == "verify-sample":
         labels = [s.strip() for s in args.labels.split(",") if s.strip()]

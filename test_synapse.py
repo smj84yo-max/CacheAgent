@@ -580,6 +580,73 @@ def test_harvest_no_growth_is_failure():
     print("harvest no-growth failure ok")
 
 
+def test_understand_round_coach_retest_and_quarantine():
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "carry", "label": "자리올림", "kind": "절차",
+         "desc": "넘친 몫을 다음 자리로 보냄", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": False},
+        {"id": "fake", "label": "지어낸 인물", "kind": "개념",
+         "desc": "실재하지 않음", "problem": "1+1=2",
+         "angle": "왜 되는지", "verified": False, "understood": False},
+        {"id": "edge", "label": "경계 사례", "kind": "개념",
+         "desc": "성립 경계", "problem": "1+1=2",
+         "angle": "반례", "verified": False, "understood": False},
+    ]
+    small_prompts = []
+
+    def fake_big(prompt):
+        if "이해 문제 출제" in prompt:
+            if "원리 이름: 지어낸 인물" in prompt:
+                return json.dumps({"valid": False, "reason": "지어낸 이름"},
+                                  ensure_ascii=False)
+            label = "자리올림" if "자리올림" in prompt else "경계 사례"
+            second = f"{label} 첫 문제" in prompt.split("이미 낸 문제:")[1]
+            q = f"{label} {'둘째' if second else '첫'} 문제"
+            return json.dumps(
+                {"valid": True, "desc_correct": True, "question": q,
+                 "rubric": ["핵심"], "answer_key": "요지"},
+                ensure_ascii=False)
+        if "이해 답 채점" in prompt:
+            verdict = "맞음" if "맞는답" in prompt else "틀림"
+            return json.dumps({"verdict": verdict, "reason": "이유"},
+                              ensure_ascii=False)
+        if "원리 코칭" in prompt:
+            return "왜 틀렸는지와 정의, 예시와 반례, 단계 유도"
+        raise AssertionError(prompt[:50])
+
+    def fake_small(prompt):
+        small_prompts.append(prompt)
+        if "자리올림" in prompt and "관련 시냅스" not in prompt:
+            return "틀린답"
+        return "맞는답"
+
+    result = synapse.understand_round(graph, "1+1=2", 3,
+                                      fake_small, fake_big)
+    assert result["attempted"] == 3 and result["valid"] == 2, result
+    assert result["invalid_quarantined"] == 1, result
+    assert result["first_pass"] == 1 and result["first_pass_rate"] == 0.5
+    assert result["coaching_count"] == 1, result
+    assert result["retest_attempted"] == 1 and result["retest_pass"] == 1
+    assert result["retest_pass_rate"] == 1.0
+    assert result["understood_before"] == 0
+    assert result["understood_after"] == 2, result
+    by_label = {n["label"]: n for n in graph["nodes"]}
+    assert by_label["자리올림"]["understood"] is True
+    assert by_label["자리올림"]["coaching_notes"], by_label["자리올림"]
+    assert by_label["경계 사례"]["understood"] is True
+    assert "coaching_notes" not in by_label["경계 사례"]
+    assert by_label["지어낸 인물"]["quarantined"] is True
+    # 첫 풀이에는 노드 설명·코칭이 들어가지 않고, 재시험에만 코칭이 들어간다
+    assert "넘친 몫" not in small_prompts[0]
+    assert any("관련 시냅스" in p for p in small_prompts)
+    # 두 문제 모두 서로 달라야 한다
+    hist = by_label["자리올림"]["understanding"]["history"]
+    assert hist[0]["question"] != hist[1]["question"]
+    assert graph["understanding_log"][0]["understood_after"] == 2
+    print("understand coach/retest/quarantine ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -601,4 +668,5 @@ if __name__ == "__main__":
     test_big_verify_retries_on_length()
     test_harvest_problem_mass_adds_and_counts()
     test_harvest_no_growth_is_failure()
+    test_understand_round_coach_retest_and_quarantine()
     print("test_synapse all passed")
