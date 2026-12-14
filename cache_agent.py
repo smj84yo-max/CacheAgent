@@ -258,6 +258,18 @@ def db():
             value INTEGER NOT NULL DEFAULT 0
         )"""
     )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS wrong_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            norm TEXT NOT NULL,
+            question TEXT NOT NULL,
+            wrong_answer TEXT NOT NULL,
+            reason TEXT NOT NULL DEFAULT '',
+            correct_answer TEXT NOT NULL DEFAULT '',
+            source TEXT NOT NULL DEFAULT 'manual',
+            created_at TEXT NOT NULL
+        )"""
+    )
     return conn
 
 
@@ -294,16 +306,94 @@ def digits(text):
     return re.findall(r"\d+(?:\.\d+)?", text)
 
 
+# ---------- 오답 노트 ----------
+def _same_question(norm_a, norm_b):
+    """같은 질문인지: 정규화 동일, 한쪽이 다른 쪽 접두(접미 지시문 차이), 또는 유사도."""
+    if not norm_a or not norm_b:
+        return False
+    if norm_a == norm_b:
+        return True
+    short, long_ = sorted((norm_a, norm_b), key=len)
+    if len(short) >= 8 and long_.startswith(short):
+        return True
+    return similarity(norm_a, norm_b) >= SIMILAR_THRESHOLD
+
+
+def record_wrong(question, wrong_answer, reason="", correct_answer="",
+                 source="manual"):
+    """틀린 답을 정답 캐시와 따로 저장하고, 같은 답이 캐시에 있으면 제거한다."""
+    conn = db()
+    try:
+        norm = normalize(question)
+        dup = conn.execute(
+            "SELECT id FROM wrong_notes WHERE norm = ? AND wrong_answer = ?",
+            (norm, wrong_answer)).fetchone()
+        if not dup:
+            conn.execute(
+                "INSERT INTO wrong_notes(norm, question, wrong_answer, reason,"
+                " correct_answer, source, created_at) VALUES(?,?,?,?,?,?,?)",
+                (norm, question, wrong_answer, reason or "",
+                 correct_answer or "", source,
+                 time.strftime("%Y-%m-%d %H:%M:%S")))
+        evicted = 0
+        for rid, qn in conn.execute(
+                "SELECT id, norm FROM qa WHERE answer = ?",
+                (wrong_answer,)).fetchall():
+            if _same_question(norm, qn):
+                conn.execute("DELETE FROM qa WHERE id = ?", (rid,))
+                evicted += 1
+        bump(conn, "wrong_notes")
+        conn.commit()
+        total = conn.execute(
+            "SELECT COUNT(*) FROM wrong_notes WHERE norm = ?", (norm,)
+        ).fetchone()[0]
+        return {"recorded": not dup, "evicted_from_cache": evicted,
+                "wrong_count_for_question": total,
+                "escalation_candidate": total >= 2}
+    finally:
+        conn.close()
+
+
+def find_wrong_notes(conn, question):
+    """같은·비슷한 질문의 오답 노트 목록 (숫자가 다르면 제외)."""
+    norm = normalize(question)
+    notes = []
+    for q, wa, reason, correct, n in conn.execute(
+            "SELECT question, wrong_answer, reason, correct_answer, norm"
+            " FROM wrong_notes"):
+        if digits(q) != digits(question):
+            continue
+        if _same_question(norm, n):
+            notes.append({"question": q, "wrong_answer": wa,
+                          "reason": reason, "correct_answer": correct})
+    return notes
+
+
+def _wrong_prompt(notes):
+    lines = ["이전에 아래 답은 틀렸다고 확인됐습니다. 같은 답을 반복하지 마세요."]
+    for note in notes[:5]:
+        lines.append("- 틀린 답: %s" % note["wrong_answer"])
+        if note["reason"]:
+            lines.append("  이유: %s" % note["reason"])
+        if note["correct_answer"]:
+            lines.append("  올바른 답: %s" % note["correct_answer"])
+    return "\n".join(lines)
+
+
 def find_cached(conn, question):
     norm = normalize(question)
+    wrong = {(n, wa) for n, wa in conn.execute(
+        "SELECT norm, wrong_answer FROM wrong_notes")}
     row = conn.execute(
         "SELECT id, question, answer FROM qa WHERE norm = ?", (norm,)
     ).fetchone()
-    if row:
+    if row and (norm, row[2]) not in wrong:
         return {"id": row[0], "question": row[1], "answer": row[2],
                 "source": "cache", "similarity": 1.0}
     best = None
     for rid, q, a, n in conn.execute("SELECT id, question, answer, norm FROM qa"):
+        if (n, a) in wrong:
+            continue
         if digits(q) != digits(question):
             continue
         score = similarity(norm, n)
@@ -353,11 +443,17 @@ def ensure_ollama():
     return False
 
 
-def generate(question, context=None):
+def generate(question, context=None, wrong_notes=None):
+    parts = []
+    if wrong_notes:
+        parts.append(_wrong_prompt(wrong_notes))
+    if context:
+        parts.append("다음 문서 조각을 근거로 질문에 답하세요. 문서에 없는 내용은 지어내지 말고 모른다고 하세요.\n\n" + context)
+    parts.append("질문: " + question if parts else question)
     body = json.dumps({
         "model": MODEL,
         "system": SYSTEM_PROMPT,
-        "prompt": (("다음 문서 조각을 근거로 질문에 답하세요. 문서에 없는 내용은 지어내지 말고 모른다고 하세요.\n\n" + context + "\n\n질문: " + question) if context else question),
+        "prompt": "\n\n".join(parts),
         "stream": False,
         "think": False,
         "keep_alive": "30m",
@@ -413,7 +509,10 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
             raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
         doc_hits = search_docs(question) if use_docs else []
         context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
-        answer, tok_s = generate(question, context=context)
+        wrong_notes = find_wrong_notes(conn, question)
+        answer, tok_s = generate(question, context=context,
+                                 wrong_notes=wrong_notes or None)
+        repeated_wrong = any(answer == n["wrong_answer"] for n in wrong_notes)
         if doc_hits:
             # 문서가 바뀌면 답이 낡으므로 문서 근거 답은 캐시에 저장하지 않는다
             bump(conn, "docs_calls")
@@ -422,22 +521,31 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
                 "answer": answer,
                 "source": "docs",
                 "docs": [{"file": h["file"], "score": h["score"]} for h in doc_hits],
+                "wrong_notes_avoided": len(wrong_notes),
+                "repeated_wrong": repeated_wrong,
                 "matched_question": None,
                 "similarity": None,
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
                 "tok_s": tok_s,
             }
-        conn.execute(
-            "INSERT INTO qa(norm, question, answer, model, created_at) VALUES(?,?,?,?,?) "
-            "ON CONFLICT(norm) DO UPDATE SET answer=excluded.answer, model=excluded.model",
-            (normalize(question), question, answer, MODEL,
-             time.strftime("%Y-%m-%d %H:%M:%S")),
-        )
+        if repeated_wrong:
+            # 오답 노트에 있는 답을 또 냈으면 캐시에 저장하지 않는다
+            bump(conn, "wrong_repeats")
+        else:
+            conn.execute(
+                "INSERT INTO qa(norm, question, answer, model, created_at) VALUES(?,?,?,?,?) "
+                "ON CONFLICT(norm) DO UPDATE SET answer=excluded.answer, model=excluded.model",
+                (normalize(question), question, answer, MODEL,
+                 time.strftime("%Y-%m-%d %H:%M:%S")),
+            )
         bump(conn, "model_calls")
         conn.commit()
         return {
             "answer": answer,
             "source": "model",
+            "wrong_notes_avoided": len(wrong_notes),
+            "repeated_wrong": repeated_wrong,
+            "escalation_candidate": len(wrong_notes) >= 2,
             "matched_question": None,
             "similarity": None,
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -455,8 +563,16 @@ def stats():
         top = conn.execute(
             "SELECT question, hits FROM qa ORDER BY hits DESC LIMIT 5"
         ).fetchall()
+        wrong_total = conn.execute(
+            "SELECT COUNT(*) FROM wrong_notes").fetchone()[0]
+        escalation = conn.execute(
+            "SELECT question, COUNT(*) c FROM wrong_notes"
+            " GROUP BY norm HAVING c >= 2 ORDER BY c DESC LIMIT 5").fetchall()
         return {"cached_questions": total, "meta": meta,
-                "top": [{"question": q, "hits": h} for q, h in top]}
+                "top": [{"question": q, "hits": h} for q, h in top],
+                "wrong_notes": wrong_total,
+                "escalation_candidates": [
+                    {"question": q, "wrong_count": c} for q, c in escalation]}
     finally:
         conn.close()
 
@@ -485,6 +601,7 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 .tool{background:#3a2a4a;color:#d8b4fe}
 .docs{background:#173d3a;color:#5eead4}
 .meta{color:#9aa3b2;font-size:12px;margin-top:10px}
+.wrongbtn{margin-top:12px;padding:7px 14px;background:#3a2430;color:#fda4af;font-size:13px}
 </style></head><body><main>
 <h1>CacheAgent</h1>
 <div class="sub">캐시에 있으면 즉시, 없으면 작은 로컬 모델이 답하고 저장합니다.</div>
@@ -507,8 +624,22 @@ async function go(){
     const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
-      '</span><div></div><div class="meta">'+meta+'</div></div>';
+      '</span><div></div><div class="meta">'+meta+'</div>'+
+      '<button class="wrongbtn">틀렸어요</button></div>';
     out.querySelector('.card div').textContent=d.answer;
+    const wb=out.querySelector('.wrongbtn');
+    wb.onclick=async()=>{
+      const reason=prompt('왜 틀렸나요? (선택, 비워도 됩니다)')||'';
+      wb.disabled=true;
+      try{
+        const r=await fetch('/api/wrong',{method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({question:text,answer:d.answer,reason:reason})});
+        const w=await r.json();
+        wb.textContent=w.error?('오류: '+w.error):
+          '오답 노트에 저장됨 (캐시에서 제거 '+w.evicted_from_cache+'건)';
+      }catch(e){ wb.textContent='오류: '+e.message; }
+    };
   }catch(e){ out.innerHTML='<div class="card">오류: '+e.message+'</div>'; }
   b.disabled=false; q.select();
 }
@@ -535,14 +666,22 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
 
     def do_POST(self):
-        if self.path != "/api/ask":
+        if self.path not in ("/api/ask", "/api/wrong"):
             self.send_response(404)
             self.end_headers()
             return
         try:
             length = int(self.headers.get("Content-Length", 0))
             data = json.loads(self.rfile.read(length).decode("utf-8"))
-            self.send_json(ask(str(data.get("question", "")).strip()))
+            if self.path == "/api/wrong":
+                self.send_json(record_wrong(
+                    str(data.get("question", "")).strip(),
+                    str(data.get("answer", "")).strip(),
+                    reason=str(data.get("reason", "")),
+                    correct_answer=str(data.get("correct_answer", "")),
+                    source="ui"))
+            else:
+                self.send_json(ask(str(data.get("question", "")).strip()))
         except Exception as e:
             self.send_json({"error": str(e)}, status=500)
 
@@ -565,6 +704,12 @@ def main():
     p_ask.add_argument("--no-docs", action="store_true")
     p_search = sub.add_parser("search")
     p_search.add_argument("question")
+    p_wrong = sub.add_parser("wrong")
+    p_wrong.add_argument("question")
+    p_wrong.add_argument("wrong_answer")
+    p_wrong.add_argument("--reason", default="")
+    p_wrong.add_argument("--correct", default="")
+    sub.add_parser("wrong-list")
     p_pre = sub.add_parser("precompute")
     p_pre.add_argument("file", help="한 줄에 질문 하나씩 적은 텍스트 파일")
     sub.add_parser("stats")
@@ -579,6 +724,23 @@ def main():
                          ensure_ascii=False, indent=2))
     elif args.cmd == "search":
         print(json.dumps(search_docs(args.question), ensure_ascii=False, indent=2))
+    elif args.cmd == "wrong":
+        print(json.dumps(record_wrong(args.question, args.wrong_answer,
+                                      reason=args.reason,
+                                      correct_answer=args.correct),
+                         ensure_ascii=False, indent=2))
+    elif args.cmd == "wrong-list":
+        conn = db()
+        try:
+            rows = conn.execute(
+                "SELECT question, wrong_answer, reason, correct_answer,"
+                " source, created_at FROM wrong_notes ORDER BY id").fetchall()
+            print(json.dumps([{"question": r[0], "wrong_answer": r[1],
+                               "reason": r[2], "correct_answer": r[3],
+                               "source": r[4], "created_at": r[5]}
+                              for r in rows], ensure_ascii=False, indent=2))
+        finally:
+            conn.close()
     elif args.cmd == "precompute":
         lines = [l.strip() for l in Path(args.file).read_text(encoding="utf-8").splitlines()
                  if l.strip() and not l.strip().startswith("#")]

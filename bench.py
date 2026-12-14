@@ -59,11 +59,19 @@ def run(mode="model", limit=None):
             r = cache_agent.ask(q + SUFFIX, use_cache=(mode == "auto"),
                                 use_tools=(mode == "auto"), use_docs=(mode == "auto"))
             ok = check(r["answer"], patterns)
+            wrong_recorded = False
+            if not ok:
+                # 평가 오답은 오답 노트에 쌓고 캐시에서 제거한다
+                w = cache_agent.record_wrong(
+                    q, r["answer"],
+                    reason="평가 오답 (정답 패턴 불일치, 패턴 채점은 근사)",
+                    source="bench")
+                wrong_recorded = w["recorded"]
             row = {
                 "no": i, "category": cat, "question": q,
                 "answer": r["answer"], "correct": ok,
                 "source": r["source"], "elapsed_ms": r["elapsed_ms"],
-                "tok_s": r["tok_s"],
+                "tok_s": r["tok_s"], "wrong_recorded": wrong_recorded,
             }
         except Exception as e:  # 모델/서버 오류도 기록하고 계속
             row = {"no": i, "category": cat, "question": q, "answer": "",
