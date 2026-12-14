@@ -57,7 +57,7 @@ def run(mode="model", limit=None):
     for i, (cat, q, patterns) in enumerate(questions, 1):
         try:
             r = cache_agent.ask(q + SUFFIX, use_cache=(mode == "auto"),
-                                use_tools=(mode == "auto"))
+                                use_tools=(mode == "auto"), use_docs=(mode == "auto"))
             ok = check(r["answer"], patterns)
             row = {
                 "no": i, "category": cat, "question": q,

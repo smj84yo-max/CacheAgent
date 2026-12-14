@@ -10,6 +10,7 @@ CacheAgent prototype
 """
 import argparse
 import ast
+import math
 import datetime
 import difflib
 import json
@@ -32,6 +33,8 @@ MODEL = os.environ.get("CACHE_AGENT_MODEL", "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_
 OLLAMA_EXE = Path(os.environ.get("CACHE_AGENT_OLLAMA_EXE", r"D:\Ollama-Qwen38\app\ollama.exe"))
 OLLAMA_MODELS = os.environ.get("CACHE_AGENT_OLLAMA_MODELS", r"D:\Ollama-Qwen38\models")
 SIMILAR_THRESHOLD = 0.82
+DOCS_DIR = BASE / "docs"
+DOCS_THRESHOLD = 0.18
 
 SYSTEM_PROMPT = (
     "당신은 한국어로 답하는 로컬 도우미입니다. "
@@ -165,6 +168,77 @@ def try_tool(question, now=None):
     return None
 
 
+
+# ---------- 문서 검색 (TF-IDF) ----------
+_docs_cache = {"sig": None, "chunks": [], "idf": {}}
+
+def _tokens(text):
+    words = re.findall(r"[a-z0-9]+|[가-힣]+", text.lower())
+    toks = []
+    for w in words:
+        toks.append(w)
+        if len(w) >= 3 and re.fullmatch(r"[가-힣]+", w):
+            toks.extend(w[i:i+2] for i in range(len(w)-1))
+    return toks
+
+def _load_docs(docs_dir=None):
+    docs_dir = Path(docs_dir) if docs_dir else DOCS_DIR
+    files = sorted([f for f in docs_dir.glob("*") if f.suffix.lower() in (".txt", ".md")] ) if docs_dir.exists() else []
+    sig = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files)
+    if docs_dir == DOCS_DIR and _docs_cache["sig"] == sig:
+        return _docs_cache["chunks"], _docs_cache["idf"]
+    chunks = []
+    for f in files:
+        try:
+            text = f.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        for para in re.split(r"\n\s*\n", text):
+            para = para.strip()
+            if len(para) < 10:
+                continue
+            for i in range(0, len(para), 600):
+                piece = para[i:i+600].strip()
+                if piece:
+                    chunks.append({"file": f.name, "text": piece, "tf": {}})
+    df = {}
+    for c in chunks:
+        for t in _tokens(c["text"]):
+            c["tf"][t] = c["tf"].get(t, 0) + 1
+        for t in c["tf"]:
+            df[t] = df.get(t, 0) + 1
+    n = max(len(chunks), 1)
+    idf = {t: math.log((n + 1) / (d + 0.5)) + 1.0 for t, d in df.items()}
+    for c in chunks:
+        c["vec"] = {t: (1 + math.log(cnt)) * idf[t] for t, cnt in c["tf"].items()}
+        c["norm"] = math.sqrt(sum(v*v for v in c["vec"].values())) or 1.0
+    if docs_dir == DOCS_DIR:
+        _docs_cache.update(sig=sig, chunks=chunks, idf=idf)
+    return chunks, idf
+
+def search_docs(question, top_k=3, docs_dir=None, threshold=DOCS_THRESHOLD):
+    """TF-IDF 코사인 유사도로 관련 문서 조각을 찾는다. 관련 없으면 빈 목록."""
+    chunks, idf = _load_docs(docs_dir)
+    if not chunks:
+        return []
+    qtf = {}
+    for t in _tokens(question):
+        if t in idf:
+            qtf[t] = qtf.get(t, 0) + 1
+    if not qtf:
+        return []
+    qvec = {t: (1 + math.log(c)) * idf[t] for t, c in qtf.items()}
+    qnorm = math.sqrt(sum(v*v for v in qvec.values())) or 1.0
+    scored = []
+    for c in chunks:
+        dot = sum(qvec[t] * c["vec"].get(t, 0.0) for t in qvec)
+        score = dot / (qnorm * c["norm"])
+        if score >= threshold:
+            scored.append({"file": c["file"], "text": c["text"], "score": round(score, 3)})
+    scored.sort(key=lambda x: -x["score"])
+    return scored[:top_k]
+
+
 def db():
     conn = sqlite3.connect(DB_PATH)
     conn.execute(
@@ -279,11 +353,11 @@ def ensure_ollama():
     return False
 
 
-def generate(question):
+def generate(question, context=None):
     body = json.dumps({
         "model": MODEL,
         "system": SYSTEM_PROMPT,
-        "prompt": question,
+        "prompt": (("다음 문서 조각을 근거로 질문에 답하세요. 문서에 없는 내용은 지어내지 말고 모른다고 하세요.\n\n" + context + "\n\n질문: " + question) if context else question),
         "stream": False,
         "think": False,
         "keep_alive": "30m",
@@ -302,7 +376,7 @@ def generate(question):
     return data.get("response", "").strip(), tok_s
 
 
-def ask(question, use_cache=True, use_tools=True):
+def ask(question, use_cache=True, use_tools=True, use_docs=True):
     started = time.perf_counter()
     conn = db()
     try:
@@ -337,7 +411,22 @@ def ask(question, use_cache=True, use_tools=True):
                 }
         if not ensure_ollama():
             raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
-        answer, tok_s = generate(question)
+        doc_hits = search_docs(question) if use_docs else []
+        context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
+        answer, tok_s = generate(question, context=context)
+        if doc_hits:
+            # 문서가 바뀌면 답이 낡으므로 문서 근거 답은 캐시에 저장하지 않는다
+            bump(conn, "docs_calls")
+            conn.commit()
+            return {
+                "answer": answer,
+                "source": "docs",
+                "docs": [{"file": h["file"], "score": h["score"]} for h in doc_hits],
+                "matched_question": None,
+                "similarity": None,
+                "elapsed_ms": round((time.perf_counter() - started) * 1000),
+                "tok_s": tok_s,
+            }
         conn.execute(
             "INSERT INTO qa(norm, question, answer, model, created_at) VALUES(?,?,?,?,?) "
             "ON CONFLICT(norm) DO UPDATE SET answer=excluded.answer, model=excluded.model",
@@ -394,6 +483,7 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 .cache{background:#173d2a;color:#5eead4}.similar{background:#3d3417;color:#fde68a}
 .model{background:#1e2a4a;color:#93c5fd}
 .tool{background:#3a2a4a;color:#d8b4fe}
+.docs{background:#173d3a;color:#5eead4}
 .meta{color:#9aa3b2;font-size:12px;margin-top:10px}
 </style></head><body><main>
 <h1>CacheAgent</h1>
@@ -405,7 +495,7 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 <div id="out"></div>
 <script>
 const q=document.getElementById('q'),b=document.getElementById('b'),out=document.getElementById('out');
-const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정'};
+const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델'};
 async function go(){
   const text=q.value.trim(); if(!text) return;
   b.disabled=true; out.innerHTML='<div class="card">생각 중...</div>';
@@ -472,6 +562,9 @@ def main():
     p_ask.add_argument("question")
     p_ask.add_argument("--no-cache", action="store_true")
     p_ask.add_argument("--no-tools", action="store_true")
+    p_ask.add_argument("--no-docs", action="store_true")
+    p_search = sub.add_parser("search")
+    p_search.add_argument("question")
     p_pre = sub.add_parser("precompute")
     p_pre.add_argument("file", help="한 줄에 질문 하나씩 적은 텍스트 파일")
     sub.add_parser("stats")
@@ -482,8 +575,10 @@ def main():
 
     if args.cmd == "ask":
         print(json.dumps(ask(args.question, use_cache=not args.no_cache,
-                             use_tools=not args.no_tools),
+                             use_tools=not args.no_tools, use_docs=not args.no_docs),
                          ensure_ascii=False, indent=2))
+    elif args.cmd == "search":
+        print(json.dumps(search_docs(args.question), ensure_ascii=False, indent=2))
     elif args.cmd == "precompute":
         lines = [l.strip() for l in Path(args.file).read_text(encoding="utf-8").splitlines()
                  if l.strip() and not l.strip().startswith("#")]
