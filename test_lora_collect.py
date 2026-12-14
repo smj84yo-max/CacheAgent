@@ -38,6 +38,28 @@ def main():
         s2 = lc.collect(seed, limit=12, generate_fn=fake, out_path=out)
         assert s2["kept"] == 0 and s2["total_collected"] == 10, s2
         assert s2["rejected_reasons"].get("같은 질문 중복") == 10, s2
+    # 다중 seed: 합계·seed별 기록, 같은 seed 재실행은 중복만 거부
+    seeds = [777001, 777002]
+    answers2 = {}
+    for sd in seeds:
+        for _, q, _, exp, _ in bench.generate_generalization(sd):
+            answers2[q] = GOOD.format(ans=exp)
+
+    def fake2(prompt):
+        for q, a in answers2.items():
+            if q in prompt:
+                return a
+        raise AssertionError("모르는 문제")
+
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "collected.jsonl"
+        s = lc.collect_many(seeds, limit=12, generate_fn=fake2, out_path=out)
+        assert s["seeds"] == seeds and s["tried"] == 24, s
+        assert s["kept"] == s["total_collected"], s
+        assert [r["seed"] for r in s["runs"]] == seeds, s
+        assert sum(r["kept"] for r in s["runs"]) == s["kept"], s
+        s2 = lc.collect_many(seeds, limit=12, generate_fn=fake2, out_path=out)
+        assert s2["kept"] == 0 and s2["total_collected"] == s["kept"], s2
     # 표 행 반복·7행 거부
     dup = GOOD.format(ans="5") + "\n| 1 | a | 3 | 진행 |"
     assert lc.verify(dup, [r"5"])[1] == "같은 표 행 반복"

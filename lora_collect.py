@@ -66,7 +66,8 @@ def load_seen(path=COLLECTED):
     return seen
 
 
-def collect(seed, limit=12, generate_fn=None, out_path=COLLECTED):
+def collect(seed, limit=12, generate_fn=None, out_path=COLLECTED,
+            write_log=True):
     if generate_fn is None:
         def generate_fn(prompt):
             text, tok_s, tokens = cache_agent._generate_prompt(
@@ -111,21 +112,62 @@ def collect(seed, limit=12, generate_fn=None, out_path=COLLECTED):
                "total_collected": total_collected,
                "elapsed_s": round(time.perf_counter() - started, 1),
                "rows": rows}
-    LOG.write_text(json.dumps(summary, ensure_ascii=False, indent=2),
-                   encoding="utf-8")
+    if write_log:
+        (Path(out_path).parent / LOG.name).write_text(json.dumps(summary, ensure_ascii=False, indent=2),
+                       encoding="utf-8")
+    return summary
+
+
+def collect_many(seeds, limit=12, generate_fn=None, out_path=COLLECTED):
+    """seed 여러 개를 차례로 수집하고 합계 로그를 남긴다.
+
+    seed마다 저장하므로 중간에 끊겨도 통과분은 남고, 같은 질문은
+    collect의 중복 검사가 걸러 재실행해도 겹치지 않는다.
+    """
+    started = time.perf_counter()
+    runs = [collect(seed, limit=limit, generate_fn=generate_fn,
+                    out_path=out_path, write_log=False) for seed in seeds]
+    reasons = {}
+    for r in runs:
+        for k, v in r["rejected_reasons"].items():
+            reasons[k] = reasons.get(k, 0) + v
+    summary = {"date": time.strftime("%Y-%m-%d %H:%M"),
+               "seeds": list(seeds),
+               "tried": sum(r["tried"] for r in runs),
+               "kept": sum(r["kept"] for r in runs),
+               "rejected_reasons": reasons,
+               "total_collected": runs[-1]["total_collected"] if runs else 0,
+               "elapsed_s": round(time.perf_counter() - started, 1),
+               "runs": [{k: r[k] for k in ("seed", "tried", "kept",
+                                            "rejected_reasons",
+                                            "total_collected", "elapsed_s")}
+                        for r in runs],
+               "rows": [row for r in runs for row in r["rows"]]}
+    (Path(out_path).parent / LOG.name).write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--seeds", type=int, default=1,
+                   help="기준 seed부터 연속으로 돌릴 seed 개수")
     p.add_argument("--limit", type=int, default=12)
     a = p.parse_args()
-    s = collect(a.seed if a.seed is not None else int(time.time()),
-                limit=a.limit)
-    print(json.dumps({k: s[k] for k in
-                      ("seed", "tried", "kept", "rejected_reasons",
-                       "total_collected", "elapsed_s")}, ensure_ascii=False))
+    base = a.seed if a.seed is not None else int(time.time())
+    if a.seeds > 1:
+        s = collect_many([base + i for i in range(a.seeds)], limit=a.limit)
+        print(json.dumps({k: s[k] for k in
+                          ("seeds", "tried", "kept", "rejected_reasons",
+                           "total_collected", "elapsed_s")},
+                         ensure_ascii=False))
+    else:
+        s = collect(base, limit=a.limit)
+        print(json.dumps({k: s[k] for k in
+                          ("seed", "tried", "kept", "rejected_reasons",
+                           "total_collected", "elapsed_s")},
+                         ensure_ascii=False))
 
 
 if __name__ == "__main__":
