@@ -276,6 +276,55 @@ def test_expand_batch_continues_after_failure():
     print("expand batch failure isolation ok")
 
 
+def test_verify_sample_pass_wrong_uncertain():
+    graph = {"nodes": [
+        {"id": "seed", "label": "씨앗", "kind": "개념", "desc": "씨앗 설명"},
+        {"id": "ok", "label": "맞는개념", "kind": "개념", "desc": "맞는 설명",
+         "depth": 1, "verified": False},
+        {"id": "bad", "label": "지어낸인물", "kind": "인물", "desc": "없는 사람",
+         "depth": 1, "verified": False},
+        {"id": "unk", "label": "애매한개념", "kind": "개념", "desc": "애매",
+         "depth": 1, "verified": False}],
+        "edges": [], "expansion_log": []}
+    def judge(prompt):
+        if "맞는개념" in prompt:
+            return "판정: 맞음\n이유: 사실과 맞다"
+        if "지어낸인물" in prompt:
+            return "판정: 틀림\n이유: 실존하지 않는다"
+        return "판정: 불확실\n이유: 모른다"
+    result = synapse.verify_sample(graph, 3, judge,
+                                   labels=["지어낸인물"])
+    assert result["checked"] == 3 and result["passed"] == 1, result
+    assert result["wrong"] == ["지어낸인물"]
+    assert result["uncertain"] == ["애매한개념"]
+    assert result["coaching_candidates"] == ["지어낸인물", "애매한개념"]
+    by_id = {n["id"]: n for n in graph["nodes"]}
+    assert by_id["ok"]["verified"] is True
+    assert by_id["bad"]["quarantined"] is True
+    assert by_id["bad"]["wrong_note"]["reason"] == "실존하지 않는다"
+    assert by_id["unk"]["verified"] is False
+    assert "quarantined" not in by_id["unk"]
+    # 격리된 노드는 다음 표본에서 빠진다
+    assert [n["id"] for n in synapse.unverified_nodes(graph)] == ["unk"]
+    assert graph["verification_log"][0]["pass_rate"] == round(1 / 3, 3)
+    # 기원·인물 노드는 작은 모델 맞음 판정만으로 verified가 되지 않는다
+    graph2 = {"nodes": [
+        {"id": "p", "label": "지어낸인물", "kind": "개념", "desc": "없는 사람",
+         "depth": 1, "verified": False, "category": "기원"}],
+        "edges": [], "expansion_log": []}
+    r2 = synapse.verify_sample(
+        graph2, 1, lambda prompt: "판정: 맞음\n이유: 실존한다")
+    assert r2["passed"] == 0 and r2["uncertain"] == ["지어낸인물"], r2
+    assert graph2["nodes"][0]["verified"] is False
+    # 큰 모델 판정(trusted)이면 통과할 수 있다
+    r3 = synapse.verify_sample(
+        graph2, 1, lambda prompt: "판정: 맞음\n이유: 확인됨", trusted=True)
+    assert r3["passed"] == 1 and graph2["nodes"][0]["verified"] is True
+    # 형식 깨진 판정은 불확실로 떨어진다
+    assert synapse.parse_verify("아무 말") == ("불확실", "")
+    print("verify sample ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -289,4 +338,5 @@ if __name__ == "__main__":
     test_category_still_missing_is_coaching()
     test_expand_batch_picks_unexpanded_and_totals()
     test_expand_batch_continues_after_failure()
+    test_verify_sample_pass_wrong_uncertain()
     print("test_synapse all passed")

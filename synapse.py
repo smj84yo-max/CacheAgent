@@ -68,6 +68,10 @@ def graph_stats(graph):
         "max_depth": max(depths) if depths else 0,
         "unverified_nodes": sum(1 for n in graph["nodes"]
                                 if not n.get("verified", True)),
+        "verified_nodes": sum(1 for n in graph["nodes"]
+                              if n.get("verified") is True),
+        "quarantined_nodes": sum(1 for n in graph["nodes"]
+                                 if n.get("quarantined")),
     }
 
 
@@ -507,6 +511,112 @@ def expand_batch(graph, count, generate_fn, target=DEFAULT_TARGET,
     }
 
 
+def unverified_nodes(graph):
+    """모델이 만든 미검증 노드만(verified=False 명시). 씨앗 노드는
+    verified 필드가 없어 검증 대상으로 세지 않는다."""
+    pending = [n for n in graph["nodes"] if n.get("verified") is False
+               and not n.get("quarantined")]
+    pending.sort(key=lambda n: (n.get("depth", 0), n["label"]))
+    return pending
+
+
+def build_verify_prompt(graph, node):
+    neighbors = ", ".join(neighbor_labels(graph, node)) or "(없음)"
+    return (
+        "다음은 지식 그래프의 개념 노드 하나다. 라벨과 설명이 사실과 맞는지, "
+        "라벨과 설명이 서로 어긋나지 않는지 판정하라.\n"
+        f"라벨: {node['label']}\n종류: {node.get('kind', '')}\n"
+        f"설명: {node.get('desc', '')}\n연결된 개념: {neighbors}\n\n"
+        "판정 기준:\n"
+        "- 실존하지 않는 인물·사건·용어를 지어냈으면 틀림이다.\n"
+        "- 설명이 라벨과 다른 개념을 말하면 틀림이다.\n"
+        "- 핵심 사실이 틀리면 틀림, 사소한 표현 차이는 맞음이다.\n"
+        "- 확실히 모르면 불확실이다. 추측으로 맞음이라 하지 마라.\n"
+        "형식(두 줄만):\n판정: 맞음 또는 틀림 또는 불확실\n이유: 한 문장")
+
+
+def parse_verify(text):
+    verdict, reason = "불확실", ""
+    for line in str(text).splitlines():
+        line = line.strip()
+        if line.startswith("판정"):
+            for word in ("맞음", "틀림", "불확실"):
+                if word in line:
+                    verdict = word
+                    break
+        elif line.startswith("이유"):
+            reason = line.split(":", 1)[-1].strip()
+    return verdict, reason
+
+
+RISKY_KINDS = {"인물", "수학자", "철학자", "과학자", "역사"}
+
+
+def verify_sample(graph, count, judge_fn, labels=None, trusted=False):
+    """미검증 노드 표본을 사실 판정한다. 맞음만 verified로 올리고,
+    틀림은 격리(quarantined)해 재사용을 막으며 오답 기록을 남긴다.
+    불확실은 코칭 후보로 표시한다. labels를 주면 그 노드를 먼저 넣고
+    나머지를 미검증 표본으로 채운다."""
+    by_label = {n["label"]: n for n in graph["nodes"]}
+    targets = [by_label[lb] for lb in (labels or []) if lb in by_label]
+    for node in unverified_nodes(graph):
+        if len(targets) >= count:
+            break
+        if node not in targets:
+            targets.append(node)
+    targets = targets[:count]
+    before = graph_stats(graph)
+    results, failures = [], []
+    today = datetime.date.today().isoformat()
+    for node in targets:
+        try:
+            verdict, reason = parse_verify(
+                judge_fn(build_verify_prompt(graph, node)))
+        except Exception as exc:
+            failures.append({"node": node["id"], "label": node["label"],
+                             "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        # 작은 모델 자기 검증은 지어낸 인물을 실존한다고 통과시켰다
+        # (2026-12-14 프랑크 플레트·피타고라스 실측). 기원 관점·인물류는
+        # 큰 모델 판정(trusted) 없이는 맞음이어도 불확실로 내리고
+        # 코칭 후보로 남긴다.
+        if (verdict == "맞음" and not trusted
+                and (node.get("category") == "기원"
+                     or node.get("kind") in RISKY_KINDS)):
+            verdict = "불확실"
+            reason = ("작은 모델 판정으로는 기원·인물 사실을 확정할 수 "
+                      f"없음 (원판정 맞음: {reason})")
+        prev = node.get("verify", {})
+        node["verify"] = {"verdict": verdict, "reason": reason,
+                          "date": today,
+                          "attempts": prev.get("attempts", 0) + 1}
+        if verdict == "맞음":
+            node["verified"] = True
+            node.pop("quarantined", None)
+        elif verdict == "틀림":
+            node["verified"] = False
+            node["quarantined"] = True
+            node["wrong_note"] = {"reason": reason, "date": today}
+        results.append({"node": node["id"], "label": node["label"],
+                        "verdict": verdict, "reason": reason})
+    passed = sum(1 for r in results if r["verdict"] == "맞음")
+    wrong = [r["label"] for r in results if r["verdict"] == "틀림"]
+    uncertain = [r["label"] for r in results if r["verdict"] == "불확실"]
+    summary = {
+        "requested": count, "checked": len(results), "passed": passed,
+        "wrong": wrong, "uncertain": uncertain,
+        "coaching_candidates": wrong + uncertain,
+        "pass_rate": round(passed / len(results), 3) if results else None,
+        "failures": failures, "results": results,
+        "before": before, "after": graph_stats(graph),
+        "date": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+    graph.setdefault("verification_log", []).append(
+        {k: summary[k] for k in ("date", "checked", "passed", "wrong",
+                                 "uncertain", "pass_rate")})
+    return summary
+
+
 def _small_model_generate(prompt):
     import cache_agent
     cache_agent.ensure_ollama()
@@ -519,6 +629,14 @@ def _embed_fn(texts):
     import cache_agent
     cache_agent.ensure_ollama()
     return cache_agent.embed_texts(texts)
+
+
+def _verify_fn(prompt):
+    import cache_agent
+    cache_agent.ensure_ollama()
+    text, _tok_s, _tokens = cache_agent._generate_prompt(
+        prompt, temperature=0, num_predict=192)
+    return text
 
 
 def _judge_fn(prompt):
@@ -547,6 +665,13 @@ def main(argv=None):
                          help="저장하지 않고 결과만 본다")
     p_batch.add_argument("--no-semantic", action="store_true",
                          help="임베딩 의미 중복 검사를 끈다")
+    p_verify = sub.add_parser(
+        "verify-sample", help="미검증 노드 표본을 사실 판정한다")
+    p_verify.add_argument("--count", type=int, default=5)
+    p_verify.add_argument("--labels", default="",
+                          help="쉼표로 구분한 우선 검증 라벨")
+    p_verify.add_argument("--dry-run", action="store_true",
+                          help="저장하지 않고 결과만 본다")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -566,6 +691,15 @@ def main(argv=None):
         for entry in graph.get("expansion_log", []):
             print(json.dumps(entry, ensure_ascii=False))
         return 0
+
+    if args.cmd == "verify-sample":
+        labels = [s.strip() for s in args.labels.split(",") if s.strip()]
+        result = verify_sample(graph, args.count, _verify_fn,
+                               labels=labels)
+        if not args.dry_run:
+            save_graph(graph)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0 if not result["failures"] else 1
 
     if args.cmd == "expand-batch":
         # 노드마다 저장해 중간에 끊겨도 확장한 만큼은 남긴다.

@@ -2047,7 +2047,13 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "불확실",
+    "reason": "작은 모델이 맞음으로 오판정한 것을 확인해 되돌림. 큰 모델 확인 필요",
+    "date": "2026-12-14",
+    "attempts": 1
+   }
   },
   {
    "id": "x58f7bb47b1",
@@ -2315,9 +2321,15 @@
    "kind": "수학적 연산",
    "desc": "어떤 수를 1로 나누면 그 수 자신",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "수학적 연산으로서 1 로 나누는 것은 주어진 수를 그대로 반환하는 사실과 일치하며 라벨과 설명이 서로 모순되지 않습니다.",
+    "date": "2026-12-14",
+    "attempts": 1
+   }
   },
   {
    "id": "x1243e407cb",
@@ -2327,7 +2339,18 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "'1 로 비교하는'이라는 라벨과 '두 수의 크기를 1 단위로 비교'라는 설명은 수학적 연산으로서의 1 의 정의나 기능과 맞지 않습니다.",
+    "date": "2026-12-14",
+    "attempts": 1
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "'1 로 비교하는'이라는 라벨과 '두 수의 크기를 1 단위로 비교'라는 설명은 수학적 연산으로서의 1 의 정의나 기능과 맞지 않습니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "xdb501fdb2c",
@@ -2337,7 +2360,18 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "'1로 분류하는'이라는 용어는 수학적 연산이 아닌 데이터 분류의 결과나 상태를 나타내는 표현이며, 설명이 라벨의 의미를 정확히 반영하지 못합니다.",
+    "date": "2026-12-14",
+    "attempts": 1
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "'1로 분류하는'이라는 용어는 수학적 연산이 아닌 데이터 분류의 결과나 상태를 나타내는 표현이며, 설명이 라벨의 의미를 정확히 반영하지 못합니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x0b035a2d22",
@@ -2757,7 +2791,13 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "불확실",
+    "reason": "작은 모델이 맞음으로 오판정한 것을 확인해 되돌림. 큰 모델 확인 필요",
+    "date": "2026-12-14",
+    "attempts": 1
+   }
   },
   {
    "id": "x96e5bb1ae8",
@@ -2767,7 +2807,18 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "기원"
+   "category": "기원",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "19 세기 수학 혁명은 비모순성과 완전성 탐구가 체계화되기 시작한 역사적 배경이 아니라, 힐베르트의 형식주의 프로그램이 등장하여 이러한 문제가 본격적으로 제기된 20 세기 초의 사건입니다.",
+    "date": "2026-12-14",
+    "attempts": 1
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "19 세기 수학 혁명은 비모순성과 완전성 탐구가 체계화되기 시작한 역사적 배경이 아니라, 힐베르트의 형식주의 프로그램이 등장하여 이러한 문제가 본격적으로 제기된 20 세기 초의 사건입니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x877943f893",
@@ -3258,6 +3309,32 @@
    "nodes": 146,
    "edges": 198,
    "max_depth": 1
+  }
+ ],
+ "verification_log": [
+  {
+   "date": "2026-12-14T20:06:14",
+   "checked": 5,
+   "passed": 2,
+   "wrong": [
+    "19 세기 수학 혁명",
+    "1로 분류하는",
+    "1로 비교하는"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.4
+  },
+  {
+   "date": "2026-12-14T20:06:47",
+   "checked": 1,
+   "passed": 1,
+   "wrong": [],
+   "uncertain": [],
+   "pass_rate": 1.0
+  },
+  {
+   "date": "2026-12-14T20:07:00",
+   "correction": "프랑크 플레트·피타고라스 작은 모델 오판정 verified 되돌림, 기원·인물 가드 추가"
   }
  ]
 }
