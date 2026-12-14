@@ -74,6 +74,19 @@ def messages_for(condition, problem):
             {"role": "user", "content": user}]
 
 
+def close_think(prompt):
+    """생성 프롬프트가 <think>를 열어 두면 바로 닫는다.
+
+    학습(lora_train.encode_example)은 생각 블록을 닫은 뒤 표 풀이를
+    배우게 했다. 평가에서 열어 두면 세 조건 모두 영어 사고 과정으로
+    512토큰을 써 표를 못 내는 것을 실측했다(2026-12-15 부분 결과
+    24행 표 형식 0건). 세 조건 모두 같은 형식으로 닫아 조건 차이만 본다.
+    """
+    if prompt.rstrip().endswith("<think>"):
+        return prompt + "\n</think>\n\n"
+    return prompt
+
+
 def summarize(rows):
     summary = {}
     for condition in CONDITIONS:
@@ -131,8 +144,8 @@ def hf_generate_fn(base, adapter, max_new_tokens=512):
           f"{round(torch.cuda.memory_allocated() / 2**20)}", flush=True)
 
     def generate(condition, messages):
-        prompt = tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True)
+        prompt = close_think(tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True))
         inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
         kwargs = dict(max_new_tokens=max_new_tokens, do_sample=False,
                       pad_token_id=tokenizer.eos_token_id)

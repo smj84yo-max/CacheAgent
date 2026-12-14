@@ -1,7 +1,8 @@
 """lora_eval 테스트: 가짜 생성기로 조건 프롬프트·제외·집계를 검증한다."""
 import hashlib
 
-from lora_eval import CONDITIONS, build_problems, evaluate, messages_for
+from lora_eval import (CONDITIONS, build_problems, close_think, evaluate,
+                       messages_for)
 
 PROBLEM = {"seed": 1, "category": "일반화-산술", "question": "1+1은?",
            "patterns": [r"2"], "expected": "2", "procedure": "자리별로 더한다"}
@@ -57,12 +58,21 @@ def test_progress_saved_per_row():
              progress_fn=lambda rows: seen.append(len(rows)))
     assert seen == [1, 2, 3, 4, 5, 6]
 
+def test_close_think():
+    # 학습 형식과 같게 생각 블록을 바로 닫고, 이미 닫혔으면 건드리지 않는다
+    assert close_think("...<|im_start|>assistant\n<think>") == \
+        "...<|im_start|>assistant\n<think>\n</think>\n\n"
+    assert close_think("...assistant\n") == "...assistant\n"
+    assert close_think("...<think>\n</think>\n\n") == "...<think>\n</think>\n\n"
+
+
 if __name__ == "__main__":
     test_prompts()
     test_excludes_train_overlap()
     test_evaluate_summary()
     test_evaluate_error_isolated()
     test_progress_saved_per_row()
+    test_close_think()
     print("test_lora_eval OK")
 
 
