@@ -1889,8 +1889,19 @@
    "kind": "관련 개념",
    "desc": "AND, OR, NOT 등을 통해 명제를 조작하는 연산",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "AND, OR, NOT을 통해 명제를 조작한다는 설명이 논리 연산의 정의와 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "wrong_note": {
+    "reason": "연결된 개념인 '1+1=2'는 논리 연산과 직접적인 관련이 없으며 명제 논리의 핵심 예시가 아닙니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x8125221a37",
@@ -1898,8 +1909,15 @@
    "kind": "분류",
    "desc": "명제와 그 연산 규칙을 연구하는 논리학의 한 분야",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 논리의 정의와 관련 개념이 사실에 부합하며 일관되어 있습니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   },
   {
    "id": "x0d24fae2fa",
@@ -2285,9 +2303,16 @@
    "kind": "측정",
    "desc": "량을 측정할 때 기준이 되는 기본 단위",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "쓰임"
+   "category": "쓰임",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "'단위'라는 라벨과 '량을 측정할 때 기준이 되는 기본 단위'라는 설명은 서로 일치하며 사실과 부합합니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   },
   {
    "id": "xacbc8cdd04",
@@ -2488,9 +2513,16 @@
    "kind": "수학",
    "desc": "다항식의 계수를 같은 항끼리 더하는 연산",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "분류"
+   "category": "분류",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "다항식 합은 계수를 같은 항끼리 더하는 연산으로 수학 분야의 개념입니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   },
   {
    "id": "x7c225d42e5",
@@ -2554,7 +2586,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "쓰임"
+   "category": "쓰임",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "평균을 구하려면 합산 후 데이터 개수로 나누어야 하므로, 합산만으로 평균을 계산한다는 설명은 사실과 어긋난다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "평균을 구하려면 합산 후 데이터 개수로 나누어야 하므로, 합산만으로 평균을 계산한다는 설명은 사실과 어긋난다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "xe3ab711abb",
@@ -2672,9 +2716,16 @@
    "kind": "추론 도구",
    "desc": "증명 과정에서 다루어지는 논리적 구조",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "관련 개념"
+   "category": "관련 개념",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "논리식은 증명 과정에서 다루어지는 논리적 구조이자 추론 도구로, 라벨과 설명, 연결 개념이 서로 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xdec72a36fb",
@@ -2694,7 +2745,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "분류"
+   "category": "분류",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "설명은 귀납적 추론이나 패턴 일반화를 가리키며, 증명 기법으로서의 귀납법(수학적 귀납법)은 연역적 증명 절차이므로 라벨과 어긋난다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "설명은 귀납적 추론이나 패턴 일반화를 가리키며, 증명 기법으로서의 귀납법(수학적 귀납법)은 연역적 증명 절차이므로 라벨과 어긋난다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x132d559f84",
@@ -2752,9 +2815,16 @@
    "kind": "절차",
    "desc": "가설을 검증하기 위한 반복적 실험 과정",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "쓰임"
+   "category": "쓰임",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "과학적 실험은 가설 검증을 위한 절차적 과정이며 증명과 연결되는 사실 관계가 정확하다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   },
   {
    "id": "x6ff193608c",
@@ -2948,9 +3018,16 @@
    "kind": "개념",
    "desc": "트랜지스터 기반 논리 게이트의 동작 원리 정의",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "쓰임"
+   "category": "쓰임",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "디지털 회로 설계는 트랜지스터 기반 논리 게이트의 동작 원리를 정의하는 개념으로, 형식 체계와도 관련이 있습니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   },
   {
    "id": "xa32b7d5cfd",
@@ -2997,7 +3074,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "공리화는 명제들을 공리로 설정하는 과정이지 추론 규칙을 공리로 정의하는 과정이 아니므로 설명이 라벨과 어긋난다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "공리화는 명제들을 공리로 설정하는 과정이지 추론 규칙을 공리로 정의하는 과정이 아니므로 설명이 라벨과 어긋난다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x1606f5e740",
@@ -3500,6 +3589,48 @@
    ],
    "uncertain": [],
    "pass_rate": 0.9
+  },
+  {
+   "date": "2026-12-14T20:26:55",
+   "judge": "small",
+   "checked": 10,
+   "passed": 8,
+   "wrong": [
+    "논리 연산",
+    "데이터 집계"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.8
+  },
+  {
+   "date": "2026-12-14T20:27:45",
+   "judge": "big",
+   "checked": 5,
+   "passed": 2,
+   "wrong": [
+    "귀납법",
+    "공리화 단계",
+    "데이터 집계"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.4
+  }
+ ],
+ "audit_log": [
+  {
+   "date": "2026-12-14T20:27:45",
+   "audit_rate": 0.3,
+   "audited": 5,
+   "passed_audited": 3,
+   "wrong_audited": 2,
+   "agreed": 2,
+   "false_pass": [
+    "귀납법",
+    "공리화 단계"
+   ],
+   "false_quarantine": [
+    "논리 연산"
+   ]
   }
  ]
 }

@@ -354,15 +354,20 @@ def test_verify_cascade_escalates_only_uncertain():
         big_calls.append(prompt)
         if "애매1" in prompt:
             return "판정: 맞음\n이유: 확인됨"
+        if "틀린개념" in prompt:
+            return "판정: 틀림\n이유: 격리 유지"
         return "판정: 불확실\n이유: 큰 모델도 모른다"
-    result = synapse.verify_cascade(graph, 4, small, big)
-    # 기원 노드는 표본에서 빠지고, 큰 모델은 불확실 2개만 본다
+    result = synapse.verify_cascade(graph, 4, small, big, audit_rate=0)
+    # 기원 노드는 표본에서 빠지고, 큰 모델은 불확실 2개+격리분 1개를 본다
     assert result["checked"] == 4, result
     assert result["escalated"] == ["애매1", "애매2"], result
-    assert len(big_calls) == 2
+    assert len(big_calls) == 3
     assert result["escalation_rate"] == 0.5
-    assert result["agreement"]["compared"] == 2
-    assert result["agreement"]["agreed"] == 1  # 애매2만 불확실 일치
+    assert result["big_call_rate"] == 0.75
+    assert result["agreement"]["compared"] == 3
+    assert result["agreement"]["agreed"] == 2  # 애매2·틀린개념 일치
+    assert result["audit"]["wrong_audited"] == ["틀린개념"], result
+    assert result["audit"]["false_quarantine"] == [], result
     assert result["final"]["passed"] == 2
     assert result["final"]["wrong"] == ["틀린개념"]
     assert result["final"]["uncertain"] == ["애매2"]
@@ -372,6 +377,59 @@ def test_verify_cascade_escalates_only_uncertain():
     assert by_id["unk1"]["verify"]["judge"] == "big"
     assert by_id["bad"]["quarantined"] is True
     print("verify cascade ok")
+
+
+def test_verify_cascade_audit_catches_false_pass():
+    # 통과 10개 중 결정적 표본 30%(3개)+격리분 전부를 큰 모델이 감사해
+    # 오통과·오격리를 잡고 audit_log에 누적한다
+    nodes = [{"id": f"ok{i}", "label": f"통과{i}", "kind": "개념",
+              "desc": "설명", "depth": 1, "verified": False}
+             for i in range(10)]
+    nodes.append({"id": "bad", "label": "격리후보", "kind": "개념",
+                  "desc": "설명", "depth": 1, "verified": False})
+    graph = {"nodes": nodes, "edges": [], "expansion_log": []}
+    passed_audit, wrong_audit = synapse.audit_sample_labels(
+        [f"통과{i}" for i in range(10)], ["격리후보"], 0.3)
+    assert len(passed_audit) == 3 and wrong_audit == ["격리후보"]
+    # 같은 집합이면 순서가 달라도 같은 표본 (결정적)
+    again, _ = synapse.audit_sample_labels(
+        [f"통과{i}" for i in reversed(range(10))], [], 0.3)
+    assert again == passed_audit
+    false_pass_label = passed_audit[0]
+    def small(prompt):
+        if "격리후보" in prompt:
+            return "판정: 틀림\n이유: 틀리다"
+        return "판정: 맞음\n이유: 맞다"
+    def big(prompt):
+        if false_pass_label in prompt:
+            return "판정: 틀림\n이유: 오통과였다"
+        return "판정: 맞음\n이유: 확인됨"  # 격리후보도 맞음 -> 오격리
+    result = synapse.verify_cascade(graph, 11, small, big, audit_rate=0.3)
+    assert result["escalated"] == [], result  # 불확실 0이어도 감사는 돈다
+    assert result["audit"]["audited"] == 4, result
+    assert result["audit"]["false_pass"] == [false_pass_label], result
+    assert result["audit"]["false_pass_rate"] == round(1 / 3, 3), result
+    assert result["audit"]["false_quarantine"] == ["격리후보"], result
+    assert result["audit"]["agreement_rate"] == 0.5, result
+    assert result["big_call_rate"] == round(4 / 11, 3), result
+    by_label = {n["label"]: n for n in graph["nodes"]}
+    assert by_label[false_pass_label]["quarantined"] is True
+    assert by_label["격리후보"]["verified"] is True
+    assert "quarantined" not in by_label["격리후보"]
+    assert len(graph["audit_log"]) == 1
+    cum = result["audit"]["cumulative"]
+    assert cum["audited"] == 4 and cum["false_pass"] == 1, cum
+    assert cum["false_pass_rate"] == round(1 / 3, 3), cum
+    # big_fn이 없으면 감사를 못 했다고 남기고 누적하지 않는다
+    graph2 = {"nodes": [dict(n, verified=False) for n in nodes],
+              "edges": [], "expansion_log": []}
+    for n in graph2["nodes"]:
+        n.pop("quarantined", None)
+        n.pop("verify", None)
+    r2 = synapse.verify_cascade(graph2, 11, small, None, audit_rate=0.3)
+    assert r2["audit"]["audited"] == 0 and r2["audit"]["skipped"], r2
+    assert "audit_log" not in graph2
+    print("verify cascade audit ok")
 
 
 if __name__ == "__main__":
@@ -389,4 +447,5 @@ if __name__ == "__main__":
     test_expand_batch_continues_after_failure()
     test_verify_sample_pass_wrong_uncertain()
     test_verify_cascade_escalates_only_uncertain()
+    test_verify_cascade_audit_catches_false_pass()
     print("test_synapse all passed")

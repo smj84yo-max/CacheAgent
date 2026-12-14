@@ -627,29 +627,101 @@ def verify_sample(graph, count, judge_fn, labels=None, trusted=False,
     return summary
 
 
-def verify_cascade(graph, count, small_fn, big_fn=None):
+def audit_sample_labels(passed_labels, wrong_labels, audit_rate):
+    """감사 대상 선정: 통과분 중 결정적 표본(audit_rate 비율, 최소 1개)과
+    격리분 전부. 라벨 해시 순이라 같은 집합이면 항상 같은 표본이 뽑힌다.
+    작은 판정기가 불확실을 거의 안 내므로(2026-12-14 실측 10개 중 0개)
+    불확실 승격만으로는 오통과·오격리를 못 잡는다 — 통과분·격리분
+    표본 감사가 실질 승격 지표다."""
+    passed_sorted = sorted(
+        passed_labels,
+        key=lambda lb: hashlib.sha1(lb.encode("utf-8")).hexdigest())
+    if audit_rate > 0 and passed_sorted:
+        k = max(1, math.ceil(len(passed_sorted) * audit_rate))
+        passed_audit = passed_sorted[:k]
+    else:
+        passed_audit = []
+    return passed_audit, list(wrong_labels)
+
+
+def verify_cascade(graph, count, small_fn, big_fn=None, audit_rate=0.3):
     """검증 표본 확대: 비위험 노드 count개를 작은 모델로 먼저 판정하고,
-    불확실한 것만 큰 모델로 재판정한다(승격 비율을 낮게 유지).
-    작은/큰 판정 일치율은 재판정한 부분집합에서만 재므로, 작은 모델이
-    통과시킨 노드의 오통과율은 이 수치에 안 들어감을 함께 기록한다."""
+    불확실한 것은 전부, 통과분은 결정적 표본 audit_rate 비율, 격리분은
+    전부를 큰 모델로 감사한다. 감사 일치율·오통과율·오격리율을
+    graph audit_log에 누적 기록한다. big_fn이 없으면 감사를 못 한
+    사실을 그대로 남기고 작은 판정만으로 확정하지 않은 것으로 표시한다."""
+    if not 0.0 <= audit_rate <= 1.0:
+        raise ValueError(f"audit_rate는 0~1이어야 함: {audit_rate}")
     before = graph_stats(graph)
     small = verify_sample(graph, count, small_fn, skip_risky=True)
     escalated = list(small["uncertain"])
-    big = None
-    if escalated and big_fn is not None:
-        big = verify_sample(graph, len(escalated), big_fn,
-                            labels=escalated, trusted=True,
-                            judge_name="big")
     small_verdict = {r["label"]: r["verdict"] for r in small["results"]}
+    passed_labels = [lb for lb, v in small_verdict.items() if v == "맞음"]
+    passed_audit, wrong_audit = audit_sample_labels(
+        passed_labels, small["wrong"], audit_rate)
+    audited = passed_audit + wrong_audit
+    big_labels = escalated + [lb for lb in audited if lb not in escalated]
+    big = None
+    if big_labels and big_fn is not None:
+        big = verify_sample(graph, len(big_labels), big_fn,
+                            labels=big_labels, trusted=True,
+                            judge_name="big")
     final_verdict = dict(small_verdict)
     pairs = []
     if big is not None:
         for r in big["results"]:
             pairs.append({"label": r["label"],
                           "small": small_verdict.get(r["label"]),
-                          "big": r["verdict"]})
+                          "big": r["verdict"],
+                          "kind": ("uncertain" if r["label"] in escalated
+                                   else "audit")})
             final_verdict[r["label"]] = r["verdict"]
     agreed = sum(1 for p in pairs if p["small"] == p["big"])
+    audit_pairs = [p for p in pairs if p["kind"] == "audit"]
+    audit_agreed = sum(1 for p in audit_pairs if p["small"] == p["big"])
+    false_pass = [p["label"] for p in audit_pairs
+                  if p["small"] == "맞음" and p["big"] == "틀림"]
+    false_quarantine = [p["label"] for p in audit_pairs
+                        if p["small"] == "틀림" and p["big"] == "맞음"]
+    audit = {
+        "audit_rate": audit_rate,
+        "passed_audited": passed_audit if big is not None else [],
+        "wrong_audited": wrong_audit if big is not None else [],
+        "audited": len(audit_pairs),
+        "agreed": audit_agreed,
+        "agreement_rate": (round(audit_agreed / len(audit_pairs), 3)
+                           if audit_pairs else None),
+        "false_pass": false_pass,
+        "false_pass_rate": (round(len(false_pass) / len(passed_audit), 3)
+                            if big is not None and passed_audit else None),
+        "false_quarantine": false_quarantine,
+        "skipped": (None if big is not None or not big_labels
+                    else "big_fn 없음 — 감사 미실행"),
+    }
+    if audit_pairs:
+        graph.setdefault("audit_log", []).append({
+            "date": datetime.datetime.now().isoformat(timespec="seconds"),
+            "audit_rate": audit_rate, "audited": len(audit_pairs),
+            "passed_audited": len(passed_audit),
+            "wrong_audited": len(wrong_audit),
+            "agreed": audit_agreed,
+            "false_pass": false_pass,
+            "false_quarantine": false_quarantine})
+    log = graph.get("audit_log", [])
+    cum_audited = sum(e.get("audited", 0) for e in log)
+    cum_passed = sum(e.get("passed_audited", 0) for e in log)
+    audit["cumulative"] = {
+        "rounds": len(log), "audited": cum_audited,
+        "agreed": sum(e.get("agreed", 0) for e in log),
+        "agreement_rate": (round(sum(e.get("agreed", 0) for e in log)
+                                 / cum_audited, 3) if cum_audited else None),
+        "false_pass": sum(len(e.get("false_pass", [])) for e in log),
+        "false_pass_rate": (round(
+            sum(len(e.get("false_pass", [])) for e in log) / cum_passed, 3)
+            if cum_passed else None),
+        "false_quarantine": sum(len(e.get("false_quarantine", []))
+                                for e in log),
+    }
     final = {"passed": sum(1 for v in final_verdict.values()
                            if v == "맞음"),
              "wrong": [lb for lb, v in final_verdict.items()
@@ -665,6 +737,10 @@ def verify_cascade(graph, count, small_fn, big_fn=None):
         "escalated": escalated,
         "escalation_rate": (round(len(escalated) / small["checked"], 3)
                             if small["checked"] else None),
+        "audit": audit,
+        "big_call_rate": (round(big["checked"] / small["checked"], 3)
+                          if big is not None and small["checked"]
+                          else None),
         "big": ({k: big[k] for k in
                  ("judge", "checked", "passed", "wrong", "uncertain",
                   "pass_rate", "failures", "results")}
@@ -673,8 +749,9 @@ def verify_cascade(graph, count, small_fn, big_fn=None):
                       "rate": (round(agreed / len(pairs), 3)
                                if pairs else None),
                       "pairs": pairs,
-                      "note": "재판정한 불확실 부분집합에서만 측정. "
-                              "작은 모델 통과분의 오통과율은 미측정"},
+                      "note": "불확실 재판정 + 통과분 표본·격리분 전부 "
+                              "감사 부분집합에서 측정. 감사 안 된 통과분은 "
+                              "작은 판정만으로 검증된 상태임"},
         "final": final,
         "failures": small["failures"] + (big["failures"] if big else []),
         "before": before, "after": graph_stats(graph),
@@ -753,7 +830,10 @@ def main(argv=None):
                           help="표본에서 기원·인물 노드를 건너뛴다")
     p_verify.add_argument("--cascade", action="store_true",
                           help="비위험 노드를 작은 모델로 판정하고 "
-                               "불확실한 것만 큰 모델로 재판정한다")
+                               "불확실 전부+통과분 표본+격리분 전부를 "
+                               "큰 모델로 감사한다")
+    p_verify.add_argument("--audit-rate", type=float, default=0.3,
+                          help="통과분 중 큰 모델 감사 표본 비율 (기본 0.3)")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -785,7 +865,8 @@ def main(argv=None):
                 return 1
         if args.cascade:
             result = verify_cascade(graph, args.count, _verify_fn,
-                                    _big_verify_fn)
+                                    _big_verify_fn,
+                                    audit_rate=args.audit_rate)
         else:
             result = verify_sample(
                 graph, args.count,
