@@ -1950,8 +1950,15 @@
    "kind": "관련 개념",
    "desc": "입력값에 따라 참 또는 거짓을 반환하는 함수",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 함수는 입력값에 따라 참 또는 거짓이 결정되는 논리 표현으로, 설명과 연결 개념이 사실과 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x7dd8530b16",
@@ -1975,8 +1982,15 @@
    "kind": "분류",
    "desc": "주어와 술어 등으로 구성된 문장의 논리적 형태",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 형식은 주어와 술어 등으로 구성된 문장의 논리적 형태를 의미하므로 라벨과 설명이 일치하고 연결된 개념과도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x8d43a52c6f",
@@ -2000,16 +2014,15 @@
    "kind": "절차",
    "desc": "모든 가능한 진리값 조합에 대한 결과를 표로 정리",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
    "verify": {
-    "verdict": "틀림",
-    "reason": "명제 진리표는 진리값을 정리하는 표식 (결과물) 이라기보다는 이를 구성하는 논리적 규칙과 구조를 정의하는 개념으로, '절차'라는 종류와 '결과를 표로 정리'라는 설명은 명제 논리에서 진리표를 정의하는 방식이나 목적을 오해한 것으로 보입니다.",
+    "verdict": "맞음",
+    "reason": "명제 진리표는 모든 가능한 진리값 조합에 대한 결과를 표로 정리하는 논리 도구로, 라벨과 설명이 일치하며 연결된 개념과도 모순되지 않는다.",
     "date": "2026-12-14",
-    "judge": "small",
-    "attempts": 1
+    "judge": "big",
+    "attempts": 2
    },
-   "quarantined": true,
    "wrong_note": {
     "reason": "명제 진리표는 진리값을 정리하는 표식 (결과물) 이라기보다는 이를 구성하는 논리적 규칙과 구조를 정의하는 개념으로, '절차'라는 종류와 '결과를 표로 정리'라는 설명은 명제 논리에서 진리표를 정의하는 방식이나 목적을 오해한 것으로 보입니다.",
     "date": "2026-12-14"
@@ -2045,10 +2058,10 @@
    "source": "small-model",
    "verify": {
     "verdict": "맞음",
-    "reason": "명제 부정의 정의와 연결된 개념이 라벨과 설명 모두에서 일관되게 정확하게 기술되어 있습니다.",
+    "reason": "명제의 진리값을 참과 거짓으로 뒤집는 연산이라는 설명이 부정의 핵심 정의를 정확히 담아 라벨과 일치한다.",
     "date": "2026-12-14",
-    "judge": "small",
-    "attempts": 1
+    "judge": "big",
+    "attempts": 2
    }
   },
   {
@@ -2077,16 +2090,15 @@
    "kind": "절차",
    "desc": "두 명제 중 하나라도 참일 때 참이 되는 연산",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
    "verify": {
-    "verdict": "틀림",
-    "reason": "명제 논리합은 논리적 연산이지 절차가 아니며, 설명은 논리합의 정의를 정확히 반영하고 있습니다.",
+    "verdict": "맞음",
+    "reason": "명제 논리합은 두 명제 중 하나 이상이 참일 때 참이라는 핵심 정의를 정확히 설명하여 라벨과 설명이 일치한다.",
     "date": "2026-12-14",
-    "judge": "small",
-    "attempts": 1
+    "judge": "big",
+    "attempts": 2
    },
-   "quarantined": true,
    "wrong_note": {
     "reason": "명제 논리합은 논리적 연산이지 절차가 아니며, 설명은 논리합의 정의를 정확히 반영하고 있습니다.",
     "date": "2026-12-14"
@@ -2161,7 +2173,19 @@
    "desc": "명제 논리가 다루지 못하는 모호하거나 다의적인 표현",
    "depth": 1,
    "verified": false,
-   "source": "small-model"
+   "source": "small-model",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "라벨은 명제의 타당성을 가리키지만 설명은 명제 논리가 다루지 못하는 모호·다의 표현의 한계를 말해 라벨과 설명이 서로 다른 개념을 다룬다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "라벨은 명제의 타당성을 가리키지만 설명은 명제 논리가 다루지 못하는 모호·다의 표현의 한계를 말해 라벨과 설명이 서로 다른 개념을 다룬다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x7c07b45da2",
@@ -2676,9 +2700,16 @@
    "kind": "응용",
    "desc": "여러 힘의 벡터 합을 구함",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "쓰임"
+   "category": "쓰임",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "물리 힘 합성은 여러 힘의 벡터 합(합력)을 구하는 것이므로 라벨과 설명이 일치하며, 연결된 개념인 덧셈과도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xc4eaa0661f",
@@ -2710,7 +2741,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "확장 실수 체계 등에서 무한대끼리 더하는 연산(∞ + ∞ = ∞)은 정의되어 있으므로 설명이 사실과 어긋난다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "확장 실수 체계 등에서 무한대끼리 더하는 연산(∞ + ∞ = ∞)은 정의되어 있으므로 설명이 사실과 어긋난다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x02202c5148",
@@ -2740,7 +2783,19 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "\"반수\"를 각 자리수의 숫자를 더한 후 반수 처리하는 개념으로 설명한 것은 실존하는 표준 수학적 개념이 아니며, 라벨과 설명이 사실과 일치하지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "\"반수\"를 각 자리수의 숫자를 더한 후 반수 처리하는 개념으로 설명한 것은 실존하는 표준 수학적 개념이 아니며, 라벨과 설명이 사실과 일치하지 않는다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x7f5062ba78",
@@ -2748,9 +2803,16 @@
    "kind": "규칙",
    "desc": "소수점 제거 시 마지막 자리수 기준 처리",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "반올림은 제거할 자리의 다음 숫자(마지막 자리)를 기준으로 올림 여부를 결정하는 규칙으로, 설명이 라벨과 일치하며 연결된 덧셈과도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xefef46ceb3",
@@ -2934,9 +2996,16 @@
    "kind": "상황",
    "desc": "일반화된 명제가 특정 경우에서 성립하지 않음",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "반례는 일반화된 명제가 특정 경우에서 성립하지 않음을 보이는 사례이므로 라벨과 설명이 사실과 일치하며 서로 어긋나지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xf078ff0f72",
@@ -3040,9 +3109,16 @@
    "kind": "개념",
    "desc": "필연성과 가능성 같은 모달 연산자를 포함하는 논리",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "분류"
+   "category": "분류",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "모달 논리는 필연성과 가능성 같은 모달 연산자를 포함하는 논리라는 설명이 라벨과 일치하며, 연결된 개념인 형식 체계와도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "xee3c067527",
@@ -3196,9 +3272,16 @@
    "kind": "개념",
    "desc": "형식 체계가 특정 해석에서 성립하는지 확인하는 단계",
    "depth": 1,
-   "verified": false,
+   "verified": true,
    "source": "small-model",
-   "category": "절차"
+   "category": "절차",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "모델 검증이 형식 체계를 특정 해석에서 성립하는지 확인하는 단계로 정의되어 라벨과 설명이 일치하며 연결된 개념과도 모순되지 않습니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   }
  ],
  "note": "하나를 배우면 관련 분류 전체에 노드가 생기고, 다음 학습은 기존 노드에 붙는다. 연결 강도는 사용·검증으로 변한다(헤브 학습).",
@@ -3749,6 +3832,44 @@
     "명제 조건부"
    ],
    "pass_rate": 0.714
+  },
+  {
+   "date": "2026-12-14T20:39:08",
+   "judge": "big",
+   "checked": 3,
+   "passed": 3,
+   "wrong": [],
+   "uncertain": [],
+   "pass_rate": 1.0
+  },
+  {
+   "date": "2026-12-14T20:41:17",
+   "judge": "small",
+   "checked": 10,
+   "passed": 5,
+   "wrong": [
+    "명제 타당성",
+    "반수"
+   ],
+   "uncertain": [
+    "명제 형식",
+    "반례 존재",
+    "반올림"
+   ],
+   "pass_rate": 0.5
+  },
+  {
+   "date": "2026-12-14T20:43:35",
+   "judge": "big",
+   "checked": 9,
+   "passed": 6,
+   "wrong": [
+    "무한대",
+    "명제 타당성",
+    "반수"
+   ],
+   "uncertain": [],
+   "pass_rate": 0.667
   }
  ],
  "audit_log": [
@@ -3770,17 +3891,31 @@
   {
    "date": "2026-12-14T20:34:43",
    "audit_rate": 1.0,
-   "audited": 4,
-   "passed_audited": 0,
-   "wrong_audited": 4,
-   "agreed": 0,
+   "audited": 7,
+   "passed_audited": 1,
+   "wrong_audited": 6,
+   "agreed": 1,
    "false_pass": [],
    "false_quarantine": [
     "명제 논리곱",
     "명제 등가",
-    "명제 모순"
+    "명제 모순",
+    "명제 논리합",
+    "명제 진리표"
    ],
-   "correction": "감사 시도 7건 중 큰 모델 3건 실패(finish_reason=length). 완료분만 집계하도록 정정"
+   "correction": "감사 시도 7건 중 큰 모델 3건 실패(finish_reason=length)였다가 2026-12-14 20:39 한도 4096으로 재감사해 3건 전부 완료: 명제 부정 통과 일치(오통과 0/1), 명제 논리합·명제 진리표 오격리. 전수 감사 최종 일치 1/7, 오격리 5/6"
+  },
+  {
+   "date": "2026-12-14T20:43:35",
+   "audit_rate": 1.0,
+   "audited": 6,
+   "passed_audited": 4,
+   "wrong_audited": 2,
+   "agreed": 5,
+   "false_pass": [
+    "무한대"
+   ],
+   "false_quarantine": []
   }
  ]
 }
