@@ -7247,7 +7247,12 @@
    "problem": "1+1=2",
    "angle": "반례",
    "category": "반례",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "실재하는 명명된 수학 원리가 아닌 자명한 일반론이다"
+   },
+   "quarantined": true
   },
   {
    "id": "x7218a465ae",
@@ -9164,7 +9169,12 @@
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "알고리즘의 최적화는 특정 원리가 아닌 일반론이며, 1+1=2와 무관한 캐리 전파 설명이다."
+   },
+   "quarantined": true
   },
   {
    "id": "x0493fac12c",
@@ -11597,6 +11607,51 @@
      "retest_verdicts": [],
      "valid": false,
      "invalid_reason": "알고리즘의 재현성은 확립된 원리명이 아니며, 결정적 알고리즘의 일반 속성을 지어낸 용어다.",
+     "understood": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15T04:32:57",
+   "problem": "1+1=2",
+   "attempted": 2,
+   "valid": 0,
+   "invalid_quarantined": 2,
+   "first_attempted": 0,
+   "first_pass": 0,
+   "first_pass_rate": null,
+   "coaching_count": 0,
+   "check_methods_stored": 0,
+   "desc_corrections": 0,
+   "table_coaching_nodes": 0,
+   "retest_attempted": 0,
+   "retest_pass": 0,
+   "retest_pass_rate": null,
+   "understood_before": 19,
+   "understood_after": 19,
+   "big_calls": 2,
+   "failures": [],
+   "details": [
+    {
+     "label": "알고리즘의 최적화",
+     "angle": "절차 단계",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "알고리즘의 최적화는 특정 원리가 아닌 일반론이며, 1+1=2와 무관한 캐리 전파 설명이다.",
+     "understood": false
+    },
+    {
+     "label": "수열의 부분합이 전체 합과 다름",
+     "angle": "반례",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "실재하는 명명된 수학 원리가 아닌 자명한 일반론이다",
      "understood": false
     }
    ]

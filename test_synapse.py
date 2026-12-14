@@ -973,6 +973,55 @@ def test_lock_blocks_concurrent_and_replaces_stale():
     print("lock ok")
 
 
+def test_understand_refills_after_invalid_quarantine():
+    # 2026-12-15 20라운드 실측: 원리 2개 모두 무효 격리돼 이해가
+    # 늘지 않았다. 무효면 같은 라운드에서 대체 후보를 뽑아 유효
+    # 원리 count개를 채워야 한다.
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "fake1", "label": "지어낸 원리 하나", "kind": "개념",
+         "desc": "일반론", "problem": "1+1=2", "angle": "절차 단계",
+         "verified": False, "understood": False},
+        {"id": "fake2", "label": "지어낸 원리 둘", "kind": "개념",
+         "desc": "일반론", "problem": "1+1=2", "angle": "반례",
+         "verified": False, "understood": False},
+        {"id": "real1", "label": "실재 원리 하나", "kind": "개념",
+         "desc": "실재", "problem": "1+1=2", "angle": "역문제",
+         "verified": False, "understood": False},
+        {"id": "real2", "label": "실재 원리 둘", "kind": "개념",
+         "desc": "실재", "problem": "1+1=2", "angle": "왜 되는지",
+         "verified": False, "understood": False},
+    ]
+
+    def fake_big(prompt):
+        if "이해 문제 출제" in prompt:
+            if "원리 이름: 지어낸" in prompt:
+                return json.dumps({"valid": False, "reason": "일반론"},
+                                  ensure_ascii=False)
+            label = "실재 원리 하나" if "실재 원리 하나" in prompt \
+                else "실재 원리 둘"
+            avoid = prompt.split("이미 낸 문제:")[1]
+            q = f"{label} 둘째 문제" if f"{label} 첫 문제" in avoid \
+                else f"{label} 첫 문제"
+            return json.dumps(
+                {"valid": True, "desc_correct": True, "question": q,
+                 "rubric": ["핵심"], "answer_key": "요지",
+                 "check_method": "반례: 경계 입력에서 깨지는지 확인"},
+                ensure_ascii=False)
+        if "이해 답 채점" in prompt:
+            return json.dumps({"verdict": "맞음", "reason": "이유"},
+                              ensure_ascii=False)
+        raise AssertionError(prompt[:50])
+
+    result = synapse.understand_round(graph, "1+1=2", 2,
+                                      lambda p: "맞는답", fake_big)
+    assert result["attempted"] == 4, result
+    assert result["refill_attempts"] == 2, result
+    assert result["valid"] == 2 and result["invalid_quarantined"] == 2
+    assert result["understood_after"] == 2, result
+    print("understand refill after invalid ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -1001,4 +1050,5 @@ if __name__ == "__main__":
     test_understand_wrong_desc_corrected_or_blocks_understood()
     test_harvest_inverse_prompt_bans_invented_terms()
     test_lock_blocks_concurrent_and_replaces_stale()
+    test_understand_refills_after_invalid_quarantine()
     print("test_synapse all passed")

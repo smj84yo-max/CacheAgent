@@ -1481,7 +1481,12 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                  if c.get("text")]
         return "\n\n".join(texts) or None
 
-    for node in understand_candidates(graph, problem_label, count):
+    # 무효 격리·실패로 라운드가 통째로 비는 것을 막는다
+    # (2026-12-15 20라운드: 원리 2개 모두 무효 격리, 이해 19 유지).
+    # 무효 판정은 큰 모델 호출 1회로 끝나 싸므로, 유효 원리가
+    # count개 찰 때까지 대체 후보를 뽑되 총 시도는 count*3으로
+    # 묶어 라운드 시간 제한(원리 2개)을 지킨다.
+    for node in understand_candidates(graph, problem_label, count * 3):
         hist = node.setdefault("understanding", {}).setdefault("history", [])
         avoid = [h["question"] for h in hist if h.get("question")]
         base = len(hist)
@@ -1615,6 +1620,8 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         details.append(detail)
         if on_node is not None:
             on_node(detail)
+        if sum(1 for d in details if d.get("valid")) >= count:
+            break
 
     after = problem_stats(graph, problem_label)
     valid = [d for d in details if d.get("valid")]
@@ -1626,6 +1633,7 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
     retest_pass = sum(1 for v in retest_verdicts if v == "맞음")
     summary = {
         "problem": problem_label, "attempted": len(details),
+        "refill_attempts": max(0, len(details) - count),
         "valid": len(valid),
         "invalid_quarantined": sum(1 for d in details
                                    if d.get("valid") is False),
@@ -1653,7 +1661,8 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
     }
     graph.setdefault("understanding_log", []).append({
         k: summary[k] for k in
-        ("date", "problem", "attempted", "valid", "invalid_quarantined",
+        ("date", "problem", "attempted", "refill_attempts", "valid",
+         "invalid_quarantined",
          "first_attempted", "first_pass", "first_pass_rate",
          "coaching_count", "check_methods_stored", "desc_corrections",
          "table_coaching_nodes",
