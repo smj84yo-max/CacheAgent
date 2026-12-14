@@ -1113,7 +1113,13 @@ def build_question_prompt(problem_label, node, angle, avoid_questions):
         "판정하세요. 지어낸 인물·용어, 뜻이 없는 이름 나열, 문제와 "
         "무관한 일반론이면 valid=false로 하고 이유는 한 줄로 쓰세요. "
         "노드 설명이 틀렸어도 이름이 실재하는 원리면 valid=true로 하고 "
-        "desc_correct=false로 표시하세요.\n"
+        "desc_correct=false로 표시하세요."
+        + (" 이 원리는 이미 유효 판정을 받아 문제를 낸 적이 있으니 "
+           "valid=false로 뒤집지 말고 문제 출제에 집중하세요"
+           "(2026-12-14 이해 7라운드에서 확인 문제 출제가 유효 "
+           "원리를 무효로 뒤집어 라운드가 실패한 사례 확인)."
+           if avoid_questions else "")
+        + "\n"
         f"문제: {problem_label}\n원리 이름: {node['label']}\n"
         f"노드 설명: {node.get('desc', '')}\n\n"
         "valid=true면 이해 문제를 1개 출제하세요. 조건: "
@@ -1351,6 +1357,22 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                     node, UNDERSTAND_ANGLES[(base + asked)
                                             % len(UNDERSTAND_ANGLES)],
                     avoid)
+                # 이미 유효 판정된 원리를 확인·재시험 출제가 무효로
+                # 뒤집으면(7라운드 실측) 소재를 바꿔 최대 2회 재출제
+                # 하고, 그래도 무효면 실패가 아니라 다음 라운드
+                # 보류로 남긴다. 첫 문제 통과 기록은 history에 남는다.
+                invalid_retries = 0
+                while (not qobj.get("valid")
+                       and not (asked == 0 and not returning)
+                       and invalid_retries < 2):
+                    invalid_retries += 1
+                    detail["question_invalid_retries"] = \
+                        detail.get("question_invalid_retries", 0) + 1
+                    qobj = ask_question(
+                        node,
+                        UNDERSTAND_ANGLES[(base + asked + invalid_retries)
+                                          % len(UNDERSTAND_ANGLES)],
+                        avoid)
                 if not qobj.get("valid"):
                     if asked == 0 and not returning:
                         node["quarantined"] = True
@@ -1360,7 +1382,8 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                             {"valid": False,
                              "invalid_reason": qobj.get("reason", "")})
                         break
-                    raise RuntimeError("재시험 출제에서 원리 무효 판정")
+                    detail["question_invalid_deferred"] = True
+                    break
                 if not qobj.get("question"):
                     raise RuntimeError("출제 문제 없음")
                 if normalize_label(qobj["question"]) in {

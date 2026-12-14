@@ -773,6 +773,46 @@ def test_understand_prioritizes_failed_and_second_coaching():
     print("understand prioritize failed/second coaching ok")
 
 
+def test_understand_confirm_invalid_retries_question():
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "flip", "label": "뒤집힘 원리", "kind": "개념",
+         "desc": "확인 출제에서 무효로 뒤집히는 원리", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": False}]
+    calls = {"question": 0}
+    prompts = []
+
+    def fake_big(prompt):
+        prompts.append(prompt)
+        if "이해 문제 출제" in prompt:
+            calls["question"] += 1
+            if calls["question"] == 2:
+                return json.dumps(
+                    {"valid": False, "reason": "무효로 뒤집음"},
+                    ensure_ascii=False)
+            return json.dumps(
+                {"valid": True, "desc_correct": True,
+                 "question": f"뒤집힘 새 문제{calls['question']}",
+                 "rubric": ["핵심"], "answer_key": "요지",
+                 "check_method": "반례: 경계 입력에서 깨지는지 확인"},
+                ensure_ascii=False)
+        if "이해 답 채점" in prompt:
+            return json.dumps({"verdict": "맞음", "reason": "이유"},
+                              ensure_ascii=False)
+        raise AssertionError(prompt[:50])
+
+    result = synapse.understand_round(
+        graph, "1+1=2", 1, lambda prompt: "맞는답", fake_big)
+    assert not result["failures"], result
+    assert result["understood_after"] == 1, result
+    detail = result["details"][0]
+    assert detail["question_invalid_retries"] == 1, detail
+    assert detail["first_verdict"] == "맞음", detail
+    # 이미 낸 문제가 있는 출제 프롬프트는 무효 뒤집기를 금지한다
+    assert any("valid=false로 뒤집지 말고" in p for p in prompts)
+    print("understand confirm invalid retry ok")
+
+
 def test_harvest_inverse_prompt_bans_invented_terms():
     graph = fake_graph()
     angle, guide = [a for a in synapse.HARVEST_ANGLES
@@ -807,5 +847,6 @@ if __name__ == "__main__":
     test_harvest_no_growth_is_failure()
     test_understand_round_coach_retest_and_quarantine()
     test_understand_prioritizes_failed_and_second_coaching()
+    test_understand_confirm_invalid_retries_question()
     test_harvest_inverse_prompt_bans_invented_terms()
     print("test_synapse all passed")
