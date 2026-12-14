@@ -20,6 +20,10 @@ def main():
     # 중간 과정에 정답 숫자가 있어도 최종줄이 틀리면 오답
     assert not bench.check_final("408을 계산했지만\n정답: 407", [r"(?<!\d)408(?!\d)"])
     assert bench.check_final("정답: 408", [r"(?<!\d)408(?!\d)"])
+    # 문자열 답은 부분일치로 맞히면 안 된다 (GNRLZD != GNRLZ, 2026-12-14 발견)
+    join_q = [q for q in a if "join" in q[1]][0]
+    assert not bench.check_final("정답: " + join_q[3] + "D", join_q[2])
+    assert bench.check_final("정답: " + join_q[3], join_q[2])
     print("test_generalize OK", cats)
 
 if __name__ == "__main__":

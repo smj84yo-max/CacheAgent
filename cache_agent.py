@@ -293,6 +293,21 @@ def db():
         )"""
     )
     conn.execute(
+        """CREATE TABLE IF NOT EXISTS skills (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            procedure TEXT NOT NULL,
+            keywords TEXT NOT NULL DEFAULT '',
+            source TEXT NOT NULL DEFAULT '',
+            uses INTEGER NOT NULL DEFAULT 0,
+            successes INTEGER NOT NULL DEFAULT 0,
+            failures INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    conn.execute(
         """CREATE TABLE IF NOT EXISTS wrong_notes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             norm TEXT NOT NULL,
@@ -411,6 +426,104 @@ def _wrong_prompt(notes):
             lines.append("  이유: %s" % note["reason"])
         if note["correct_answer"]:
             lines.append("  올바른 답: %s" % note["correct_answer"])
+    return "\n".join(lines)
+
+
+# ---------- 기술 라이브러리 (검증 통과한 절차만 저장·재사용) ----------
+# 답이 아니라 절차를 저장한다. 검증(실행·테스트·평가 정답)을 통과한 것만 넣고,
+# 비슷한 작업에서 키워드로 찾아 프롬프트에 절차를 주입한다. 사용 결과(성공/실패)를
+# 세어 절차가 실제로 도움이 되는지 근거로 남긴다.
+SEED_SKILLS = [
+    {
+        "name": "문자열 글자 단위 추적",
+        "description": "문자열에서 조건에 맞는 글자만 골라 이어 붙이는 문제",
+        "procedure": (
+            "글자를 하나씩 왼쪽부터 표로 적는다: 위치, 글자, 조건 통과 여부, "
+            "지금까지 모은 문자열. 한 글자도 건너뛰지 말고 중복 글자도 위치마다 "
+            "따로 판정한다. 마지막에 모은 문자열의 길이가 통과한 글자 수와 같은지 "
+            "세어 확인한 뒤, 대문자 변환 같은 후처리를 적용한다."),
+        "keywords": "join,not in,upper,lower,모음,문자열,글자,필터",
+        "source": "일반화 hard-v2 실패 진단(글자 누락) 후 실행 검증",
+    },
+]
+
+
+def add_skill(name, procedure, description="", keywords="", source="",
+              verified=False):
+    """검증 통과한 절차만 라이브러리에 넣는다. 미검증이면 거부한다."""
+    if not verified:
+        return {"added": False, "reason": "미검증 절차는 넣지 않는다"}
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    conn = db()
+    try:
+        conn.execute(
+            "INSERT INTO skills(name, description, procedure, keywords, source,"
+            " created_at, updated_at) VALUES(?,?,?,?,?,?,?)"
+            " ON CONFLICT(name) DO UPDATE SET description=excluded.description,"
+            " procedure=excluded.procedure, keywords=excluded.keywords,"
+            " source=excluded.source, updated_at=excluded.updated_at",
+            (name, description, procedure, keywords, source, now, now))
+        conn.commit()
+        return {"added": True, "name": name}
+    finally:
+        conn.close()
+
+
+def ensure_seed_skills():
+    for s in SEED_SKILLS:
+        add_skill(verified=True, **s)
+
+
+def search_skills(question, top_k=2):
+    """키워드가 질문에 들어 있는 기술만 점수순으로 돌려준다."""
+    ensure_seed_skills()
+    q = (question or "").lower()
+    conn = db()
+    try:
+        rows = conn.execute(
+            "SELECT name, description, procedure, keywords, uses, successes,"
+            " failures FROM skills").fetchall()
+    finally:
+        conn.close()
+    scored = []
+    for name, desc, proc, kws, uses, succ, fail in rows:
+        hits = [k.strip() for k in kws.split(",")
+                if k.strip() and k.strip().lower() in q]
+        if hits:
+            scored.append({"name": name, "description": desc,
+                           "procedure": proc, "matched": hits,
+                           "score": len(hits), "uses": uses,
+                           "successes": succ, "failures": fail})
+    scored.sort(key=lambda s: -s["score"])
+    return scored[:top_k]
+
+
+def record_skill_result(name, success):
+    conn = db()
+    try:
+        conn.execute(
+            "UPDATE skills SET uses=uses+1, successes=successes+?,"
+            " failures=failures+?, updated_at=? WHERE name=?",
+            (1 if success else 0, 0 if success else 1,
+             time.strftime("%Y-%m-%d %H:%M:%S"), name))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def skill_count():
+    ensure_seed_skills()
+    conn = db()
+    try:
+        return conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def _skill_prompt(skills):
+    lines = ["아래는 검증된 절차입니다. 이 절차대로 중간 과정을 적어 푸세요."]
+    for s in skills:
+        lines.append("- [%s] %s" % (s["name"], s["procedure"]))
     return "\n".join(lines)
 
 
@@ -999,6 +1112,7 @@ def savings_summary(conn):
 
 
 def stats():
+    ensure_seed_skills()
     conn = db()
     try:
         total = conn.execute("SELECT COUNT(*) FROM qa").fetchone()[0]
@@ -1014,7 +1128,13 @@ def stats():
         embedded = conn.execute(
             "SELECT COUNT(*) FROM qa WHERE embedding IS NOT NULL"
         ).fetchone()[0]
+        skill_rows = conn.execute(
+            "SELECT name, uses, successes, failures FROM skills"
+            " ORDER BY name").fetchall()
         return {"cached_questions": total, "embedded_questions": embedded,
+                "skills": len(skill_rows),
+                "skill_list": [{"name": n, "uses": u, "successes": s,
+                                "failures": f} for n, u, s, f in skill_rows],
                 "embed_model": EMBED_MODEL, "big_provider": big_provider(),
                 "savings": savings_summary(conn),
                 "meta": meta,

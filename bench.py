@@ -140,7 +140,7 @@ def append_bench_md(s):
                     for k, v in s["by_category"].items())
     srcs = " ".join("%s %d/%d" % (k, v["correct"], v["n"])
                     for k, v in s["by_source"].items())
-    saved = ("seed %s · 코칭 후보 %d건" % (s.get("seed"), s.get("coaching_candidates", 0))) if s.get("mode") == "generalize" else ("모델 회피 %d회 · %.1f초 · 토큰 %s" % (
+    saved = ("seed %s · %s · 기술주입 %d건 · 코칭 후보 %d건" % (s.get("seed"), s.get("level", ""), s.get("skills_used", 0), s.get("coaching_candidates", 0))) if s.get("mode") == "generalize" else ("모델 회피 %d회 · %.1f초 · 토큰 %s" % (
         s.get("model_calls_avoided", 0), (s.get("saved_ms_est") or 0) / 1000,
         s.get("saved_tokens_est"))) if s.get("saved_ms_est") is not None else "기준선 표본 없음"
     line = "| %s | %s | %d/%d | %s | %s | %ss | %s tok/s | %s |\n" % (
@@ -204,7 +204,8 @@ def generate_generalization(seed):
     ans = "".join(ch for ch in word if ch not in vowels).upper()
     qs.append(("일반화-코딩",
                "파이썬에서 ''.join(c for c in '%s' if c not in 'aeiou').upper()의 값은 무엇인가요?" % word,
-               [re.escape(ans)], ans, "모음을 제거한 글자를 순서대로 이어 대문자로 바꾼다"))
+               [r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(ans)], ans,
+               "모음을 제거한 글자를 순서대로 이어 대문자로 바꾼다"))
     # 3) 규칙 바꾼 추론 (4): 중첩 연산, 2단계 점화, 나머지 요일+역방향, 4명 순서
     a, b, c = rng.randint(3, 19), rng.randint(3, 19), rng.randint(3, 19)
     inner = b * c - (b + c)
@@ -241,22 +242,32 @@ def check_final(answer, patterns):
     target = lines[-1] if lines else (answer or "")
     return check(target, patterns)
 
-def run_generalize(seed=None, limit=None):
+def run_generalize(seed=None, limit=None, use_skills=False, only=None,
+                   record=True):
     if seed is None:
         seed = int(time.time())
     questions = generate_generalization(seed)
+    if only:
+        questions = [q for q in questions if only in q[0] or only in q[1]]
     if limit:
         questions = questions[:limit]
     rows = []
     started = time.perf_counter()
     for i, (cat, q, patterns, expected, procedure) in enumerate(questions, 1):
+        skills = cache_agent.search_skills(q) if use_skills else []
+        prompt = q + GEN_SUFFIX
+        if skills:
+            prompt = cache_agent._skill_prompt(skills) + "\n\n" + prompt
         try:
-            r = cache_agent.ask(q + GEN_SUFFIX, use_cache=False, use_tools=False,
+            r = cache_agent.ask(prompt, use_cache=False, use_tools=False,
                                 use_docs=False, use_escalation=False,
                                 save_cache=False)
             ok = check_final(r["answer"], patterns) and r["source"] == "model"
+            for s in skills:
+                cache_agent.record_skill_result(s["name"], ok)
             row = {"no": i, "category": cat, "question": q, "expected": expected,
                    "procedure": procedure, "answer": r["answer"], "correct": ok,
+                   "skills_used": [s["name"] for s in skills],
                    "source": r["source"], "elapsed_ms": r["elapsed_ms"],
                    "tok_s": r["tok_s"], "gen_tokens": r.get("gen_tokens"),
                    "cached": r.get("cached"),
@@ -264,6 +275,7 @@ def run_generalize(seed=None, limit=None):
         except Exception as e:
             row = {"no": i, "category": cat, "question": q, "expected": expected,
                    "procedure": procedure, "answer": "", "correct": False,
+                   "skills_used": [s["name"] for s in skills],
                    "source": "error", "elapsed_ms": None, "tok_s": None,
                    "error": str(e), "coaching_candidate": True}
         rows.append(row)
@@ -280,16 +292,19 @@ def run_generalize(seed=None, limit=None):
             e["correct"] += 1 if r["correct"] else 0
     toks = [r["tok_s"] for r in rows if r["tok_s"]]
     summary = {"date": time.strftime("%Y-%m-%d %H:%M"), "mode": "generalize",
-               "seed": seed, "level": "hard-v2", "model": cache_agent.MODEL, "score": score,
+               "seed": seed, "level": "hard-v2+skills" if use_skills else "hard-v2",
+               "only": only, "skills_used": sum(1 for r in rows if r.get("skills_used")),
+               "model": cache_agent.MODEL, "score": score,
                "total": len(rows), "total_s": total_s,
                "avg_tok_s": round(sum(toks) / len(toks), 1) if toks else None,
                "by_category": by_cat, "by_source": by_source,
                "coaching_candidates": sum(1 for r in rows if r["coaching_candidate"]),
                "model_calls_avoided": 0, "saved_ms_est": None,
                "saved_tokens_est": None, "rows": rows}
-    (BASE / "bench_generalize_last.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
-    append_bench_md(summary)
+    if record:
+        (BASE / "bench_generalize_last.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        append_bench_md(summary)
     print("GENERALIZE %d/%d seed=%s total=%ss coaching=%d" % (
         score, len(rows), seed, total_s, summary["coaching_candidates"]))
     return summary
@@ -299,5 +314,9 @@ if __name__ == "__main__":
     p.add_argument("--mode", choices=["model", "auto", "generalize"], default="model")
     p.add_argument("--seed", type=int, default=None)
     p.add_argument("--limit", type=int, default=None)
+    p.add_argument("--skills", action="store_true",
+                   help="기술 라이브러리 절차를 주입해 측정")
+    p.add_argument("--only", default=None, help="질문·분야에 이 문자열이 있는 문제만")
     a = p.parse_args()
-    run_generalize(seed=a.seed, limit=a.limit) if a.mode == "generalize" else run(mode=a.mode, limit=a.limit)
+    run_generalize(seed=a.seed, limit=a.limit, use_skills=a.skills,
+                   only=a.only) if a.mode == "generalize" else run(mode=a.mode, limit=a.limit)
