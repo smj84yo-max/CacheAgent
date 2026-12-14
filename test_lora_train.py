@@ -64,6 +64,35 @@ def main():
     assert lora_train.checkpoint_steps(10, 35) == [10, 20, 30]
     assert lora_train.checkpoint_steps(0, 10) == []
 
+    # 임베딩·비전 오프로드: 최상위 모듈만 한 번씩 CPU로 옮긴다
+    class FakeModule:
+        def __init__(self, children=None):
+            self.children = children or {}
+            self.moved_to = []
+
+        def to(self, device):
+            self.moved_to.append(device)
+            return self
+
+        def named_modules(self, prefix=""):
+            yield prefix, self
+            for name, child in self.children.items():
+                full = f"{prefix}.{name}" if prefix else name
+                yield from child.named_modules(full)
+
+    embed = FakeModule()
+    visual = FakeModule({"blocks": FakeModule()})
+    fake = FakeModule({"model": FakeModule({
+        "visual": visual,
+        "language_model": FakeModule({"embed_tokens": embed,
+                                      "layers": FakeModule()}),
+    })})
+    moved = lora_train.offload_unused_to_cpu(fake)
+    assert moved == ["model.visual", "model.language_model.embed_tokens"], moved
+    assert visual.moved_to == ["cpu"] and embed.moved_to == ["cpu"]
+    assert lora_train.find_embed_tokens(fake) is embed
+    assert lora_train.find_embed_tokens(FakeModule()) is None
+
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "data.jsonl"
         p.write_text("\n".join([

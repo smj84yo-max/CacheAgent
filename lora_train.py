@@ -104,6 +104,41 @@ def find_text_parts(model):
     return body, lm_head
 
 
+OFFLOAD_LEAVES = ("visual", "vision_tower", "vision_model", "embed_tokens")
+
+
+def offload_unused_to_cpu(model):
+    """텍스트 학습에 안 쓰는 비전 타워와 임베딩을 CPU로 내린다.
+
+    Qwen3.5-9B는 tie_word_embeddings=False라 임베딩(248320x4096
+    bf16 약 2GB)이 lm_head와 따로 VRAM에 상주한다. 전체 학습
+    실측(2026-12-15)에서 로딩 후 할당 11,286MiB, 최대 13,115MiB로
+    물리 12GB를 넘어 페이징이 섞였고, 배치 길이가 균일한데도
+    스텝 시간이 54초에서 373초 이상으로 늘어났다. 임베딩 조회는
+    CPU에서 하고 결과만 GPU로 보내며, 비전 타워는 텍스트 학습에서
+    아예 쓰지 않는다. 옮긴 모듈 이름 목록을 돌려준다.
+    """
+    moved = []
+    for name, module in model.named_modules():
+        leaf = name.rsplit(".", 1)[-1]
+        if leaf not in OFFLOAD_LEAVES:
+            continue
+        if any(name.startswith(m + ".") for m in moved):
+            continue  # 이미 옮긴 부모 아래 자식은 건너뛴다
+        module.to("cpu")
+        moved.append(name)
+    return moved
+
+
+def find_embed_tokens(model):
+    """임베딩 모듈을 찾는다. 없으면 None."""
+    found = None
+    for name, module in model.named_modules():
+        if name.rsplit(".", 1)[-1] == "embed_tokens":
+            found = module
+    return found
+
+
 def checkpoint_steps(steps_per_epoch, total_steps):
     """epoch 경계 체크포인트 스텝 목록 (마지막 스텝은 최종 저장과 겹쳐 제외).
 
@@ -138,6 +173,9 @@ def main():
     ap.add_argument("--seq-len", type=int, default=1024)
     ap.add_argument("--grad-accum", type=int, default=8)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--offload-embed-vision", action=argparse.BooleanOptionalAction,
+                    default=True,
+                    help="임베딩·비전 타워를 CPU로 내려 VRAM 페이징을 막는다")
     ap.add_argument("--dry-run", action="store_true", help="자료 통계만, 모델 로딩 없음")
     args = ap.parse_args()
 
@@ -160,7 +198,10 @@ def main():
               "먼저 모델을 내리고 다시 실행할 것")
         return 3
 
+    import os
     import random
+    # 단편화로 인한 페이징을 줄인다 (CUDA 할당 전에 정해야 한다)
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -196,6 +237,12 @@ def main():
     model.print_trainable_parameters()
     model.train()
     body, lm_head = find_text_parts(model)
+    embed = None
+    if args.offload_embed_vision and body is not None:
+        moved = offload_unused_to_cpu(model)
+        embed = find_embed_tokens(model)
+        torch.cuda.empty_cache()
+        print(f"offloaded_to_cpu={moved}", flush=True)
     print(f"chunked_loss={'on' if body is not None else 'off'} "
           f"vram_after_load_mib={round(torch.cuda.memory_allocated() / 2**20)}",
           flush=True)
@@ -231,11 +278,23 @@ def main():
             batch = [encoded[j] for j in order[i:i + args.grad_accum]]
             loss_sum = 0.0
             for ids, lab in batch:  # batch=1씩, grad_accum으로 모은다 (VRAM 12GB)
-                inputs = {k: v.cuda() for k, v in collate([(ids, lab)], pad_id).items()}
+                collated = collate([(ids, lab)], pad_id)
+                inputs = {k: v.cuda() for k, v in collated.items()}
                 if body is not None:
-                    hidden = body(input_ids=inputs["input_ids"],
-                                  attention_mask=inputs["attention_mask"]
-                                  ).last_hidden_state[0]
+                    if embed is not None:
+                        # 임베딩 조회는 CPU에서, 결과만 GPU로. 체크포인트
+                        # 구간에 기울기가 흐르도록 requires_grad를 켠다
+                        # (enable_input_require_grads 훅을 우회하므로).
+                        with torch.no_grad():
+                            embeds = embed(collated["input_ids"])
+                        embeds = embeds.cuda().detach().requires_grad_(True)
+                        hidden = body(inputs_embeds=embeds,
+                                      attention_mask=inputs["attention_mask"]
+                                      ).last_hidden_state[0]
+                    else:
+                        hidden = body(input_ids=inputs["input_ids"],
+                                      attention_mask=inputs["attention_mask"]
+                                      ).last_hidden_state[0]
                     pos = label_positions(lab)
                     logits = lm_head(hidden[pos])
                     targets = torch.tensor([lab[p + 1] for p in pos],
@@ -249,6 +308,7 @@ def main():
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             opt.zero_grad(set_to_none=True)
+            torch.cuda.empty_cache()
             step += 1
             log["losses"].append(round(loss_sum, 4))
             print(f"step {step}/{total_steps} epoch {epoch} loss {loss_sum:.4f} "
