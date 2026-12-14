@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+CacheAgent prototype
+- 0순위: 결정적 도구(계산기·날짜/시간)로 답을 확정 (모델·캐시 없이 즉시, 캐시에 저장 안 함)
+- 1순위: SQLite 캐시에서 같은 질문 찾기 (즉시 답변)
+- 2순위: 비슷한 질문의 답 재사용 (숫자가 다르면 재사용 안 함)
+- 3순위: 작은 로컬 모델(Qwen3.5-9B Q4_K_M)로 생성 후 캐시에 저장
+- precompute: 자주 나올 질문을 미리 계산해 캐시에 쌓기
+"""
+import argparse
+import ast
+import datetime
+import difflib
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent
+DB_PATH = BASE / "cache.db"
+OLLAMA_URL = os.environ.get("CACHE_AGENT_OLLAMA", "http://127.0.0.1:11435")
+MODEL = os.environ.get("CACHE_AGENT_MODEL", "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M")
+OLLAMA_EXE = Path(os.environ.get("CACHE_AGENT_OLLAMA_EXE", r"D:\Ollama-Qwen38\app\ollama.exe"))
+OLLAMA_MODELS = os.environ.get("CACHE_AGENT_OLLAMA_MODELS", r"D:\Ollama-Qwen38\models")
+SIMILAR_THRESHOLD = 0.82
+
+SYSTEM_PROMPT = (
+    "당신은 한국어로 답하는 로컬 도우미입니다. "
+    "질문에 간결하고 정확하게 답하세요. 모르면 모른다고 하세요."
+)
+
+
+# ---------- 결정적 도구 (계산기 · 날짜/시간) ----------
+WEEKDAYS_KO = ["월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일"]
+
+_FILLER = [
+    "답을 짧게 한 문장으로만 말하세요", "답을 짧게 한 문장으로 말하세요",
+    "파이썬에서", "계산해 주세요", "계산해주세요", "계산해줘", "계산해 줘",
+    "알려 주세요", "알려주세요", "알려줘", "답해 주세요", "답해주세요",
+    "얼마인가요", "얼마입니까", "얼마예요", "얼마에요", "얼마",
+    "무엇인가요", "무엇입니까", "무엇이에요", "무엇",
+    "값은", "값이", "값", "계산", "주세요", "해줘",
+]
+
+
+def _fmt_num(v):
+    if isinstance(v, float):
+        if v == int(v) and abs(v) < 1e15:
+            return str(int(v))
+        return ("%f" % round(v, 10)).rstrip("0").rstrip(".")
+    return str(v)
+
+
+def _eval_ast(node):
+    if isinstance(node, ast.Expression):
+        return _eval_ast(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return node.value
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        v = _eval_ast(node.operand)
+        return v if isinstance(node.op, ast.UAdd) else -v
+    if isinstance(node, ast.BinOp) and isinstance(
+            node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv,
+                      ast.Mod, ast.Pow)):
+        a, b = _eval_ast(node.left), _eval_ast(node.right)
+        if isinstance(node.op, ast.Pow) and (abs(b) > 64 or abs(a) > 1e6):
+            raise ValueError("pow too big")
+        if isinstance(node.op, ast.Add):
+            r = a + b
+        elif isinstance(node.op, ast.Sub):
+            r = a - b
+        elif isinstance(node.op, ast.Mult):
+            r = a * b
+        elif isinstance(node.op, ast.Div):
+            r = a / b
+        elif isinstance(node.op, ast.FloorDiv):
+            r = a // b
+        elif isinstance(node.op, ast.Mod):
+            r = a % b
+        else:
+            r = a ** b
+        if isinstance(r, (int, float)) and abs(r) > 1e18:
+            raise ValueError("result too big")
+        return r
+    raise ValueError("unsupported expression")
+
+
+def _try_calculator(question):
+    q = question.strip()
+    m = re.search(r"(\d+(?:\.\d+)?)\s*의\s*(\d+(?:\.\d+)?)\s*(?:퍼센트|%)", q)
+    if m:
+        base, pct = float(m.group(1)), float(m.group(2))
+        return ("%s의 %s%%는 %s입니다."
+                % (_fmt_num(base), _fmt_num(pct), _fmt_num(base * pct / 100)))
+    text = q
+    for word, sym in [("곱하기", "*"), ("나누기", "/"), ("더하기", "+"),
+                      ("빼기", "-"), ("×", "*"), ("÷", "/"), ("^", "**")]:
+        text = text.replace(word, " %s " % sym)
+    text = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", " * ", text)
+    for filler in _FILLER:
+        text = text.replace(filler, " ")
+    # 조사·구두점 제거 후 순수 수식만 남아야 도구로 답한다 (다른 질문 가로채기 방지)
+    text = re.sub(r"[은는이가을를의에?？!！.。,~`'\"“”‘’]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if not text or not re.fullmatch(r"[\d\s\.\+\-\*/%()]+", text):
+        return None
+    if not re.search(r"\d\s*(\*\*|[-+*/%])\s*\(?\s*-?\d", text):
+        return None
+    try:
+        result = _eval_ast(ast.parse(text, mode="eval"))
+    except Exception:
+        return None
+    pretty = re.sub(r"\s+", " ", text).replace("**", "^")
+    return "%s = %s입니다." % (pretty, _fmt_num(result))
+
+
+def _fmt_date(d):
+    return "%d년 %d월 %d일 %s" % (d.year, d.month, d.day, WEEKDAYS_KO[d.weekday()])
+
+
+def _try_datetime(question, now=None):
+    q = question.strip()
+    # 가정법("3일 후가 수요일이면 오늘은?")은 실제 날짜 문제가 아니므로 건드리지 않는다
+    if re.search(r"(이면|라면|이라면)", q):
+        return None
+    now = now or datetime.datetime.now()
+    today = now.date()
+    m = re.search(r"(\d{4})[-/년]\s*(\d{1,2})[-/월]\s*(\d{1,2})일?\s*(?:은|는|이|가)?\s*무슨\s*요일", q)
+    if m:
+        try:
+            d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
+        return "%s입니다." % _fmt_date(d)
+    m = re.search(r"(\d+)\s*일\s*(후|뒤|전)", q)
+    if m and re.search(r"(날짜|며칠|요일|무슨\s*날)", q):
+        delta = int(m.group(1)) * (1 if m.group(2) in ("후", "뒤") else -1)
+        return "%s입니다." % _fmt_date(today + datetime.timedelta(days=delta))
+    if re.search(r"(지금|현재)\s*(몇\s*시|시간|시각)", q) or "몇 시예요" in q or "몇 시에요" in q:
+        return "지금은 %s %d시 %d분입니다." % (
+            _fmt_date(today), now.hour, now.minute)
+    for word, delta in [("오늘", 0), ("내일", 1), ("모레", 2), ("어제", -1)]:
+        if word in q and re.search(r"(날짜|며칠|요일|무슨\s*날)", q):
+            return "%s은 %s입니다." % (word, _fmt_date(today + datetime.timedelta(days=delta)))
+    return None
+
+
+def try_tool(question, now=None):
+    """답을 확정할 수 있으면 (답, 도구이름), 아니면 None."""
+    answer = _try_calculator(question)
+    if answer:
+        return answer, "calculator"
+    answer = _try_datetime(question, now=now)
+    if answer:
+        return answer, "datetime"
+    return None
+
+
+def db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS qa (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            norm TEXT UNIQUE NOT NULL,
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            model TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            hits INTEGER NOT NULL DEFAULT 0
+        )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS meta (
+            key TEXT PRIMARY KEY,
+            value INTEGER NOT NULL DEFAULT 0
+        )"""
+    )
+    return conn
+
+
+def bump(conn, key):
+    conn.execute(
+        "INSERT INTO meta(key, value) VALUES(?, 1) "
+        "ON CONFLICT(key) DO UPDATE SET value = value + 1",
+        (key,),
+    )
+
+
+def normalize(text):
+    text = text.strip().lower()
+    text = re.sub(r"[\s\?\!\.\,\~\`\’\‘\"\'\(\)\[\]\{\}\<\>\:\;\-\_\/\\\|]+", "", text)
+    return text
+
+
+def bigrams(text):
+    if len(text) < 2:
+        return {text} if text else set()
+    return {text[i:i + 2] for i in range(len(text) - 1)}
+
+
+def similarity(a, b):
+    ga, gb = bigrams(a), bigrams(b)
+    if not ga or not gb:
+        return 0.0
+    jaccard = len(ga & gb) / len(ga | gb)
+    sequence = difflib.SequenceMatcher(None, a, b).ratio()
+    return max(jaccard, sequence)
+
+
+def digits(text):
+    return re.findall(r"\d+(?:\.\d+)?", text)
+
+
+def find_cached(conn, question):
+    norm = normalize(question)
+    row = conn.execute(
+        "SELECT id, question, answer FROM qa WHERE norm = ?", (norm,)
+    ).fetchone()
+    if row:
+        return {"id": row[0], "question": row[1], "answer": row[2],
+                "source": "cache", "similarity": 1.0}
+    best = None
+    for rid, q, a, n in conn.execute("SELECT id, question, answer, norm FROM qa"):
+        if digits(q) != digits(question):
+            continue
+        score = similarity(norm, n)
+        if best is None or score > best["similarity"]:
+            best = {"id": rid, "question": q, "answer": a,
+                    "source": "similar", "similarity": score}
+    if best and best["similarity"] >= SIMILAR_THRESHOLD:
+        return best
+    return None
+
+
+def ollama_alive():
+    try:
+        with urllib.request.urlopen(OLLAMA_URL + "/api/version", timeout=2) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def ensure_ollama():
+    if ollama_alive():
+        return True
+    if not OLLAMA_EXE.exists():
+        return False
+    env = dict(os.environ)
+    env.update({
+        "OLLAMA_MODELS": OLLAMA_MODELS,
+        "OLLAMA_HOST": "127.0.0.1:11435",
+        "OLLAMA_CONTEXT_LENGTH": "8192",
+        "OLLAMA_NO_CLOUD": "1",
+    })
+    flags = 0
+    if sys.platform.startswith("win"):
+        flags = subprocess.CREATE_NO_WINDOW
+    subprocess.Popen(
+        [str(OLLAMA_EXE), "serve"],
+        cwd=str(OLLAMA_EXE.parent.parent),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=flags,
+    )
+    for _ in range(60):
+        if ollama_alive():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def generate(question):
+    body = json.dumps({
+        "model": MODEL,
+        "system": SYSTEM_PROMPT,
+        "prompt": question,
+        "stream": False,
+        "think": False,
+        "keep_alive": "30m",
+        "options": {"num_predict": 512, "temperature": 0.3},
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        OLLAMA_URL + "/api/generate",
+        data=body,
+        headers={"Content-Type": "application/json; charset=utf-8"},
+    )
+    with urllib.request.urlopen(req, timeout=600) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    tok_s = None
+    if data.get("eval_count") and data.get("eval_duration"):
+        tok_s = round(data["eval_count"] / (data["eval_duration"] / 1e9), 1)
+    return data.get("response", "").strip(), tok_s
+
+
+def ask(question, use_cache=True, use_tools=True):
+    started = time.perf_counter()
+    conn = db()
+    try:
+        if use_tools:
+            tool = try_tool(question)
+            if tool:
+                answer, tool_name = tool
+                bump(conn, "tool_calls")
+                conn.commit()
+                return {
+                    "answer": answer,
+                    "source": "tool",
+                    "tool": tool_name,
+                    "matched_question": None,
+                    "similarity": None,
+                    "elapsed_ms": round((time.perf_counter() - started) * 1000),
+                    "tok_s": None,
+                }
+        if use_cache:
+            hit = find_cached(conn, question)
+            if hit:
+                conn.execute("UPDATE qa SET hits = hits + 1 WHERE id = ?", (hit["id"],))
+                bump(conn, "cache_hits")
+                conn.commit()
+                return {
+                    "answer": hit["answer"],
+                    "source": hit["source"],
+                    "matched_question": hit["question"],
+                    "similarity": round(hit["similarity"], 3),
+                    "elapsed_ms": round((time.perf_counter() - started) * 1000),
+                    "tok_s": None,
+                }
+        if not ensure_ollama():
+            raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
+        answer, tok_s = generate(question)
+        conn.execute(
+            "INSERT INTO qa(norm, question, answer, model, created_at) VALUES(?,?,?,?,?) "
+            "ON CONFLICT(norm) DO UPDATE SET answer=excluded.answer, model=excluded.model",
+            (normalize(question), question, answer, MODEL,
+             time.strftime("%Y-%m-%d %H:%M:%S")),
+        )
+        bump(conn, "model_calls")
+        conn.commit()
+        return {
+            "answer": answer,
+            "source": "model",
+            "matched_question": None,
+            "similarity": None,
+            "elapsed_ms": round((time.perf_counter() - started) * 1000),
+            "tok_s": tok_s,
+        }
+    finally:
+        conn.close()
+
+
+def stats():
+    conn = db()
+    try:
+        total = conn.execute("SELECT COUNT(*) FROM qa").fetchone()[0]
+        meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
+        top = conn.execute(
+            "SELECT question, hits FROM qa ORDER BY hits DESC LIMIT 5"
+        ).fetchall()
+        return {"cached_questions": total, "meta": meta,
+                "top": [{"question": q, "hits": h} for q, h in top]}
+    finally:
+        conn.close()
+
+
+PAGE = """<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CacheAgent</title>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;background:#14161c;color:#e8eaf0;margin:0;
+display:flex;justify-content:center}
+main{width:min(760px,92vw);padding:32px 0 60px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:#9aa3b2;font-size:13px;margin-bottom:20px}
+.row{display:flex;gap:8px}
+input{flex:1;padding:12px 14px;border-radius:10px;border:1px solid #333a47;
+background:#1d212b;color:#e8eaf0;font-size:15px}
+button{padding:12px 20px;border:0;border-radius:10px;background:#4f7cff;color:#fff;
+font-size:15px;cursor:pointer}
+button:disabled{opacity:.5}
+.card{margin-top:18px;background:#1d212b;border:1px solid #2b3140;border-radius:12px;
+padding:16px 18px;white-space:pre-wrap;line-height:1.65}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;margin-bottom:10px}
+.cache{background:#173d2a;color:#5eead4}.similar{background:#3d3417;color:#fde68a}
+.model{background:#1e2a4a;color:#93c5fd}
+.tool{background:#3a2a4a;color:#d8b4fe}
+.meta{color:#9aa3b2;font-size:12px;margin-top:10px}
+</style></head><body><main>
+<h1>CacheAgent</h1>
+<div class="sub">캐시에 있으면 즉시, 없으면 작은 로컬 모델이 답하고 저장합니다.</div>
+<div class="row">
+<input id="q" placeholder="질문을 입력하세요" autofocus>
+<button id="b">묻기</button>
+</div>
+<div id="out"></div>
+<script>
+const q=document.getElementById('q'),b=document.getElementById('b'),out=document.getElementById('out');
+const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정'};
+async function go(){
+  const text=q.value.trim(); if(!text) return;
+  b.disabled=true; out.innerHTML='<div class="card">생각 중...</div>';
+  try{
+    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:text})});
+    const d=await r.json();
+    if(d.error) throw new Error(d.error);
+    const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
+      d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
+    out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
+      '</span><div></div><div class="meta">'+meta+'</div></div>';
+    out.querySelector('.card div').textContent=d.answer;
+  }catch(e){ out.innerHTML='<div class="card">오류: '+e.message+'</div>'; }
+  b.disabled=false; q.select();
+}
+b.onclick=go; q.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+</script></main></body></html>"""
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        if self.path in ("/", "/index.html"):
+            body = PAGE.encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif self.path == "/api/stats":
+            self.send_json(stats())
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_POST(self):
+        if self.path != "/api/ask":
+            self.send_response(404)
+            self.end_headers()
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            self.send_json(ask(str(data.get("question", "")).strip()))
+        except Exception as e:
+            self.send_json({"error": str(e)}, status=500)
+
+    def send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="CacheAgent prototype")
+    sub = parser.add_subparsers(dest="cmd")
+    p_ask = sub.add_parser("ask")
+    p_ask.add_argument("question")
+    p_ask.add_argument("--no-cache", action="store_true")
+    p_ask.add_argument("--no-tools", action="store_true")
+    p_pre = sub.add_parser("precompute")
+    p_pre.add_argument("file", help="한 줄에 질문 하나씩 적은 텍스트 파일")
+    sub.add_parser("stats")
+    p_serve = sub.add_parser("serve")
+    p_serve.add_argument("--port", type=int, default=18766)
+    p_serve.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+
+    if args.cmd == "ask":
+        print(json.dumps(ask(args.question, use_cache=not args.no_cache,
+                             use_tools=not args.no_tools),
+                         ensure_ascii=False, indent=2))
+    elif args.cmd == "precompute":
+        lines = [l.strip() for l in Path(args.file).read_text(encoding="utf-8").splitlines()
+                 if l.strip() and not l.strip().startswith("#")]
+        for i, q in enumerate(lines, 1):
+            r = ask(q)
+            print("[%d/%d] %s %sms %s" % (i, len(lines), r["source"], r["elapsed_ms"], q))
+    elif args.cmd == "stats":
+        print(json.dumps(stats(), ensure_ascii=False, indent=2))
+    else:
+        port = getattr(args, "port", 18766)
+        url = "http://127.0.0.1:%d/" % port
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        except OSError:
+            print("CacheAgent already running:", url)
+            if not getattr(args, "no_browser", False):
+                webbrowser.open(url)
+            return
+        print("CacheAgent:", url)
+        if not getattr(args, "no_browser", False):
+            threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()
