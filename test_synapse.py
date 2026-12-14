@@ -594,9 +594,11 @@ def test_understand_round_coach_retest_and_quarantine():
          "angle": "반례", "verified": False, "understood": False},
     ]
     small_prompts = []
+    question_prompts = []
 
     def fake_big(prompt):
         if "이해 문제 출제" in prompt:
+            question_prompts.append(prompt)
             if "원리 이름: 지어낸 인물" in prompt:
                 return json.dumps({"valid": False, "reason": "지어낸 이름"},
                                   ensure_ascii=False)
@@ -643,6 +645,9 @@ def test_understand_round_coach_retest_and_quarantine():
     # 두 문제 모두 서로 달라야 한다
     hist = by_label["자리올림"]["understanding"]["history"]
     assert hist[0]["question"] != hist[1]["question"]
+    # 출제 프롬프트가 공식 대입형과 같은 구조 반복을 금지해야 한다
+    assert all("숫자만 대입하면 풀리는 문제는 금지" in p
+               and "소재와 형식" in p for p in question_prompts)
     assert graph["understanding_log"][0]["understood_after"] == 2
     print("understand coach/retest/quarantine ok")
 
