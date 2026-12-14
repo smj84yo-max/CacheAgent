@@ -1,23 +1,19 @@
 {
-  "date": "2026-12-14 18:32",
+  "date": "2026-12-14 18:42",
   "mode": "auto",
   "model": "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M",
-  "score": 19,
+  "score": 20,
   "total": 20,
-  "total_s": 0.8,
-  "avg_tok_s": 51.1,
+  "total_s": 0.1,
+  "avg_tok_s": null,
   "by_source": {
     "tool": {
       "n": 4,
       "correct": 4
     },
     "cache": {
-      "n": 15,
-      "correct": 15
-    },
-    "model": {
-      "n": 1,
-      "correct": 0
+      "n": 16,
+      "correct": 16
     }
   },
   "by_category": {
@@ -27,7 +23,7 @@
     },
     "한국어": {
       "n": 5,
-      "correct": 4
+      "correct": 5
     },
     "추론": {
       "n": 5,
@@ -57,7 +53,7 @@
       "answer": "144 / 12 + 7 = 19입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 6,
+      "elapsed_ms": 3,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -68,7 +64,7 @@
       "answer": "200의 15%는 30입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 4,
+      "elapsed_ms": 3,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -79,7 +75,7 @@
       "answer": "x 는 12 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -90,7 +86,7 @@
       "answer": "29 다음에 오는 소수는 31 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 7,
+      "elapsed_ms": 5,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -123,7 +119,7 @@
       "answer": "'빠르다'의 반대말은 '느리다'입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 10,
+      "elapsed_ms": 8,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -134,7 +130,7 @@
       "answer": "세종대왕이 만든 문자의 이름은 한글입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 16,
+      "elapsed_ms": 6,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -142,11 +138,11 @@
       "no": 10,
       "category": "한국어",
       "question": "'가는 말이 고와야' 다음에 오는 말은 무엇인가요?",
-      "answer": "오는 말이 고우면 오는 것이 즐거워요.",
-      "correct": false,
-      "source": "model",
-      "elapsed_ms": 626,
-      "tok_s": 51.1,
+      "answer": "오는 말이 곱다.",
+      "correct": true,
+      "source": "cache",
+      "elapsed_ms": 7,
+      "tok_s": null,
       "wrong_recorded": false
     },
     {
@@ -156,7 +152,7 @@
       "answer": "붉은 장미는 꽃입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 5,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -178,7 +174,7 @@
       "answer": "오늘은 일요일입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 7,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -189,7 +185,7 @@
       "answer": "시계가 정확히 3시를 가리킬 때 시침과 분침 사이 각도는 90 도입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 8,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -200,7 +196,7 @@
       "answer": "다음에 올 수는 30 입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 10,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -211,7 +207,7 @@
       "answer": "len([1, 2, 3])의 값은 3입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 10,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -222,7 +218,7 @@
       "answer": "2^10 = 1024입니다.",
       "correct": true,
       "source": "tool",
-      "elapsed_ms": 7,
+      "elapsed_ms": 3,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -233,7 +229,7 @@
       "answer": "파이썬 리스트의 뒤집는 메서드는 `reverse()`입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 22,
       "tok_s": null,
       "wrong_recorded": false
     },
@@ -255,7 +251,7 @@
       "answer": "HTML 에서 하이퍼링크를 만드는 태그는 `<a>` 태그입니다.",
       "correct": true,
       "source": "cache",
-      "elapsed_ms": 6,
+      "elapsed_ms": 4,
       "tok_s": null,
       "wrong_recorded": false
     }

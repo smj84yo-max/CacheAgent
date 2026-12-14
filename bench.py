@@ -56,8 +56,10 @@ def run(mode="model", limit=None):
     started = time.perf_counter()
     for i, (cat, q, patterns) in enumerate(questions, 1):
         try:
+            # mode=model은 작은 모델 실력만 측정하므로 큰 모델 승격도 끈다
             r = cache_agent.ask(q + SUFFIX, use_cache=(mode == "auto"),
-                                use_tools=(mode == "auto"), use_docs=(mode == "auto"))
+                                use_tools=(mode == "auto"), use_docs=(mode == "auto"),
+                                use_escalation=(mode == "auto"))
             ok = check(r["answer"], patterns)
             wrong_recorded = False
             if not ok:

@@ -40,6 +40,17 @@ EMBED_MODEL = os.environ.get("CACHE_AGENT_EMBED_MODEL", "embeddinggemma")
 EMBED_THRESHOLD = 0.80
 DOCS_DIR = BASE / "docs"
 DOCS_THRESHOLD = 0.18
+# 큰 모델 승격: 평소 질문은 작은 모델, 자기점검에서 막힌 질문만 큰 모델로 넘긴다.
+# provider: auto(네모트론 키 파일이 있으면 nvidia, 없으면 off) / nvidia / ollama / off
+BIG_PROVIDER = os.environ.get("CACHE_AGENT_BIG_PROVIDER", "auto")
+BIG_MODEL_NVIDIA = os.environ.get(
+    "CACHE_AGENT_BIG_MODEL_NVIDIA", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+# 키는 PC 기존 저장 위치에서만 읽는다. 코드·로그·GitHub에 넣지 않는다.
+NVIDIA_KEY_FILE = Path(os.environ.get(
+    "CACHE_AGENT_NVIDIA_KEY_FILE", r"F:\NemotronAgent\api_key.txt"))
+NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+BIG_MODEL_LOCAL = os.environ.get(
+    "CACHE_AGENT_BIG_MODEL_LOCAL", "hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL")
 
 SYSTEM_PROMPT = (
     "당신은 한국어로 답하는 로컬 도우미입니다. "
@@ -581,9 +592,9 @@ def _history_prompt(turns):
 
 
 
-def _generate_prompt(prompt, temperature=0.3, num_predict=512):
+def _generate_prompt(prompt, temperature=0.3, num_predict=512, model=None):
     body = json.dumps({
-        "model": MODEL,
+        "model": model or MODEL,
         "system": SYSTEM_PROMPT,
         "prompt": prompt,
         "stream": False,
@@ -659,7 +670,72 @@ def self_check(question, answer, wrong_notes=None):
     return parse_self_check(text)
 
 
-def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
+# ---------- 큰 모델 승격 ----------
+# 확신도가 낮거나(자기점검 틀림·불확실) 오답이 반복된 질문만 큰 모델로 넘기고,
+# 답을 source=big로 캐시에 증류 저장해 다음부터 작은 모델이 재사용하게 한다.
+# 경로는 교체 가능: nvidia(네모트론 API) / ollama(로컬 27B, 느리지만 오프라인) / off.
+def big_provider():
+    p = (BIG_PROVIDER or "auto").strip().lower()
+    if p == "auto":
+        return "nvidia" if NVIDIA_KEY_FILE.exists() else "off"
+    return p if p in ("nvidia", "ollama", "off") else "off"
+
+
+def escalation_reason(wrong_notes, check, repeated_wrong):
+    """승격이 필요한 이유. 자기점검 맞음이면 승격하지 않는다(비용 절약)."""
+    if check is not None and check["verdict"] == "ok":
+        return None
+    if repeated_wrong:
+        return "repeated_wrong"
+    if check is not None and check["verdict"] in ("wrong", "unsure"):
+        return "self_check_" + check["verdict"]
+    if len(wrong_notes or []) >= 2:
+        return "wrong_notes>=2"
+    return None
+
+
+def _big_prompt(question, wrong_notes=None):
+    parts = []
+    if wrong_notes:
+        parts.append(_wrong_prompt(wrong_notes))
+    parts.append("질문: " + question if parts else question)
+    return "\n\n".join(parts)
+
+
+def big_generate(question, wrong_notes=None):
+    """큰 모델 답을 (답, provider, 모델명)으로 돌려준다. 실패하면 예외."""
+    provider = big_provider()
+    prompt = _big_prompt(question, wrong_notes)
+    if provider == "nvidia":
+        key = NVIDIA_KEY_FILE.read_text(encoding="utf-8").strip()
+        if not key:
+            raise RuntimeError("네모트론 키 파일이 비어 있음")
+        body = json.dumps({
+            "model": BIG_MODEL_NVIDIA,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.2,
+            "max_tokens": 512,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            NVIDIA_API_URL, data=body,
+            headers={"Content-Type": "application/json; charset=utf-8",
+                     "Authorization": "Bearer " + key})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        answer = data["choices"][0]["message"]["content"].strip()
+        return answer, provider, BIG_MODEL_NVIDIA
+    if provider == "ollama":
+        answer, _tok_s = _generate_prompt(
+            prompt, temperature=0.2, num_predict=512, model=BIG_MODEL_LOCAL)
+        return answer, provider, BIG_MODEL_LOCAL
+    raise RuntimeError("승격 경로가 꺼져 있음 (provider=off)")
+
+
+def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
+        use_escalation=True):
     started = time.perf_counter()
     turns = clean_history(history)
     dependent = bool(turns) and is_context_dependent(question)
@@ -723,6 +799,51 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
                 "tok_s": tok_s,
             }
+        # 큰 모델 승격: 자기점검에서 막혔거나 오답이 반복된 질문만 넘긴다.
+        # 승격 답이 오답 노트에 있는 답과 같으면 증류하지 않는다.
+        reason = escalation_reason(wrong_notes, check, repeated_wrong)
+        escalation = None
+        if reason and use_escalation and not dependent:
+            provider = big_provider()
+            if provider != "off":
+                try:
+                    big_answer, provider, big_model = big_generate(
+                        question, wrong_notes or None)
+                    if not big_answer or any(
+                            big_answer == n["wrong_answer"] for n in wrong_notes):
+                        raise RuntimeError("큰 모델 답이 오답 노트와 같거나 비어 있음")
+                    conn.execute(
+                        "INSERT INTO qa(norm, question, answer, model, created_at)"
+                        " VALUES(?,?,?,?,?) ON CONFLICT(norm) DO UPDATE SET"
+                        " answer=excluded.answer, model=excluded.model",
+                        (normalize(question), question, big_answer,
+                         "big:%s:%s" % (provider, big_model),
+                         time.strftime("%Y-%m-%d %H:%M:%S")))
+                    bump(conn, "big_calls")
+                    bump(conn, "model_calls")
+                    conn.commit()
+                    return {
+                        "answer": big_answer,
+                        "source": "big",
+                        "escalation": {"reason": reason, "provider": provider,
+                                       "model": big_model},
+                        "small_answer": answer,
+                        "wrong_notes_avoided": len(wrong_notes),
+                        "repeated_wrong": repeated_wrong,
+                        "escalation_candidate": len(wrong_notes) >= 2,
+                        "self_check": check,
+                        "cached": True,
+                        "context_dependent": False,
+                        "history_turns_used": 0,
+                        "matched_question": None,
+                        "similarity": None,
+                        "elapsed_ms": round((time.perf_counter() - started) * 1000),
+                        "tok_s": tok_s,
+                    }
+                except Exception as e:  # 승격 실패 시 작은 모델 답으로 돌아간다
+                    bump(conn, "big_failures")
+                    escalation = {"reason": reason, "provider": provider,
+                                  "error": str(e)[:200]}
         cached = False
         if dependent:
             # 맥락 의존 답은 대화마다 달라 캐시에 저장하지 않는다
@@ -751,6 +872,7 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
             "wrong_notes_avoided": len(wrong_notes),
             "repeated_wrong": repeated_wrong,
             "escalation_candidate": len(wrong_notes) >= 2,
+            "escalation": escalation,
             "self_check": check,
             "cached": cached,
             "context_dependent": dependent,
@@ -781,7 +903,8 @@ def stats():
             "SELECT COUNT(*) FROM qa WHERE embedding IS NOT NULL"
         ).fetchone()[0]
         return {"cached_questions": total, "embedded_questions": embedded,
-                "embed_model": EMBED_MODEL, "meta": meta,
+                "embed_model": EMBED_MODEL, "big_provider": big_provider(),
+                "meta": meta,
                 "top": [{"question": q, "hits": h} for q, h in top],
                 "wrong_notes": wrong_total,
                 "escalation_candidates": [
@@ -828,7 +951,7 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 const q=document.getElementById('q'),b=document.getElementById('b'),out=document.getElementById('out');
 let turns=[];
 document.getElementById('reset').onclick=()=>{turns=[];out.innerHTML='';q.focus();};
-const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델'};
+const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델',big:'큰 모델 승격 · 캐시에 증류 저장'};
 async function go(){
   const text=q.value.trim(); if(!text) return;
   b.disabled=true; out.innerHTML='<div class="card">생각 중...</div>';
@@ -841,6 +964,7 @@ async function go(){
     const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
       d.context_dependent?('앞 대화 '+d.history_turns_used+'턴 맥락 사용 · 캐시 저장 안 함'):'',
       d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
+      d.escalation?('승격: '+d.escalation.provider+' · '+d.escalation.reason+(d.escalation.error?(' · 실패 '+d.escalation.error):'')):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
       '</span><div></div><div class="meta">'+meta+'</div>'+

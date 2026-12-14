@@ -7,6 +7,7 @@ from pathlib import Path
 import cache_agent as ca
 
 ca.DB_PATH = Path(tempfile.mkdtemp()) / "test.db"
+ca.BIG_PROVIDER = "off"  # 이 테스트는 자기점검만 본다 (실제 큰 모델 호출 방지)
 
 # 판정 파싱: 정상 형식, 깨진 형식은 불확실
 assert ca.parse_self_check("판정: 맞음\n이유: 다시 풀어도 같다.") == {
