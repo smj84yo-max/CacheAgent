@@ -185,6 +185,8 @@ def validate_item(item, parent_label):
     kind = str(item.get("kind", "")).strip()
     rel = str(item.get("rel", "")).strip()
     desc = re.sub(r"\s+", " ", str(item.get("desc", "")).strip())
+    check_method = re.sub(r"\s+", " ", str(
+        item.get("check_method", item.get("check", ""))).strip())
     if not label:
         return None, "label 없음"
     if len(label) > 45:  # 수확 1차에서 변형 각도 0개: 긴 문제형 라벨이
@@ -199,7 +201,19 @@ def validate_item(item, parent_label):
     if len(desc) < 4:
         return None, f"desc 너무 짧음: {label}"
     return {"label": label, "kind": kind, "rel": rel, "desc": desc,
+            "check_method": check_method,
             "category": classify_category(item, kind, rel)}, ""
+
+
+def valid_check_method(text):
+    """노드 확인 방법(2026-12-14 22:03 송만종님): 반례·경계·실행
+    테스트 중 하나로 구체적으로 쓸 수 있어야 저장한다. 일반론
+    ('확인하면 된다')은 확인 방법이 아니다."""
+    text = str(text or "").strip()
+    if len(text) < 8:
+        return False
+    return any(k in text for k in
+               ("반례", "경계", "테스트", "실행", "검증", "반증"))
 
 
 def cosine(a, b):
@@ -855,9 +869,14 @@ def build_harvest_prompt(graph, problem_label, parent, angle, guide,
         f"이미 연결된 노드(중복 금지): {neighbors}\n\n"
         "각 원리는 서로 달라야 하고, 위 개념이나 문제와 실제로 얽혀야 "
         "합니다. 일반적인 말로 때우지 말고 구체적으로 쓰세요. "
-        "지어낸 인물·사건·용어는 금지입니다. 확실한 것만 쓰세요.\n"
+        "지어낸 인물·사건·용어는 금지입니다. 확실한 것만 쓰세요. "
+        "각 원리에는 확인 방법을 같이 쓰세요: 반례·경계 조건·실행 "
+        "테스트 중 하나로, 틀렸으면 어떻게 드러나는지 구체적으로 "
+        "적어야 합니다. 확인 방법을 쓸 수 없는 원리는 저장하지 "
+        "않고 버립니다(2026-12-14 22:03 지시).\n"
         f"출력은 한 줄에 하나씩, 정확히 {per_call}줄, 형식만:\n"
-        "원리 이름(30자 이내)|종류|개념과의 관계|한 줄 설명\n"
+        "원리 이름(30자 이내)|종류|개념과의 관계|한 줄 설명|"
+        "확인 방법(반례:/경계:/테스트: 중 하나로 시작)\n"
         "설명·번호·코드펜스·빈 줄 금지. 구분자는 | 하나만 씁니다."
     )
 
@@ -878,12 +897,13 @@ def parse_harvest(text):
         if len(parts) < 4:
             continue
         label, kind, rel = parts[0], parts[1], parts[2]
-        desc = "|".join(parts[3:]).strip()
+        desc = parts[3]
+        check_method = "|".join(parts[4:]).strip() if len(parts) > 4 else ""
         # 번호·불릿 접두 제거
         label = re.sub(r"^[-*•\d.)\s]+", "", label).strip()
         if label:
             out.append({"label": label, "kind": kind, "rel": rel,
-                        "desc": desc})
+                        "desc": desc, "check_method": check_method})
     if not out:
         return [], f"TSV/JSON 파싱 실패 ({err})"
     return out, ""
@@ -963,8 +983,17 @@ def harvest_problem(graph, problem_label, generate_fn, calls=10,
                 continue
             seen_in_call.add(key)
             existing = by_label.get(key)
+            if existing is None and not valid_check_method(
+                    clean.get("check_method")):
+                rejected.append({"label": clean["label"],
+                                 "reason": "확인 방법 없음",
+                                 "angle": angle})
+                continue
             if existing is not None:
                 target_node, is_new = existing, False
+                if not target_node.get("check_method") and \
+                        valid_check_method(clean.get("check_method")):
+                    target_node["check_method"] = clean["check_method"]
             else:
                 target_node = {
                     "id": node_id_for(clean["label"]),
@@ -977,6 +1006,7 @@ def harvest_problem(graph, problem_label, generate_fn, calls=10,
                     "problem": problem_label,
                     "angle": angle,
                     "category": angle,
+                    "check_method": clean.get("check_method", ""),
                     "source": source,
                 }
                 graph["nodes"].append(target_node)
@@ -1009,7 +1039,12 @@ def harvest_problem(graph, problem_label, generate_fn, calls=10,
         "problem": problem_label,
         "calls": calls, "per_call": per_call,
         "proposed": proposed_total,
-        "added": len(added), "attached_existing": len(attached),
+        "added": len(added),
+        "added_with_check_method": sum(
+            1 for n in graph["nodes"]
+            if n["label"] in set(added)
+            and valid_check_method(n.get("check_method"))),
+        "attached_existing": len(attached),
         "rejected": len(rejected),
         "rejected_reasons": dict(collections.Counter(
             r["reason"].split(":")[0] for r in rejected)),
@@ -1067,7 +1102,12 @@ def _parse_json_obj(text):
 
 
 def build_question_prompt(problem_label, node, angle, avoid_questions):
-    avoid = "\n".join(f"- {q}" for q in avoid_questions) or "(없음)"
+    # 이미 낸 문제가 쌓이면 프롬프트가 길어져 큰 모델 추론 토큰이
+    # 한도를 먹는 사례 확인(2026-12-14 이해 6라운드, 논리 게이트
+    # 조합 출제가 finish_reason=length로 빈 응답). 최근 3개만
+    # 잘라서 보여준다. 같은 문제 판정은 코드가 전체 목록으로 한다.
+    avoid = "\n".join(f"- {str(q)[:120]}"
+                      for q in avoid_questions[-3:]) or "(없음)"
     return (
         "이해 문제 출제입니다. 먼저 아래 원리 노드가 실재하는 원리인지 "
         "판정하세요. 지어낸 인물·용어, 뜻이 없는 이름 나열, 문제와 "
@@ -1083,28 +1123,44 @@ def build_question_prompt(problem_label, node, angle, avoid_questions):
         "안에 다 주고 숫자만 대입하면 풀리는 문제는 금지(2026-12-14 "
         "첫 이해 라운드에서 공식 대입만으로 통과한 사례 확인), "
         "채점 핵심에는 원리의 왜·전제·경계 중 하나를 설명해야 하는 "
-        "항목을 최소 1개 포함할 것, 문제 안에 정답을 넣지 "
+        "항목을 최소 1개 포함할 것, 원리를 확인할 방법"
+        "(반례·경계 조건·실행 테스트 중 하나, 틀렸으면 어떻게 "
+        "드러나는지 구체적으로)을 check_method에 쓸 것 — 구체적 "
+        "확인 방법을 쓸 수 없으면 valid=false로 할 것"
+        "(2026-12-14 22:03 지시), 문제 안에 정답을 넣지 "
         "않을 것, 한국어로 자족적으로 쓸 것. 아래 이미 낸 문제와 "
         "겹치면 안 되고, 숫자·이름만 바꾼 같은 구조도 안 됩니다. "
         "이미 낸 문제가 있으면 소재와 형식(주장 반박·계산·사례 "
         "판단·반례 찾기 등)까지 다르게 출제하세요(2026-12-14 "
         "이해 2라운드에서 재시험이 첫 문제와 같은 주장 반박형으로 "
         f"나온 사례 확인).\n이미 낸 문제:\n{avoid}\n\n"
-        "출력은 JSON 객체 하나만:\n"
+        "출력은 JSON 객체 하나만, 설명 없이 짧게:\n"
         '{"valid": true, "desc_correct": true, "question": "문제", '
         '"rubric": ["채점 핵심 1", "채점 핵심 2"], '
+        '"check_method": "반례: 구체적 확인 방법", '
         '"answer_key": "정답 요지"}\n'
         '무효면 {"valid": false, "reason": "이유"}만 출력하세요.'
     )
 
 
-def build_answer_prompt(question, coaching_text=None):
+def build_answer_prompt(question, coaching_text=None,
+                        table_required=False):
     parts = []
     if coaching_text:
         parts.append("관련 시냅스(이전 코칭 기록):\n" + coaching_text)
-    parts.append(
-        "다음 문제를 푸세요. 중간 과정을 표나 단계로 짧게 적고, "
-        "마지막 줄에 '정답:'으로 결론을 쓰세요.\n\n문제: " + question)
+    if table_required:
+        # 코칭을 반복해도 틀리는 노드(논리 게이트 조합 코칭 3회·
+        # 재시험 3연속 실패 실측)는 암산을 금지하고 표 절차를 강제한다.
+        parts.append(
+            "다음 문제를 푸세요. 반드시 표를 먼저 채우세요: 열은 "
+            "단계|입력값|중간값|판정, 한 행에는 연산·판단 하나만 "
+            "적고, 표 밖에서 암산하지 마세요. 결론은 표의 마지막 "
+            "행에서만 내고 마지막 줄에 '정답:'으로 쓰세요."
+            "\n\n문제: " + question)
+    else:
+        parts.append(
+            "다음 문제를 푸세요. 중간 과정을 표나 단계로 짧게 적고, "
+            "마지막 줄에 '정답:'으로 결론을 쓰세요.\n\n문제: " + question)
     return "\n\n".join(parts)
 
 
@@ -1123,16 +1179,28 @@ def build_grade_prompt(question, rubric, answer_key, answer):
 
 
 def build_coaching_prompt(problem_label, node, question, rubric,
-                          answer, grade_reason):
+                          answer, grade_reason, coaching_round=1):
     points = "\n".join(f"- {p}" for p in rubric)
+    table_rule = ""
+    if coaching_round >= 2:
+        # 같은 방식 코칭 반복으로 안 되는 노드는 방법 변경:
+        # 표 절차를 코칭 자체에 박아 재시험 풀이까지 강제한다.
+        table_rule = (
+            " 이번이 반복 코칭이므로 설명을 반복하지 말고 표 절차로 "
+            "가르치세요: 5) 단계별 유도는 열이 단계|입력값|중간값|판정인 "
+            "표로 쓰고 한 행에 연산·판단 하나만 넣으세요. 문제와 다른 "
+            "숫자·상황으로 표를 채운 작은 예를 1개 보여주고, 재시험에서는 "
+            "표 없이 결론 내지 말라고 명시하세요.")
     return (
         "원리 코칭입니다. 정답만 알려주지 말고 원리를 가르치세요. "
         "아래 순서로 한국어로 간결하게 쓰세요: 1) 왜 틀렸는지 "
         "2) 원리의 정확한 정의 3) 흔한 오해 4) 예시와 반례 "
-        "5) 단계별 유도. 노드 설명이 틀렸으면 올바른 내용으로 "
-        "바로잡으세요.\n\n"
+        "5) 단계별 유도 6) 확인 방법(반례·경계·실행 테스트 중 "
+        "하나로, 틀렸으면 어떻게 드러나는지). 노드 설명이 틀렸으면 "
+        "올바른 내용으로 바로잡으세요." + table_rule + "\n\n"
         f"문제 맥락: {problem_label}\n원리 이름: {node['label']}\n"
         f"노드 설명: {node.get('desc', '')}\n"
+        f"노드 확인 방법: {node.get('check_method', '(없음)')}\n"
         f"이해 문제: {question}\n채점 핵심:\n{points}\n"
         f"학생 답: {answer}\n채점 이유: {grade_reason}"
     )
@@ -1190,7 +1258,17 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
     def big(prompt):
         nonlocal big_calls
         big_calls += 1
-        return big_fn(prompt)
+        try:
+            return big_fn(prompt)
+        except RuntimeError as exc:
+            if "finish_reason=length" not in str(exc):
+                raise
+            # 한도 재시도(4096→8192)까지 비면 추론을 줄인 짧은
+            # 출력으로 한 번 더 시도한다. 그래도 비면 실패로 남긴다.
+            big_calls += 1
+            return big_fn(prompt + "\n\n주의: 이전 응답이 길이 제한으로 "
+                          "비었습니다. 추론을 최소화하고 요구한 형식"
+                          "으로만 짧게 출력하세요.")
 
     def ask_question(node, angle, avoid):
         obj = _parse_json_obj(big(build_question_prompt(
@@ -1200,28 +1278,35 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         return obj
 
     def solve_and_grade(node, qobj, coaching_text=None):
-        answer = small_fn(build_answer_prompt(qobj["question"],
-                                              coaching_text))
+        table_required = bool(coaching_text) and len(
+            node.get("coaching_notes", [])) >= 2
+        answer = small_fn(build_answer_prompt(
+            qobj["question"], coaching_text,
+            table_required=table_required))
         grade = _parse_json_obj(big(build_grade_prompt(
             qobj["question"], qobj.get("rubric", []),
             qobj.get("answer_key", ""), answer)))
         if grade is None or grade.get("verdict") not in (
                 "맞음", "틀림", "불확실"):
             raise RuntimeError("채점 JSON 파싱 실패")
-        return answer, grade
+        return answer, grade, table_required
 
     def coach(node, qobj, answer, grade):
+        coaching_round = len(node.get("coaching_notes", [])) + 1
         text = big(build_coaching_prompt(
             problem_label, node, qobj["question"],
             qobj.get("rubric", []), answer,
-            grade.get("reason", ""))).strip()
+            grade.get("reason", ""),
+            coaching_round=coaching_round)).strip()
         if not text:
             raise RuntimeError("코칭 빈 응답")
         node.setdefault("coaching_notes", []).append({
             "text": text[:4000],
             "question": qobj["question"],
-            "date": datetime.datetime.now().isoformat(timespec="seconds")})
-        return text
+            "date": datetime.datetime.now().isoformat(timespec="seconds"),
+            "coaching_round": coaching_round,
+            "table_forced": coaching_round >= 2})
+        return text, coaching_round
 
     def all_coaching(node):
         texts = [c.get("text", "") for c in node.get("coaching_notes", [])
@@ -1245,11 +1330,14 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                 last_fail = next((h for h in reversed(hist)
                                   if h.get("verdict") != "맞음"), None)
                 if last_fail is not None:
-                    coach(node,
-                          {"question": last_fail.get("question", ""),
-                           "rubric": ["원리의 왜·전제·경계 설명"]},
-                          last_fail.get("answer", ""),
-                          {"reason": last_fail.get("reason", "")})
+                    _text, _round = coach(
+                        node,
+                        {"question": last_fail.get("question", ""),
+                         "rubric": ["원리의 왜·전제·경계 설명"]},
+                        last_fail.get("answer", ""),
+                        {"reason": last_fail.get("reason", "")})
+                    if _round >= 2:
+                        detail["table_coaching"] = True
                     detail["coaching_events"] += 1
                     detail["coached"] = True
                     detail["pre_coached"] = True
@@ -1280,9 +1368,17 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                     raise RuntimeError("새 문제가 이전 문제와 같음")
                 detail["valid"] = True
                 detail["desc_correct"] = qobj.get("desc_correct")
-                answer, grade = solve_and_grade(
+                if valid_check_method(qobj.get("check_method")):
+                    if not node.get("check_method"):
+                        detail["check_method_stored"] = True
+                    node["check_method"] = str(
+                        qobj["check_method"]).strip()[:500]
+                    detail["check_method"] = node["check_method"]
+                answer, grade, table_used = solve_and_grade(
                     node, qobj,
                     coaching_text if phase == "retest" else None)
+                if table_used:
+                    detail["table_required"] = True
                 hist.append({"question": qobj["question"],
                              "answer": answer[:2000],
                              "verdict": grade["verdict"],
@@ -1310,7 +1406,9 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                     break
                 # 틀리면 코칭(재시험 실패면 2차 코칭)을 시냅스에
                 # 저장하고 또 다른 새 문제로 재시험한다.
-                coach(node, qobj, answer, grade)
+                _text, _round = coach(node, qobj, answer, grade)
+                if _round >= 2:
+                    detail["table_coaching"] = True
                 detail["coaching_events"] += 1
                 detail["coached"] = True
                 coaching_text = all_coaching(node)
@@ -1342,6 +1440,11 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         "first_pass_rate": (round(first_pass / len(first_attempted), 3)
                             if first_attempted else None),
         "coaching_count": sum(d.get("coaching_events", 0) for d in valid),
+        "check_methods_stored": sum(
+            1 for d in valid if d.get("check_method_stored")),
+        "table_coaching_nodes": sum(
+            1 for d in valid if d.get("table_coaching")
+            or d.get("table_required")),
         "retest_attempted": len(retest_verdicts),
         "retest_pass": retest_pass,
         "retest_pass_rate": (round(retest_pass / len(retest_verdicts), 3)
@@ -1356,7 +1459,8 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         k: summary[k] for k in
         ("date", "problem", "attempted", "valid", "invalid_quarantined",
          "first_attempted", "first_pass", "first_pass_rate",
-         "coaching_count",
+         "coaching_count", "check_methods_stored",
+         "table_coaching_nodes",
          "retest_attempted", "retest_pass", "retest_pass_rate",
          "understood_before", "understood_after", "big_calls",
          "failures", "details")})

@@ -538,9 +538,13 @@ def test_harvest_problem_mass_adds_and_counts():
         if n == 2:
             raise RuntimeError("모델 호출 실패")
         lines = [f"원리{n}-{i}|개념|관련|문제에 얽힌 원리 설명 {n}-{i}"
+                 f"|반례: 조건을 바꾸면 결과가 달라지는지 확인"
                  for i in range(5)]
-        lines.append("수학|분야|상위 분야|이미 있는 노드 연결")
-        lines.append(f"원리{n}-0|개념|관련|호출 내 중복 항목")
+        lines.append("수학|분야|상위 분야|이미 있는 노드 연결"
+                     "|경계: 극단 경우에도 성립하는지 확인")
+        lines.append(f"원리{n}-0|개념|관련|호출 내 중복 항목"
+                     "|반례: 중복 확인용 반례 사례 제시")
+        lines.append("확인없는원리|개념|관련|확인 방법이 없는 원리 설명")
         lines.append("깨진 줄")
         return "\n".join(lines)
 
@@ -559,6 +563,12 @@ def test_harvest_problem_mass_adds_and_counts():
     assert len(new_nodes) == 10
     assert all(n["verified"] is False and n["understood"] is False
                for n in new_nodes)
+    # 확인 방법 없는 원리는 저장하지 않는다 (22:03 지시)
+    assert all(synapse.valid_check_method(n.get("check_method"))
+               for n in new_nodes)
+    assert result["added_with_check_method"] == 10, result
+    assert result["rejected_reasons"].get("확인 방법 없음", 0) >= 1, result
+    assert "확인없는원리" not in {n["label"] for n in graph["nodes"]}
     assert {n["angle"] for n in new_nodes} == {
         synapse.HARVEST_ANGLES[0][0], synapse.HARVEST_ANGLES[2][0]}
     assert graph["harvest_log"][0]["added"] == 10
@@ -612,7 +622,8 @@ def test_understand_round_coach_retest_and_quarantine():
                 q = f"{label} 첫 문제"
             return json.dumps(
                 {"valid": True, "desc_correct": True, "question": q,
-                 "rubric": ["핵심"], "answer_key": "요지"},
+                 "rubric": ["핵심"], "answer_key": "요지",
+                 "check_method": "경계: 극단 입력에서 깨지는지 확인"},
                 ensure_ascii=False)
         if "이해 답 채점" in prompt:
             verdict = "맞음" if "맞는답" in prompt else "틀림"
@@ -644,6 +655,9 @@ def test_understand_round_coach_retest_and_quarantine():
     assert result["understood_after"] == 2, result
     by_label = {n["label"]: n for n in graph["nodes"]}
     assert by_label["자리올림"]["understood"] is True
+    assert synapse.valid_check_method(
+        by_label["자리올림"].get("check_method"))
+    assert result["check_methods_stored"] >= 2, result
     assert by_label["자리올림"]["coaching_notes"], by_label["자리올림"]
     assert by_label["경계 사례"]["understood"] is True
     # 확인 문제 실패도 코칭을 저장하고 새 문제 재시험을 거쳐야 한다
@@ -660,7 +674,8 @@ def test_understand_round_coach_retest_and_quarantine():
     assert hist[0]["question"] != hist[1]["question"]
     # 출제 프롬프트가 공식 대입형과 같은 구조 반복을 금지해야 한다
     assert all("숫자만 대입하면 풀리는 문제는 금지" in p
-               and "소재와 형식" in p for p in question_prompts)
+               and "소재와 형식" in p and "check_method" in p
+               for p in question_prompts)
     assert graph["understanding_log"][0]["understood_after"] == 2
     print("understand coach/retest/quarantine ok")
 
@@ -699,7 +714,14 @@ def test_understand_prioritizes_failed_and_second_coaching():
               synapse.understand_candidates(graph, "1+1=2", 2)]
     assert set(picked) == {"조합 원리", "확인실패 원리"}, picked
 
+    coaching_prompts, small_prompts = [], []
+    length_failures = {"n": 0}
+
     def fake_big(prompt):
+        # 큰 모델 길이 실패 1회는 짧은 출력 재시도로 회복해야 한다
+        if "이해 문제 출제" in prompt and length_failures["n"] == 0:
+            length_failures["n"] += 1
+            raise RuntimeError("큰 모델 빈 응답 (finish_reason=length)")
         if "이해 문제 출제" in prompt:
             label = "조합 원리" if "조합 원리" in prompt else "확인실패 원리"
             avoid = prompt.split("이미 낸 문제:")[1]
@@ -707,17 +729,20 @@ def test_understand_prioritizes_failed_and_second_coaching():
             return json.dumps(
                 {"valid": True, "desc_correct": True,
                  "question": f"{label} 새 문제{n}",
-                 "rubric": ["핵심"], "answer_key": "요지"},
+                 "rubric": ["핵심"], "answer_key": "요지",
+                 "check_method": "경계: 극단 입력에서 깨지는지 확인"},
                 ensure_ascii=False)
         if "이해 답 채점" in prompt:
             verdict = "맞음" if "맞는답" in prompt else "틀림"
             return json.dumps({"verdict": verdict, "reason": "이유"},
                               ensure_ascii=False)
         if "원리 코칭" in prompt:
+            coaching_prompts.append(prompt)
             return "2차 코칭: 왜 틀렸는지와 정의, 예시와 반례"
         raise AssertionError(prompt[:50])
 
     def fake_small(prompt):
+        small_prompts.append(prompt)
         # 조합 원리는 이번 라운드 첫 재시험도 틀리고 2차 코칭 뒤 맞힌다
         if "조합 원리 새 문제1" in prompt:
             return "틀린답"
@@ -737,6 +762,12 @@ def test_understand_prioritizes_failed_and_second_coaching():
     assert result["understood_after"] == 2, result
     by_label = {n["label"]: n for n in graph["nodes"]}
     assert len(by_label["조합 원리"]["coaching_notes"]) == 2
+    # 2차 코칭은 표 절차 강제, 그 뒤 재시험 풀이도 표 먼저 강제
+    assert any("표 절차로" in p and "단계|입력값|중간값|판정" in p
+               for p in coaching_prompts), coaching_prompts
+    assert any("반드시 표를 먼저" in p for p in small_prompts)
+    assert result["table_coaching_nodes"] >= 1, result
+    assert length_failures["n"] == 1 and not result["failures"], result
     assert by_label["확인실패 원리"]["coaching_notes"]
     assert by_label["새 원리"].get("understanding") is None
     print("understand prioritize failed/second coaching ok")
@@ -749,6 +780,7 @@ def test_harvest_inverse_prompt_bans_invented_terms():
     prompt = synapse.build_harvest_prompt(
         graph, "1+1=2", graph["nodes"][0], angle, guide, 40)
     assert "역산술적 분해" in prompt and "지어낸 역~ 용어 금지" in prompt
+    assert "확인 방법" in prompt and "저장하지" in prompt
     print("harvest inverse prompt ban ok")
 
 

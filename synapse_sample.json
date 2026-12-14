@@ -4947,7 +4947,12 @@
    "depth": 1,
    "verified": false,
    "source": "small-model",
-   "category": "반례"
+   "category": "반례",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "비교 불가능은 실재하는 원리 이름이 아니며, 설명은 차원 동차성 원리를 지칭하는 표준 용어가 아니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x70c2939c56",
@@ -7013,7 +7018,12 @@
    "problem": "1+1=2",
    "angle": "반례",
    "category": "반례",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "실재하는 원리 이름이 아니며 특정 등식·부등식의 자명한 성질에 불과합니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x69e540c9e4",
@@ -8427,7 +8437,7 @@
    "desc": "AND, XOR 등을 조합해 덧셈기 구성",
    "depth": 1,
    "verified": false,
-   "understood": false,
+   "understood": true,
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
@@ -8473,6 +8483,14 @@
       "reason": "B=00₂일 때 출력 비트가 A와 일치하는지 판단과 최종 올림 C2=1의 이유 등 채점 핵심 설명이 전혀 누락됨.",
       "phase": "retest",
       "date": "2026-12-14T22:15:53"
+     },
+     {
+      "question": "두 비트 x와 y를 받아 합 s와 자리올림 c를 출력하는 장치가 내부적으로 XOR 게이트만 사용해 구성되어 있다고 가정한다. 이 장치가 모든 입력에 대해 x+y를 이진수로 올바르게 표현할 수 있는지 판단하시오. 불가능하다면, 원리의 어떤 전제가 위반되는지 설명하고, 장치가 틀린 결과를 내는 구체적인 입력 조합과 그 때의 잘못된 출력을 제시하시오.",
+      "answer": "| 단계 | 입력값 | 중간값 | 판정 |\n| :--- | :--- | :--- | :--- |\n| 1 | x=1, y=1 | XOR 출력 = 0 | XOR 만으로는 올림 (Carry) 을 생성할 수 없음 |\n| 2 | x=1, y=1 | 기대 결과 (합=0, 올림=1) | 실제 출력 (합=0, 올림=0) 과 불일치 |\n| 3 | x=1, y=1 | 전체 출력 = 0 | 1+1=2(10) 가 되어야 함 |\n| 4 | x=1, y=1 | | 반가산기는 합만 계산하므로 올림을 잃음 |\n| 5 | x=1, y=1 | | **불가능** |\n\n정답: 불가능합니다. 반가산기 (Half Adder) 는 두 비트의 합 (S = A ⊕ B) 은 낼 수 있지만, 두 비트가 모두 1 일 때 발생하는 자리올림 (C = A ∧ B) 을 생성할 수 없습니다. XOR 게이트는 입력이 다르면 1, 같으면 0 이므로, 1+1=10(십진수 2) 에서 필요한 올림 비트 '1' 을 출력하지 못합니다. 구체적으로 입력 x=1, y=1 일 때, 올바른 출력은 합 0 과 올림 1 이어야 하나, XOR 만으로는 합 0 과 올림 0(총 0) 이 출력되어 오류가 발생합니다.",
+      "verdict": "맞음",
+      "reason": "두 채점 핵심을 모두 충족했으며 틀린 주장이 없다.",
+      "phase": "retest",
+      "date": "2026-12-14T22:41:31"
      }
     ]
    },
@@ -8492,7 +8510,8 @@
      "question": "3비트 그레이 코드 입력 G2, G1, G0를 받아 이진수 B2, B1, B0를 출력하는 회로를 XOR 게이트만으로 설계하시오. 그레이 코드는 인접 코드가 한 비트만 차이나는 순서(000, 001, 011, 010, 110, 111, 101, 100)를 따른다.\n\n입력 G2G1G0 = 110일 때, 각 XOR 게이트의 출력을 추적해 최종 이진수 B2B1B0를 구하시오.\n\n또한, G2가 고장나 항상 0으로 출력된다면 B1과 B0에 어떤 영향을 미치는지 설명하고, 왜 XOR 게이트를 누적 연결한 이 구조가 상위 비트 오류를 하위 비트로 전파하는지 원리(누적 XOR의 전제와 경계)를 들어 설명하시오.",
      "date": "2026-12-14T22:13:28"
     }
-   ]
+   ],
+   "check_method": "반례: x=1, y=1을 입력한다. XOR 게이트만으로 구성된 회로는 s=0, c=0을 출력하지만, 올바른 이진수 덧셈 결과는 s=0, c=1이다. 자리올림이 누락되어 1+1=2가 아니라 1+1=0이 되므로 장치의 오류가 드러난다."
   },
   {
    "id": "x26f93a5125",
@@ -8596,7 +8615,12 @@
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "산술 문제 1+1=2와 논리 게이트의 물리적 한계는 무관한 일반론이다."
+   },
+   "quarantined": true
   },
   {
    "id": "x133087b451",
@@ -8648,7 +8672,12 @@
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "문제(1+1=2)와 무관한 논리 게이트 하드웨어 일반론이다"
+   },
+   "quarantined": true
   },
   {
    "id": "x9fb3d98145",
@@ -9940,6 +9969,125 @@
      "first_verdict": "맞음",
      "confirm_verdict": "맞음",
      "understood": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14T22:39:46",
+   "problem": "1+1=2",
+   "attempted": 3,
+   "valid": 0,
+   "invalid_quarantined": 2,
+   "first_attempted": 0,
+   "first_pass": 0,
+   "first_pass_rate": null,
+   "coaching_count": 0,
+   "check_methods_stored": 0,
+   "table_coaching_nodes": 0,
+   "retest_attempted": 0,
+   "retest_pass": 0,
+   "retest_pass_rate": null,
+   "understood_before": 8,
+   "understood_after": 8,
+   "big_calls": 3,
+   "failures": [
+    {
+     "label": "논리 게이트 조합",
+     "error": "RuntimeError: 큰 모델 빈 응답 (finish_reason=length)"
+    }
+   ],
+   "details": [
+    {
+     "label": "논리 게이트 조합",
+     "angle": "절차 단계",
+     "returning": true,
+     "prior_coaching": 3,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "error": "RuntimeError: 큰 모델 빈 응답 (finish_reason=length)"
+    },
+    {
+     "label": "논리 게이트의 물리적 한계",
+     "angle": "절차 단계",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "산술 문제 1+1=2와 논리 게이트의 물리적 한계는 무관한 일반론이다.",
+     "understood": false
+    },
+    {
+     "label": "부등식에서 1+1=2이지만, 1<1+1<2가 아님",
+     "angle": "반례",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "실재하는 원리 이름이 아니며 특정 등식·부등식의 자명한 성질에 불과합니다.",
+     "understood": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14T22:41:57",
+   "problem": "1+1=2",
+   "attempted": 3,
+   "valid": 1,
+   "invalid_quarantined": 2,
+   "first_attempted": 0,
+   "first_pass": 0,
+   "first_pass_rate": null,
+   "coaching_count": 0,
+   "check_methods_stored": 1,
+   "table_coaching_nodes": 1,
+   "retest_attempted": 1,
+   "retest_pass": 1,
+   "retest_pass_rate": 1.0,
+   "understood_before": 8,
+   "understood_after": 9,
+   "big_calls": 4,
+   "failures": [],
+   "details": [
+    {
+     "label": "논리 게이트 조합",
+     "angle": "절차 단계",
+     "returning": true,
+     "prior_coaching": 3,
+     "coaching_events": 0,
+     "retest_verdicts": [
+      "맞음"
+     ],
+     "valid": true,
+     "desc_correct": true,
+     "check_method_stored": true,
+     "check_method": "반례: x=1, y=1을 입력한다. XOR 게이트만으로 구성된 회로는 s=0, c=0을 출력하지만, 올바른 이진수 덧셈 결과는 s=0, c=1이다. 자리올림이 누락되어 1+1=2가 아니라 1+1=0이 되므로 장치의 오류가 드러난다.",
+     "table_required": true,
+     "retest_verdict": "맞음",
+     "understood": true
+    },
+    {
+     "label": "논리 게이트의 신뢰성",
+     "angle": "절차 단계",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "문제(1+1=2)와 무관한 논리 게이트 하드웨어 일반론이다",
+     "understood": false
+    },
+    {
+     "label": "비교 불가능",
+     "angle": "",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "비교 불가능은 실재하는 원리 이름이 아니며, 설명은 차원 동차성 원리를 지칭하는 표준 용어가 아니다.",
+     "understood": false
     }
    ]
   }
