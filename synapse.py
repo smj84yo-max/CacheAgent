@@ -1276,12 +1276,22 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
                           "비었습니다. 추론을 최소화하고 요구한 형식"
                           "으로만 짧게 출력하세요.")
 
-    def ask_question(node, angle, avoid):
-        obj = _parse_json_obj(big(build_question_prompt(
-            problem_label, node, angle, avoid)))
+    def big_json(prompt, what):
+        # 큰 모델 응답이 JSON으로 안 읽히면(8라운드 비모순적 공리
+        # 집합 출제 실측) 형식만 강조해 1회 재시도한다.
+        obj = _parse_json_obj(big(prompt))
         if obj is None:
-            raise RuntimeError("출제 JSON 파싱 실패")
+            obj = _parse_json_obj(big(
+                prompt + "\n\n주의: 이전 응답을 JSON으로 읽지 "
+                "못했습니다. 설명 없이 요구한 JSON 객체 하나만 "
+                "출력하세요."))
+        if obj is None:
+            raise RuntimeError(f"{what} JSON 파싱 실패")
         return obj
+
+    def ask_question(node, angle, avoid):
+        return big_json(build_question_prompt(
+            problem_label, node, angle, avoid), "출제")
 
     def solve_and_grade(node, qobj, coaching_text=None):
         table_required = bool(coaching_text) and len(
@@ -1289,11 +1299,10 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
         answer = small_fn(build_answer_prompt(
             qobj["question"], coaching_text,
             table_required=table_required))
-        grade = _parse_json_obj(big(build_grade_prompt(
+        grade = big_json(build_grade_prompt(
             qobj["question"], qobj.get("rubric", []),
-            qobj.get("answer_key", ""), answer)))
-        if grade is None or grade.get("verdict") not in (
-                "맞음", "틀림", "불확실"):
+            qobj.get("answer_key", ""), answer), "채점")
+        if grade.get("verdict") not in ("맞음", "틀림", "불확실"):
             raise RuntimeError("채점 JSON 파싱 실패")
         return answer, grade, table_required
 

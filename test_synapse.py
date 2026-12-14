@@ -813,6 +813,41 @@ def test_understand_confirm_invalid_retries_question():
     print("understand confirm invalid retry ok")
 
 
+def test_understand_json_parse_retries_once():
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "jsonretry", "label": "파싱 재시도 원리", "kind": "개념",
+         "desc": "출제·채점 JSON이 한 번 깨지는 원리", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": False}]
+    calls = {"question": 0, "grade": 0}
+
+    def fake_big(prompt):
+        if "이해 문제 출제" in prompt:
+            calls["question"] += 1
+            if calls["question"] == 1:
+                return "JSON이 아닌 응답"
+            return json.dumps(
+                {"valid": True, "desc_correct": True,
+                 "question": f"파싱 재시도 새 문제{calls['question']}",
+                 "rubric": ["핵심"], "answer_key": "요지",
+                 "check_method": "반례: 경계 입력에서 깨지는지 확인"},
+                ensure_ascii=False)
+        if "이해 답 채점" in prompt:
+            calls["grade"] += 1
+            if calls["grade"] == 1:
+                return "채점도 JSON이 아님"
+            return json.dumps({"verdict": "맞음", "reason": "이유"},
+                              ensure_ascii=False)
+        raise AssertionError(prompt[:50])
+
+    result = synapse.understand_round(
+        graph, "1+1=2", 1, lambda prompt: "맞는답", fake_big)
+    assert not result["failures"], result
+    assert result["understood_after"] == 1, result
+    assert calls == {"question": 3, "grade": 3}, calls
+    print("understand json parse retry ok")
+
+
 def test_harvest_inverse_prompt_bans_invented_terms():
     graph = fake_graph()
     angle, guide = [a for a in synapse.HARVEST_ANGLES
@@ -848,5 +883,6 @@ if __name__ == "__main__":
     test_understand_round_coach_retest_and_quarantine()
     test_understand_prioritizes_failed_and_second_coaching()
     test_understand_confirm_invalid_retries_question()
+    test_understand_json_parse_retries_once()
     test_harvest_inverse_prompt_bans_invented_terms()
     print("test_synapse all passed")

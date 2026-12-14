@@ -8831,7 +8831,12 @@
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
-   "source": "small-model-harvest"
+   "source": "small-model-harvest",
+   "understanding": {
+    "history": [],
+    "invalid_reason": "논리 게이트의 오류 정정은 실재하는 표준 원리명이 아니라 오류 정정 코드와 논리 회로를 임의로 결합한 지어낸 용어입니다."
+   },
+   "quarantined": true
   },
   {
    "id": "x8ec91c203c",
@@ -8951,7 +8956,7 @@
    "desc": "게이트 동작을 테스트하여 신뢰성 확인",
    "depth": 1,
    "verified": false,
-   "understood": false,
+   "understood": true,
    "problem": "1+1=2",
    "angle": "절차 단계",
    "category": "절차 단계",
@@ -8965,10 +8970,18 @@
       "reason": "모든 채점 핵심을 충족하고 틀린 주장이 없으며, AND 게이트 결함 경계 조건에서 입력 (1,1)에도 출력이 0이 됨을 논리적으로 설명했습니다.",
       "phase": "first",
       "date": "2026-12-14T22:45:27"
+     },
+     {
+      "question": "2입력 XOR 게이트 1개와 NOT 게이트 2개로 XNOR 게이트를 구성한 회로가 있다. 설계자는 모든 정적 입력 조합 (0,0)→1, (0,1)→0, (1,0)→0, (1,1)→1을 테스트해 출력이 일치하므로 신뢰성 검증을 통과했다고 주장한다. 그러나 입력 값을 전환할 때 출력이 의도한 값으로 가기 전에 순간적으로 반대 값을 내보내는 현상이 관측된다. 논리 게이트의 신뢰성 검증 원리에 비추어, 정적 기능 테스트만으로 신뢰성을 인정할 수 없는 경계 조건은 무엇인가? 이 조건이 무시될 때 출력에서 어떤 구체적 오동작이 나타나는가?",
+      "answer": "### 단계별 분석\n\n| 단계 | 분석 내용 |\n| :--- | :--- |\n| 1 | **회로 구성 확인**: 2 입력 XOR 게이트 + 2 개 NOT 게이트는 논리적으로 XNOR 게이트 기능을 수행합니다. |\n| 2 | **설계자의 테스트 방법**: 설계자는 입력이 고정된 상태 (정적 상태) 에서만 출력이 올바른지 확인했습니다. |\n| 3 | **관측된 현상**: 입력 값을 전환할 때 (전환 중) 순간적으로 반대 값이 출력되는 현상이 발생했습니다. |\n| 4 | **원인 규명**: 이는 정적 논리 기능과 무관하며, 신호가 전파되는 시간 차이로 인해 발생하는 **해머링 (Hazard)** 현상입니다. |\n| 5 | **결론**: 정적 테스트는 신호 전파 지연 (Delay) 을 고려하지 않으므로, 입력 전환 시 발생하는 일시적인 오동작을 검출할 수 없습니다. |\n\n### 정답:\n정적 기능 테스트만으로 신뢰성을 인정할 수 없는 경계 조건은 **입력 신호의 전환 시 발생하는 논리 해머링 (Logic Hazard, 특히 기능 해머링)** 입니다. 이 조건이 무시될 때 출력에서는 의도한 논리 값으로 즉시 전환되지 않고, **순간적으로 반대 논리 값 (0 이 1 로, 1 이 0 으로) 을 잠시 내보내는 펄스 오동작**이 나타납니다.",
+      "verdict": "맞음",
+      "reason": "정적 테스트의 한계와 전파 지연 차이로 인한 해저드/글리치 현상 및 순간 반대값 출력이라는 채점 핵심을 모두 정확히 서술했으며 틀린 주장이 없습니다.",
+      "phase": "retest",
+      "date": "2026-12-14T22:55:10"
      }
     ]
    },
-   "check_method": "반례: AND 게이트 출력을 강제로 0으로 고정한 상태에서 입력 (1,1)을 인가하고 전체 회로 출력을 관찰하면, 수학적 1+1=2와 무관하게 이진수 10(십진수 2)이 나오지 않으며(예: 00 또는 01), 이는 게이트 결함이 출력 신뢰성을 깨뜨리는 경계 사례임을 구체적으로 보여준다."
+   "check_method": "실행 테스트: 입력 (0,0)에서 (1,1)로 전환할 때 오실로스코프로 출력을 모니터링한다. 출력이 1로 바로 상승하지 않고 순간적으로 0으로 떨어지는 펄스가 관측되면 동적 신뢰성 검증에 실패한 것이다."
   },
   {
    "id": "x0a57e48458",
@@ -10223,6 +10236,68 @@
      "retest_verdicts": [],
      "valid": false,
      "invalid_reason": "역산술적 역추적은 실재하는 원리가 아닌 지어낸 용어입니다.",
+     "understood": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14T22:55:55",
+   "problem": "1+1=2",
+   "attempted": 3,
+   "valid": 1,
+   "invalid_quarantined": 1,
+   "first_attempted": 0,
+   "first_pass": 0,
+   "first_pass_rate": null,
+   "coaching_count": 0,
+   "check_methods_stored": 0,
+   "table_coaching_nodes": 0,
+   "retest_attempted": 1,
+   "retest_pass": 1,
+   "retest_pass_rate": 1.0,
+   "understood_before": 9,
+   "understood_after": 10,
+   "big_calls": 4,
+   "failures": [
+    {
+     "label": "비모순적 공리 집합",
+     "error": "RuntimeError: 출제 JSON 파싱 실패"
+    }
+   ],
+   "details": [
+    {
+     "label": "논리 게이트의 신뢰성 검증",
+     "angle": "절차 단계",
+     "returning": true,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [
+      "맞음"
+     ],
+     "valid": true,
+     "desc_correct": true,
+     "check_method": "실행 테스트: 입력 (0,0)에서 (1,1)로 전환할 때 오실로스코프로 출력을 모니터링한다. 출력이 1로 바로 상승하지 않고 순간적으로 0으로 떨어지는 펄스가 관측되면 동적 신뢰성 검증에 실패한 것이다.",
+     "retest_verdict": "맞음",
+     "understood": true
+    },
+    {
+     "label": "비모순적 공리 집합",
+     "angle": "",
+     "returning": true,
+     "prior_coaching": 2,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "error": "RuntimeError: 출제 JSON 파싱 실패"
+    },
+    {
+     "label": "논리 게이트의 오류 정정",
+     "angle": "절차 단계",
+     "returning": false,
+     "prior_coaching": 0,
+     "coaching_events": 0,
+     "retest_verdicts": [],
+     "valid": false,
+     "invalid_reason": "논리 게이트의 오류 정정은 실재하는 표준 원리명이 아니라 오류 정정 코드와 논리 회로를 임의로 결합한 지어낸 용어입니다.",
      "understood": false
     }
    ]
