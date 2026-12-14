@@ -524,6 +524,62 @@ def test_big_verify_retries_on_length():
     print("big verify length retry ok")
 
 
+def test_harvest_problem_mass_adds_and_counts():
+    graph = fake_graph()
+    graph["nodes"].append({"id": "expr", "label": "1+1=2", "kind": "식",
+                           "desc": "덧셈의 가장 단순한 예"})
+    graph["edges"].append({"from": "expr", "to": "addition",
+                           "rel": "포함", "strength": 1.0})
+    calls = {"n": 0}
+
+    def fake_generate(prompt):
+        calls["n"] += 1
+        n = calls["n"]
+        if n == 2:
+            raise RuntimeError("모델 호출 실패")
+        lines = [f"원리{n}-{i}|개념|관련|문제에 얽힌 원리 설명 {n}-{i}"
+                 for i in range(5)]
+        lines.append("수학|분야|상위 분야|이미 있는 노드 연결")
+        lines.append(f"원리{n}-0|개념|관련|호출 내 중복 항목")
+        lines.append("깨진 줄")
+        return "\n".join(lines)
+
+    result = synapse.harvest_problem(graph, "1+1=2", fake_generate,
+                                     calls=3, per_call=5)
+    # 호출 2는 실패해도 나머지는 계속된다
+    assert result["success"] is True, result
+    assert result["added"] == 10, result
+    assert result["attached_existing"] == 1  # 셋째 호출 부모가 수학이라 자기참조로 거부, result
+    assert len(result["failures"]) == 1, result
+    assert result["problem_before"]["principle_nodes"] == 3
+    assert result["problem_after"]["principle_nodes"] == 13
+    assert result["problem_after"]["remaining_to_target"] == 987
+    assert result["problem_after"]["understood_nodes"] == 0
+    new_nodes = [n for n in graph["nodes"] if n.get("problem") == "1+1=2"]
+    assert len(new_nodes) == 10
+    assert all(n["verified"] is False and n["understood"] is False
+               for n in new_nodes)
+    assert {n["angle"] for n in new_nodes} == {
+        synapse.HARVEST_ANGLES[0][0], synapse.HARVEST_ANGLES[2][0]}
+    assert graph["harvest_log"][0]["added"] == 10
+    assert graph["harvest_log"][0]["remaining_to_target"] == 987
+    # 수확한 부모는 다음 프론티어에서 빠진다
+    frontier_labels = {n["label"] for n in synapse.harvest_frontier(graph)}
+    assert "1+1=2" not in frontier_labels
+    print("harvest mass adds/counts ok")
+
+
+def test_harvest_no_growth_is_failure():
+    graph = fake_graph()
+    result = synapse.harvest_problem(graph, "1+1=2",
+                                     lambda p: "파싱 불가", calls=2,
+                                     per_call=5)
+    assert result["success"] is False and result["added"] == 0, result
+    assert len(result["failures"]) == 2
+    assert graph["harvest_log"][0]["success"] is False
+    print("harvest no-growth failure ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -543,4 +599,6 @@ if __name__ == "__main__":
     test_verify_prompt_is_strict()
     test_audit_failure_not_in_denominator()
     test_big_verify_retries_on_length()
+    test_harvest_problem_mass_adds_and_counts()
+    test_harvest_no_growth_is_failure()
     print("test_synapse all passed")

@@ -3,10 +3,15 @@
 """
 시냅스 자동 대량 확장기 (2026-12-14 송만종님 지시)
 
-지식을 답 하나로 저장하지 않고 개념 노드와 연결(시냅스)로 펼친다.
-손으로 몇 개씩 늘리는 방식은 금지 — 노드 하나를 작은 모델이
-관련 개념·분류·기원·쓰임·반례·절차 약 20개로 분해해 자동으로 붙인다.
-46개 노드면 다음 층 약 920개, 그 다음 약 18,400개 규모가 목표다.
+방향 교정 (2026-12-14 20:55 송만종님, 최우선): 단위는 노드 분해가
+아니라 문제 단위 원리 수확이다. 문제 1개를 해결할 때 정답을 맞추든
+못 맞추든 그 문제에 얽힌 1000가지 원리를 이해하는 것이 시작점이다.
+harvest_problem이 각도 10종(왜 되는지·전제·경계·반례·변형·역문제·
+다른 분야 적용·절차 단계·흔한 오해·기원·쓰임)으로 한 번에 수백 개
+원리 노드를 생성·연결·저장한다. 검증은 확장을 막지 않는다: 전수
+판정 대신 표본 감사·응용 시험으로 품질을 재고, 미검증 노드가 쌓이는
+것은 정상이다. 이해됨(understood)은 이해 문제 재시험을 통과한
+원리에만 붙이며, 문제당 이해된 원리 수가 핵심 지표다.
 
 규칙:
 - 중복 노드는 만들지 않고 기존 노드에 연결만 붙인다.
@@ -16,6 +21,7 @@
 - 유효한 분해가 목표의 절반 미만이면 큰 모델 코칭 후보로 표시한다.
 """
 import argparse
+import collections
 import datetime
 import hashlib
 import json
@@ -37,6 +43,23 @@ COACHING_RATIO = 0.5  # 유효 분해가 목표의 이 비율 미만이면 코�
 # 판정한다. 판정기가 없으면 0.90 이상(거의 같은 표현)만 자동으로 붙인다.
 SEMANTIC_CANDIDATE_THRESHOLD = 0.65
 SEMANTIC_AUTO_THRESHOLD = 0.90
+
+# 문제 단위 원리 수확 각도 (2026-12-14 20:55 방향 교정).
+# 한 호출 = 프론티어 노드 하나 × 각도 하나, TSV 압축 출력으로
+# 호출당 수십 개를 받아 라운드당 수백 개 규모를 만든다.
+HARVEST_ANGLES = [
+    ("왜 되는지", "이 원리가 왜 성립하는지, 근거와 유도"),
+    ("전제", "성립하려면 먼저 참이어야 하는 조건·정의·가정"),
+    ("경계", "어디까지 성립하고 어디서 깨지는지, 극단·특수 경우"),
+    ("반례", "성립하지 않는 구체적 사례와 그 이유"),
+    ("변형", "식·조건·숫자를 바꾼 응용 문제와 그 원리"),
+    ("역문제", "결과에서 거꾸로 묻는 문제와 그 원리"),
+    ("다른 분야 적용", "다른 분야·실생활·코딩에 옮겨 쓴 사례"),
+    ("절차 단계", "적용·계산·판단하는 단계, 규칙, 흔한 실수 지점"),
+    ("흔한 오해", "자주 틀리는 생각과 왜 틀렸는지"),
+    ("기원·쓰임", "유래, 역사, 실제로 쓰이는 곳 (지어낸 인물 금지)"),
+]
+PROBLEM_TARGET = 1000  # 문제당 원리 노드 목표
 
 
 def load_graph(path=GRAPH_PATH):
@@ -162,7 +185,8 @@ def validate_item(item, parent_label):
     desc = re.sub(r"\s+", " ", str(item.get("desc", "")).strip())
     if not label:
         return None, "label 없음"
-    if len(label) > 30:
+    if len(label) > 45:  # 수확 1차에서 변형 각도 0개: 긴 문제형 라벨이
+        # 30자 제한에 전부 걸린 것으로 보인다. 짧게 쓰라고는 하되 수용은 넓힌다.
         return None, f"label 너무 김: {label[:20]}…"
     if normalize_label(label) == normalize_label(parent_label):
         return None, "자기 자신 참조"
@@ -788,6 +812,237 @@ def verify_cascade(graph, count, small_fn, big_fn=None, audit_rate=0.3):
     }
 
 
+def problem_nodes(graph, problem_label):
+    """이 문제에 얽힌 원리 노드. problem 태그가 붙은 노드 + 씨앗
+    그래프(seed가 문제와 같음)의 기존 노드 전부. 기존 노드는 태그가
+    없어도 그 문제에서 자란 것이므로 문제 누적에 센다."""
+    seed_matches = normalize_label(graph.get("seed", "")) == \
+        normalize_label(problem_label)
+    return [n for n in graph["nodes"]
+            if n.get("problem") == problem_label
+            or (seed_matches and "problem" not in n)]
+
+
+def problem_stats(graph, problem_label, target_total=PROBLEM_TARGET):
+    nodes = problem_nodes(graph, problem_label)
+    understood = sum(1 for n in nodes if n.get("understood"))
+    return {
+        "problem": problem_label,
+        "principle_nodes": len(nodes),
+        "target_total": target_total,
+        "remaining_to_target": max(0, target_total - len(nodes)),
+        "understood_nodes": understood,
+        "verified_nodes": sum(1 for n in nodes if n.get("verified") is True),
+        "quarantined_nodes": sum(1 for n in nodes if n.get("quarantined")),
+        "unverified_nodes": sum(1 for n in nodes
+                                if n.get("verified") is False
+                                and not n.get("quarantined")),
+    }
+
+
+def build_harvest_prompt(graph, problem_label, parent, angle, guide,
+                         per_call):
+    neighbors = ", ".join(neighbor_labels(graph, parent)) or "(없음)"
+    return (
+        f"문제 '{problem_label}'에 얽힌 원리를 대량으로 수확합니다. "
+        "정답을 맞혔는지는 중요하지 않습니다. 이 문제와 아래 개념에 "
+        f"얽힌 원리를 '{angle}' 각도로 {per_call}개 나열하세요.\n\n"
+        f"개념: {parent['label']} (종류: {parent.get('kind', '')}, "
+        f"설명: {parent.get('desc', '')})\n"
+        f"각도: {angle} — {guide}\n"
+        f"이미 연결된 노드(중복 금지): {neighbors}\n\n"
+        "각 원리는 서로 달라야 하고, 위 개념이나 문제와 실제로 얽혀야 "
+        "합니다. 일반적인 말로 때우지 말고 구체적으로 쓰세요. "
+        "지어낸 인물·사건·용어는 금지입니다. 확실한 것만 쓰세요.\n"
+        f"출력은 한 줄에 하나씩, 정확히 {per_call}줄, 형식만:\n"
+        "원리 이름(30자 이내)|종류|개념과의 관계|한 줄 설명\n"
+        "설명·번호·코드펜스·빈 줄 금지. 구분자는 | 하나만 씁니다."
+    )
+
+
+def parse_harvest(text):
+    """TSV 수확 출력 -> 항목 목록. JSON 배열로 오면 그것도 받는다."""
+    if not text:
+        return [], "빈 출력"
+    items, err = parse_decomposition(text)
+    if items is not None:
+        return items, ""
+    out = []
+    for line in str(text).splitlines():
+        line = line.strip().strip("`").strip()
+        if not line or "|" not in line:
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        if len(parts) < 4:
+            continue
+        label, kind, rel = parts[0], parts[1], parts[2]
+        desc = "|".join(parts[3:]).strip()
+        # 번호·불릿 접두 제거
+        label = re.sub(r"^[-*•\d.)\s]+", "", label).strip()
+        if label:
+            out.append({"label": label, "kind": kind, "rel": rel,
+                        "desc": desc})
+    if not out:
+        return [], f"TSV/JSON 파싱 실패 ({err})"
+    return out, ""
+
+
+def harvest_frontier(graph):
+    """수확 부모 후보: 아직 확장·수확한 적 없는 노드를 얕은 깊이·
+    연결 많은 순으로. 격리 노드는 부모로 쓰지 않는다(오염 확산 방지)."""
+    done = {e.get("node") for e in graph.get("expansion_log", [])}
+    for entry in graph.get("harvest_log", []):
+        done.update(entry.get("parents", []))
+    degree = {}
+    for e in graph["edges"]:
+        degree[e["from"]] = degree.get(e["from"], 0) + 1
+        degree[e["to"]] = degree.get(e["to"], 0) + 1
+    pending = [n for n in graph["nodes"]
+               if n["id"] not in done and not n.get("quarantined")]
+    pending.sort(key=lambda n: (n.get("depth", 0),
+                                -degree.get(n["id"], 0), n["label"]))
+    return pending
+
+
+def harvest_problem(graph, problem_label, generate_fn, calls=10,
+                    per_call=40, target_total=PROBLEM_TARGET,
+                    source="small-model-harvest", on_call=None):
+    """문제 단위 원리 대량 수확 한 라운드.
+
+    호출마다 프론티어 노드 하나 × 각도 하나(순환)로 per_call개 원리를
+    받아 라벨 중복만 걸러(의미 판정은 확장을 막으므로 하지 않는다)
+    미검증 노드로 붙인다. 품질은 표본 감사·응용 시험으로 따로 잰다.
+    규모가 안 늘면 success=False로 기록한다. on_call(summary)는
+    호출마다 불려 중간 저장을 맡을 수 있다.
+    """
+    before = graph_stats(graph)
+    before_problem = problem_stats(graph, problem_label, target_total)
+    by_label = {normalize_label(n["label"]): n for n in graph["nodes"]}
+    edge_keys = {(e["from"], e["to"], e["rel"]) for e in graph["edges"]}
+    frontier = harvest_frontier(graph)
+    added, attached, rejected = [], [], []
+    per_angle = {}
+    parents, failures = [], []
+    proposed_total = 0
+    for i in range(calls):
+        if not frontier:
+            failures.append({"call": i, "error": "프론티어 노드 소진"})
+            break
+        parent = frontier.pop(0)
+        angle, guide = HARVEST_ANGLES[i % len(HARVEST_ANGLES)]
+        parents.append(parent["id"])
+        try:
+            text = generate_fn(build_harvest_prompt(
+                graph, problem_label, parent, angle, guide, per_call))
+        except Exception as exc:  # 한 호출 실패로 라운드 전체를 잃지 않는다
+            failures.append({"call": i, "parent": parent["label"],
+                             "angle": angle,
+                             "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        items, parse_error = parse_harvest(text)
+        if parse_error:
+            failures.append({"call": i, "parent": parent["label"],
+                             "angle": angle, "error": parse_error})
+            continue
+        proposed_total += len(items)
+        seen_in_call = set()
+        call_added = 0
+        for item in items:
+            clean, reason = validate_item(item, parent["label"])
+            if clean is None:
+                rejected.append({"label": str(item.get("label", ""))[:30]
+                                 if isinstance(item, dict) else "",
+                                 "reason": reason, "angle": angle})
+                continue
+            key = normalize_label(clean["label"])
+            if key in seen_in_call:
+                rejected.append({"label": clean["label"],
+                                 "reason": "호출 내 중복", "angle": angle})
+                continue
+            seen_in_call.add(key)
+            existing = by_label.get(key)
+            if existing is not None:
+                target_node, is_new = existing, False
+            else:
+                target_node = {
+                    "id": node_id_for(clean["label"]),
+                    "label": clean["label"],
+                    "kind": clean["kind"],
+                    "desc": clean["desc"],
+                    "depth": parent.get("depth", 0) + 1,
+                    "verified": False,
+                    "understood": False,
+                    "problem": problem_label,
+                    "angle": angle,
+                    "category": angle,
+                    "source": source,
+                }
+                graph["nodes"].append(target_node)
+                by_label[key] = target_node
+                is_new = True
+            edge_key = (parent["id"], target_node["id"], clean["rel"])
+            if edge_key in edge_keys:
+                if is_new:  # 새 노드인데 연결이 이미 있을 수는 없지만 방어
+                    pass
+                rejected.append({"label": clean["label"],
+                                 "reason": "이미 있는 연결", "angle": angle})
+                continue
+            edge_keys.add(edge_key)
+            graph["edges"].append({
+                "from": parent["id"], "to": target_node["id"],
+                "rel": clean["rel"], "strength": 0.5,
+                "category": angle, "verified": False, "source": source,
+            })
+            (added if is_new else attached).append(clean["label"])
+            if is_new:
+                call_added += 1
+        per_angle[angle] = per_angle.get(angle, 0) + call_added
+        if on_call is not None:
+            on_call({"call": i, "parent": parent["label"], "angle": angle,
+                     "added_so_far": len(added),
+                     "nodes": len(graph["nodes"])})
+    after = graph_stats(graph)
+    after_problem = problem_stats(graph, problem_label, target_total)
+    summary = {
+        "problem": problem_label,
+        "calls": calls, "per_call": per_call,
+        "proposed": proposed_total,
+        "added": len(added), "attached_existing": len(attached),
+        "rejected": len(rejected),
+        "rejected_reasons": dict(collections.Counter(
+            r["reason"].split(":")[0] for r in rejected)),
+        "rejected_sample": rejected[:20],
+        "per_angle_added": per_angle,
+        "parents": parents,
+        "failures": failures,
+        "success": len(added) > 0,
+        "before": before, "after": after,
+        "problem_before": before_problem,
+        "problem_after": after_problem,
+        "date": datetime.datetime.now().isoformat(timespec="seconds"),
+        "source": source,
+    }
+    graph.setdefault("harvest_log", []).append({
+        k: summary[k] for k in
+        ("date", "problem", "calls", "per_call", "proposed", "added",
+         "attached_existing", "rejected", "rejected_reasons",
+         "per_angle_added", "parents",
+         "failures", "success", "source")
+    } | {"nodes": after["nodes"], "edges": after["edges"],
+         "principle_nodes": after_problem["principle_nodes"],
+         "remaining_to_target": after_problem["remaining_to_target"],
+         "understood_nodes": after_problem["understood_nodes"]})
+    return summary
+
+
+def _harvest_generate(prompt):
+    import cache_agent
+    cache_agent.ensure_ollama()
+    text, _tok_s, _tokens = cache_agent._generate_prompt(
+        prompt, temperature=0.4, num_predict=3072)
+    return text
+
+
 def _small_model_generate(prompt):
     import cache_agent
     cache_agent.ensure_ollama()
@@ -874,6 +1129,15 @@ def main(argv=None):
                                "큰 모델로 감사한다")
     p_verify.add_argument("--audit-rate", type=float, default=0.3,
                           help="통과분 중 큰 모델 감사 표본 비율 (기본 0.3)")
+    p_harvest = sub.add_parser(
+        "harvest", help="문제 단위 원리 대량 수확 (각도 10종 순환)")
+    p_harvest.add_argument("--problem", default="1+1=2")
+    p_harvest.add_argument("--calls", type=int, default=10)
+    p_harvest.add_argument("--per-call", type=int, default=40)
+    p_harvest.add_argument("--target-total", type=int,
+                           default=PROBLEM_TARGET)
+    p_harvest.add_argument("--dry-run", action="store_true",
+                           help="저장하지 않고 결과만 본다")
     sub.add_parser("stats", help="노드·연결 수와 확장 기록")
     p_dup = sub.add_parser("dup-scan", help="뜻이 겹치는 기존 노드 쌍을 찾는다")
     p_dup.add_argument("--top", type=int, default=20)
@@ -890,9 +1154,26 @@ def main(argv=None):
         return 0
     if args.cmd == "stats":
         print(json.dumps(graph_stats(graph), ensure_ascii=False))
+        print(json.dumps(problem_stats(graph, graph.get("seed", "1+1=2")),
+                         ensure_ascii=False))
+        for entry in graph.get("harvest_log", []):
+            print(json.dumps(entry, ensure_ascii=False))
         for entry in graph.get("expansion_log", []):
             print(json.dumps(entry, ensure_ascii=False))
         return 0
+
+    if args.cmd == "harvest":
+        # 호출마다 저장해 중간에 끊겨도 수확한 만큼은 남긴다.
+        save = (lambda _s: None) if args.dry_run else \
+            (lambda _s: save_graph(graph))
+        result = harvest_problem(
+            graph, args.problem, _harvest_generate, calls=args.calls,
+            per_call=args.per_call, target_total=args.target_total,
+            on_call=save)
+        if not args.dry_run:
+            save_graph(graph)
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+        return 0 if result["success"] else 1
 
     if args.cmd == "verify-sample":
         labels = [s.strip() for s in args.labels.split(",") if s.strip()]
