@@ -74,7 +74,19 @@ def messages_for(condition, problem):
             {"role": "user", "content": user}]
 
 
-def evaluate(problems, generate_fn):
+def summarize(rows):
+    summary = {}
+    for condition in CONDITIONS:
+        mine = [r for r in rows if r["condition"] == condition]
+        summary[condition] = {
+            "correct": sum(r["correct"] for r in mine),
+            "table_ok": sum(r["table_ok"] for r in mine),
+            "total": len(mine),
+            "elapsed_s": round(sum(r["elapsed_s"] for r in mine), 1)}
+    return summary
+
+
+def evaluate(problems, generate_fn, progress_fn=None):
     """generate_fn(condition, messages) -> 답 문자열. 조건별 집계와 행 반환."""
     rows = []
     for problem in problems:
@@ -95,15 +107,9 @@ def evaluate(problems, generate_fn):
                 "table_ok": ok, "reject_reason": reason, "error": error,
                 "elapsed_s": round(time.perf_counter() - started, 1),
                 "answer": answer})
-    summary = {}
-    for condition in CONDITIONS:
-        mine = [r for r in rows if r["condition"] == condition]
-        summary[condition] = {
-            "correct": sum(r["correct"] for r in mine),
-            "table_ok": sum(r["table_ok"] for r in mine),
-            "total": len(mine),
-            "elapsed_s": round(sum(r["elapsed_s"] for r in mine), 1)}
-    return summary, rows
+            if progress_fn is not None:
+                progress_fn(rows)
+    return summarize(rows), rows
 
 
 def hf_generate_fn(base, adapter, max_new_tokens=512):
@@ -165,14 +171,21 @@ def main():
     print(f"seeds={seeds} problems={len(problems)} "
           f"excluded_train_overlap={excluded}", flush=True)
     started = time.perf_counter()
-    summary, rows = evaluate(problems, hf_generate_fn(a.base, a.adapter))
-    result = {"date": time.strftime("%Y-%m-%d %H:%M"), "seeds": seeds,
-              "excluded_train_overlap": excluded, "base": a.base,
-              "adapter": a.adapter, "summary": summary,
-              "elapsed_s": round(time.perf_counter() - started, 1),
-              "rows": rows}
-    Path(a.out).write_text(json.dumps(result, ensure_ascii=False, indent=2),
-                           encoding="utf-8")
+
+    def save(rows, done=False):
+        # 긴 평가가 중간에 죽어도 행 단위로 남긴다 (부분 결과 표시 포함)
+        result = {"date": time.strftime("%Y-%m-%d %H:%M"), "seeds": seeds,
+                  "excluded_train_overlap": excluded, "base": a.base,
+                  "adapter": a.adapter, "summary": summarize(rows),
+                  "elapsed_s": round(time.perf_counter() - started, 1),
+                  "done": done, "rows": rows}
+        Path(a.out).write_text(
+            json.dumps(result, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+
+    summary, rows = evaluate(problems, hf_generate_fn(a.base, a.adapter),
+                             progress_fn=lambda r: save(r))
+    save(rows, done=True)
     print(json.dumps(summary, ensure_ascii=False))
     return 0
 

@@ -51,9 +51,18 @@ def test_evaluate_error_isolated():
     assert [r["error"] for r in rows if r["condition"] == "note"] == ["boom"]
 
 
+def test_progress_saved_per_row():
+    seen = []
+    evaluate([PROBLEM, PROBLEM], lambda c, m: GOOD,
+             progress_fn=lambda rows: seen.append(len(rows)))
+    assert seen == [1, 2, 3, 4, 5, 6]
+
 if __name__ == "__main__":
     test_prompts()
     test_excludes_train_overlap()
     test_evaluate_summary()
     test_evaluate_error_isolated()
+    test_progress_saved_per_row()
     print("test_lora_eval OK")
+
+
