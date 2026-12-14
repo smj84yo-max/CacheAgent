@@ -365,6 +365,158 @@
    "to": "formal_system",
    "rel": "예시",
    "strength": 0.8
+  },
+  {
+   "from": "proposition",
+   "to": "xc337b1d133",
+   "rel": "명제의 진리값",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "xe974747921",
+   "rel": "명제의 진리값",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "xff40788fd5",
+   "rel": "명제와 결합하여 새 명제 생성",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x8125221a37",
+   "rel": "명제가 속한 학문 분야",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x0d24fae2fa",
+   "rel": "명제를 유도하는 출발점",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x5b12bcf246",
+   "rel": "명제를 도출한 결과",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "xcf82f908fc",
+   "rel": "명제를 매핑하는 함수",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x7dd8530b16",
+   "rel": "명제를 대체하는 기호",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x605becb4f9",
+   "rel": "명제가 따르는 구조",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x8d43a52c6f",
+   "rel": "명제가 지시하는 내용",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x165b78bd66",
+   "rel": "명제 연산의 규칙 확인",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x644fe1ed37",
+   "rel": "명제 간 동치 판단",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x2fd02e4387",
+   "rel": "명제의 진리값 반전",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "xb641c0d4fc",
+   "rel": "두 명제의 AND 연산",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x6d8bbd935b",
+   "rel": "두 명제의 OR 연산",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x87a8df2fbe",
+   "rel": "명제의 IF 연산",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x741a044655",
+   "rel": "명제에 범위를 적용",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "x18d9405228",
+   "rel": "항상 거짓인 명제",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "from": "proposition",
+   "to": "xeee1d64e00",
+   "rel": "명제 논리의 적용 범위",
+   "strength": 0.5,
+   "verified": false,
+   "source": "small-model"
   }
  ],
  "nodes": [
@@ -643,6 +795,177 @@
    "label": "대입",
    "kind": "규칙",
    "desc": "같은 것은 바꿔 넣어도 참이 유지됨"
+  },
+  {
+   "id": "xc337b1d133",
+   "label": "참",
+   "kind": "속성",
+   "desc": "명제가 사실과 일치할 때 갖는 값",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "xe974747921",
+   "label": "거짓",
+   "kind": "속성",
+   "desc": "명제가 사실과 일치하지 않을 때 갖는 값",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "xff40788fd5",
+   "label": "논리 연산",
+   "kind": "관련 개념",
+   "desc": "AND, OR, NOT 등을 통해 명제를 조작하는 연산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x8125221a37",
+   "label": "명제 논리",
+   "kind": "분류",
+   "desc": "명제와 그 연산 규칙을 연구하는 논리학의 한 분야",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x0d24fae2fa",
+   "label": "전제",
+   "kind": "관련 개념",
+   "desc": "추론 과정에서 가정으로 쓰이는 명제",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x5b12bcf246",
+   "label": "결론",
+   "kind": "관련 개념",
+   "desc": "전제와 추론 규칙을 통해 얻은 새로운 명제",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "xcf82f908fc",
+   "label": "명제 함수",
+   "kind": "관련 개념",
+   "desc": "입력값에 따라 참 또는 거짓을 반환하는 함수",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x7dd8530b16",
+   "label": "명제 변수",
+   "kind": "관련 개념",
+   "desc": "구체적인 명제 대신 p, q 등으로 표기하는 변수",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x605becb4f9",
+   "label": "명제 형식",
+   "kind": "분류",
+   "desc": "주어와 술어 등으로 구성된 문장의 논리적 형태",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x8d43a52c6f",
+   "label": "명제 의미",
+   "kind": "분류",
+   "desc": "명제가 현실 세계에서 무엇을 나타내는지",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x165b78bd66",
+   "label": "명제 진리표",
+   "kind": "절차",
+   "desc": "모든 가능한 진리값 조합에 대한 결과를 표로 정리",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x644fe1ed37",
+   "label": "명제 등가",
+   "kind": "절차",
+   "desc": "두 명제가 모든 경우에서 같은 진리값을 가지는지 확인",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x2fd02e4387",
+   "label": "명제 부정",
+   "kind": "절차",
+   "desc": "명제의 진리값을 참에서 거짓, 거짓에서 참으로 바꾸는 연산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "xb641c0d4fc",
+   "label": "명제 논리곱",
+   "kind": "절차",
+   "desc": "두 명제가 모두 참일 때만 참이 되는 연산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x6d8bbd935b",
+   "label": "명제 논리합",
+   "kind": "절차",
+   "desc": "두 명제 중 하나라도 참일 때 참이 되는 연산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x87a8df2fbe",
+   "label": "명제 조건부",
+   "kind": "절차",
+   "desc": "한 명제가 참일 때 다른 명제가 참이 되는지 확인",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x741a044655",
+   "label": "명제 양화",
+   "kind": "관련 개념",
+   "desc": "모든 명제나 존재 명제를 포함하는 논리 연산",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "x18d9405228",
+   "label": "명제 모순",
+   "kind": "반례",
+   "desc": "어떤 경우에도 참이 될 수 없는 명제",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
+  },
+  {
+   "id": "xeee1d64e00",
+   "label": "명제 타당성",
+   "kind": "한계",
+   "desc": "명제 논리가 다루지 못하는 모호하거나 다의적인 표현",
+   "depth": 1,
+   "verified": false,
+   "source": "small-model"
   }
  ],
  "note": "하나를 배우면 관련 분류 전체에 노드가 생기고, 다음 학습은 기존 노드에 붙는다. 연결 강도는 사용·검증으로 변한다(헤브 학습).",
@@ -658,5 +981,22 @@
    "추론·증명",
    "형식체계·불대수·게이트"
   ]
- }
+ },
+ "expansion_log": [
+  {
+   "date": "2026-12-14T19:38:53",
+   "node": "proposition",
+   "label": "명제",
+   "target": 20,
+   "proposed": 19,
+   "coaching_candidate": false,
+   "source": "small-model",
+   "added": 19,
+   "attached_existing": 0,
+   "rejected": [],
+   "nodes": 65,
+   "edges": 80,
+   "max_depth": 1
+  }
+ ]
 }
