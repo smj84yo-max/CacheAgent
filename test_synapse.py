@@ -432,6 +432,40 @@ def test_verify_cascade_audit_catches_false_pass():
     print("verify cascade audit ok")
 
 
+def test_verify_prompt_is_strict():
+    # 감사 오통과율 2/3 대응: 동음이의 혼동·일반적 설명·애매하면
+    # 불확실 기준이 프롬프트에 들어 있어야 한다
+    graph = {"nodes": [{"id": "n1", "label": "귀납법", "kind": "개념",
+                        "desc": "개별 사례에서 일반 규칙을 끌어내는 추론"}],
+             "edges": []}
+    prompt = synapse.build_verify_prompt(graph, graph["nodes"][0])
+    for needle in ("같은 이름의 다른 개념", "수학적 귀납법",
+                   "너무 일반적", "조금이라도 애매하면",
+                   "순서와 대상", "연결된 개념과 모순",
+                   "종류(kind) 표기가", "핵심 구별"):
+        assert needle in prompt, needle
+    print("verify prompt strict ok")
+
+
+def test_audit_failure_not_in_denominator():
+    # 큰 모델 감사가 실패한 통과분은 오통과율 분모에 넣지 않는다.
+    # 전부 실패하면 0.0이 아니라 None(측정 못 함)이어야 한다.
+    nodes = [{"id": f"n{i}", "label": f"개념{i}", "kind": "개념",
+              "desc": "설명", "depth": 1, "verified": False}
+             for i in range(3)]
+    graph = {"nodes": nodes, "edges": [], "expansion_log": []}
+    def small(prompt):
+        return "판정: 맞음\n이유: 맞다"
+    def big(prompt):
+        raise RuntimeError("큰 모델 빈 응답 (finish_reason=length)")
+    result = synapse.verify_cascade(graph, 3, small, big, audit_rate=1.0)
+    assert result["audit"]["audited"] == 0, result
+    assert result["audit"]["false_pass_rate"] is None, result
+    assert len(result["failures"]) == 3, result
+    assert "audit_log" not in graph
+    print("audit failure denominator ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -448,4 +482,6 @@ if __name__ == "__main__":
     test_verify_sample_pass_wrong_uncertain()
     test_verify_cascade_escalates_only_uncertain()
     test_verify_cascade_audit_catches_false_pass()
+    test_verify_prompt_is_strict()
+    test_audit_failure_not_in_denominator()
     print("test_synapse all passed")

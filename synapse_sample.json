@@ -1959,8 +1959,15 @@
    "kind": "관련 개념",
    "desc": "구체적인 명제 대신 p, q 등으로 표기하는 변수",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 변수는 p, q 등으로 특정 명제를 대신하는 논리 변수이므로 라벨, 설명, 연결 개념이 일치한다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x605becb4f9",
@@ -1977,8 +1984,15 @@
    "kind": "분류",
    "desc": "명제가 현실 세계에서 무엇을 나타내는지",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제의 의미가 현실 세계에서 무엇을 나타내는지 설명하므로 라벨, 설명, 연결 개념 간에 어긋남이나 모순이 없다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   }
   },
   {
    "id": "x165b78bd66",
@@ -1987,7 +2001,19 @@
    "desc": "모든 가능한 진리값 조합에 대한 결과를 표로 정리",
    "depth": 1,
    "verified": false,
-   "source": "small-model"
+   "source": "small-model",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "명제 진리표는 진리값을 정리하는 표식 (결과물) 이라기보다는 이를 구성하는 논리적 규칙과 구조를 정의하는 개념으로, '절차'라는 종류와 '결과를 표로 정리'라는 설명은 명제 논리에서 진리표를 정의하는 방식이나 목적을 오해한 것으로 보입니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "명제 진리표는 진리값을 정리하는 표식 (결과물) 이라기보다는 이를 구성하는 논리적 규칙과 구조를 정의하는 개념으로, '절차'라는 종류와 '결과를 표로 정리'라는 설명은 명제 논리에서 진리표를 정의하는 방식이나 목적을 오해한 것으로 보입니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x644fe1ed37",
@@ -1995,8 +2021,19 @@
    "kind": "절차",
    "desc": "두 명제가 모든 경우에서 같은 진리값을 가지는지 확인",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 등가는 두 명제가 모든 경우에서 동일한 진리값을 가지는 관계를 의미하며, 설명이 이 정의를 정확히 반영하고 연결된 개념과도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "wrong_note": {
+    "reason": "'명제 등가'는 명제 간의 논리적 관계를 나타내는 개념이지, 진리값을 확인하는 '절차'가 아닙니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x2fd02e4387",
@@ -2004,8 +2041,15 @@
    "kind": "절차",
    "desc": "명제의 진리값을 참에서 거짓, 거짓에서 참으로 바꾸는 연산",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 부정의 정의와 연결된 개념이 라벨과 설명 모두에서 일관되게 정확하게 기술되어 있습니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   }
   },
   {
    "id": "xb641c0d4fc",
@@ -2013,8 +2057,19 @@
    "kind": "절차",
    "desc": "두 명제가 모두 참일 때만 참이 되는 연산",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "명제 논리곱은 두 명제가 모두 참일 때만 참이라는 정의를 정확히 설명하며 라벨과 연결된 개념과도 모순되지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "wrong_note": {
+    "reason": "명제 논리곱은 논리 연산이지 절차가 아니므로 라벨과 종류가 어긋납니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x6d8bbd935b",
@@ -2023,7 +2078,19 @@
    "desc": "두 명제 중 하나라도 참일 때 참이 되는 연산",
    "depth": 1,
    "verified": false,
-   "source": "small-model"
+   "source": "small-model",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "명제 논리합은 논리적 연산이지 절차가 아니며, 설명은 논리합의 정의를 정확히 반영하고 있습니다.",
+    "date": "2026-12-14",
+    "judge": "small",
+    "attempts": 1
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "명제 논리합은 논리적 연산이지 절차가 아니며, 설명은 논리합의 정의를 정확히 반영하고 있습니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x87a8df2fbe",
@@ -2032,7 +2099,19 @@
    "desc": "한 명제가 참일 때 다른 명제가 참이 되는지 확인",
    "depth": 1,
    "verified": false,
-   "source": "small-model"
+   "source": "small-model",
+   "verify": {
+    "verdict": "불확실",
+    "reason": "'명제 조건부'는 표준 논리 용어로 명확하지 않으며, 설명이 절차의 구체적 단계 없이 일반적 논리 관계 확인을 서술해 개념 구별이 모호하다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "'명제 조건부'는 논리적 관계나 명제 구조를 나타내는 개념이지, 명제 참 여부를 확인하는 '절차'가 아닙니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x741a044655",
@@ -2041,7 +2120,19 @@
    "desc": "모든 명제나 존재 명제를 포함하는 논리 연산",
    "depth": 1,
    "verified": false,
-   "source": "small-model"
+   "source": "small-model",
+   "verify": {
+    "verdict": "틀림",
+    "reason": "'명제 양화'는 표준 논리 용어가 아니며, 설명은 서술 논리의 양화 연산을 가리켜 라벨인 명제와 어긋난다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "quarantined": true,
+   "wrong_note": {
+    "reason": "'명제 양화'는 표준 논리 용어가 아니며, 설명은 서술 논리의 양화 연산을 가리켜 라벨인 명제와 어긋난다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "x18d9405228",
@@ -2049,8 +2140,19 @@
    "kind": "반례",
    "desc": "어떤 경우에도 참이 될 수 없는 명제",
    "depth": 1,
-   "verified": false,
-   "source": "small-model"
+   "verified": true,
+   "source": "small-model",
+   "verify": {
+    "verdict": "맞음",
+    "reason": "논리학에서 '명제 모순'은 모든 경우에서 거짓이 되어 참이 될 수 없는 명제를 의미하므로 라벨과 설명이 사실과 일치하며 서로 어긋나지 않는다.",
+    "date": "2026-12-14",
+    "judge": "big",
+    "attempts": 2
+   },
+   "wrong_note": {
+    "reason": "'명제 모순'은 반례가 아니라 항상 거짓인 명제를 지칭하므로 라벨과 설명의 정의가 서로 어긋납니다.",
+    "date": "2026-12-14"
+   }
   },
   {
    "id": "xeee1d64e00",
@@ -3614,6 +3716,39 @@
    ],
    "uncertain": [],
    "pass_rate": 0.4
+  },
+  {
+   "date": "2026-12-14T20:32:19",
+   "judge": "small",
+   "checked": 10,
+   "passed": 1,
+   "wrong": [
+    "명제 논리곱",
+    "명제 논리합",
+    "명제 등가",
+    "명제 모순",
+    "명제 조건부",
+    "명제 진리표"
+   ],
+   "uncertain": [
+    "명제 변수",
+    "명제 양화",
+    "명제 의미"
+   ],
+   "pass_rate": 0.1
+  },
+  {
+   "date": "2026-12-14T20:34:43",
+   "judge": "big",
+   "checked": 7,
+   "passed": 5,
+   "wrong": [
+    "명제 양화"
+   ],
+   "uncertain": [
+    "명제 조건부"
+   ],
+   "pass_rate": 0.714
   }
  ],
  "audit_log": [
@@ -3631,6 +3766,21 @@
    "false_quarantine": [
     "논리 연산"
    ]
+  },
+  {
+   "date": "2026-12-14T20:34:43",
+   "audit_rate": 1.0,
+   "audited": 4,
+   "passed_audited": 0,
+   "wrong_audited": 4,
+   "agreed": 0,
+   "false_pass": [],
+   "false_quarantine": [
+    "명제 논리곱",
+    "명제 등가",
+    "명제 모순"
+   ],
+   "correction": "감사 시도 7건 중 큰 모델 3건 실패(finish_reason=length). 완료분만 집계하도록 정정"
   }
  ]
 }

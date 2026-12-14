@@ -527,11 +527,27 @@ def build_verify_prompt(graph, node):
         "라벨과 설명이 서로 어긋나지 않는지 판정하라.\n"
         f"라벨: {node['label']}\n종류: {node.get('kind', '')}\n"
         f"설명: {node.get('desc', '')}\n연결된 개념: {neighbors}\n\n"
-        "판정 기준:\n"
+        "판정 기준(엄격하게 적용하라. 2026-12-14 감사에서 작은 판정기 "
+        "통과분 오통과율 2/3이 측정돼 기준을 올렸다):\n"
         "- 실존하지 않는 인물·사건·용어를 지어냈으면 틀림이다.\n"
         "- 설명이 라벨과 다른 개념을 말하면 틀림이다.\n"
+        "- 같은 이름의 다른 개념과 혼동했으면 틀림이다. 예: 수학적 "
+        "귀납법(증명 방법)과 귀납 추론(개별 사례에서 일반화)은 다르다. "
+        "설명이 어느 쪽인지 라벨과 어긋나면 틀림이다.\n"
+        "- 절차·단계 설명은 순서와 대상이 실제와 어긋나면 틀림이다.\n"
+        "- 설명이 연결된 개념과 모순되면 틀림이다.\n"
+        "- 설명이 라벨을 되풀이하거나 너무 일반적이어서 다른 개념에도 "
+        "그대로 맞으면, 이 개념을 구별해 주지 못하므로 불확실이다. "
+        "다만 짧은 정의라도 핵심 구별(언제 참인지, 무엇과 다른지)을 "
+        "담으면 일반적이라고 하지 마라.\n"
+        "- 종류(kind) 표기가 절차·개념 등으로 어긋나는 것만으로는 "
+        "틀림이 아니다. 판정 대상은 라벨과 설명의 사실 일치다. "
+        "설명이 정확하다고 스스로 적으면서 종류 때문에 틀림이라 "
+        "하지 마라.\n"
         "- 핵심 사실이 틀리면 틀림, 사소한 표현 차이는 맞음이다.\n"
-        "- 확실히 모르면 불확실이다. 추측으로 맞음이라 하지 마라.\n"
+        "- 맞음은 핵심 사실과 라벨-설명 일치가 둘 다 확실할 때만이다. "
+        "조금이라도 애매하면 맞음이 아니라 불확실이다. "
+        "확실히 모르면 불확실이다. 추측으로 맞음이라 하지 마라.\n"
         "형식(두 줄만):\n판정: 맞음 또는 틀림 또는 불확실\n이유: 한 문장")
 
 
@@ -683,6 +699,12 @@ def verify_cascade(graph, count, small_fn, big_fn=None, audit_rate=0.3):
                   if p["small"] == "맞음" and p["big"] == "틀림"]
     false_quarantine = [p["label"] for p in audit_pairs
                         if p["small"] == "틀림" and p["big"] == "맞음"]
+    # 큰 모델 호출이 실패한 감사는 분모에 넣지 않는다. 시도만 하고
+    # 실패한 통과분을 세면 오통과율이 0으로 잘못 보인다
+    # (2026-12-14 엄격 판정 전수 감사에서 통과 감사 1건이 실패했는데
+    # false_pass_rate 0.0으로 기록된 사례).
+    passed_done = [p for p in audit_pairs if p["small"] == "맞음"]
+    wrong_done = [p for p in audit_pairs if p["small"] == "틀림"]
     audit = {
         "audit_rate": audit_rate,
         "passed_audited": passed_audit if big is not None else [],
@@ -692,8 +714,8 @@ def verify_cascade(graph, count, small_fn, big_fn=None, audit_rate=0.3):
         "agreement_rate": (round(audit_agreed / len(audit_pairs), 3)
                            if audit_pairs else None),
         "false_pass": false_pass,
-        "false_pass_rate": (round(len(false_pass) / len(passed_audit), 3)
-                            if big is not None and passed_audit else None),
+        "false_pass_rate": (round(len(false_pass) / len(passed_done), 3)
+                            if passed_done else None),
         "false_quarantine": false_quarantine,
         "skipped": (None if big is not None or not big_labels
                     else "big_fn 없음 — 감사 미실행"),
@@ -702,8 +724,8 @@ def verify_cascade(graph, count, small_fn, big_fn=None, audit_rate=0.3):
         graph.setdefault("audit_log", []).append({
             "date": datetime.datetime.now().isoformat(timespec="seconds"),
             "audit_rate": audit_rate, "audited": len(audit_pairs),
-            "passed_audited": len(passed_audit),
-            "wrong_audited": len(wrong_audit),
+            "passed_audited": len(passed_done),
+            "wrong_audited": len(wrong_done),
             "agreed": audit_agreed,
             "false_pass": false_pass,
             "false_quarantine": false_quarantine})
@@ -787,7 +809,9 @@ def _big_verify_fn(prompt):
     import cache_agent
     if cache_agent.big_provider() == "off":
         raise RuntimeError("큰 모델 승격 경로가 꺼져 있음 (provider=off)")
-    answer, _provider, _model = cache_agent.big_generate(prompt, max_tokens=2048)
+    # 엄격 판정 프롬프트에서 추론 토큰이 2048을 다 먹어 3건이
+    # finish_reason=length로 실패했다(2026-12-14). 한도를 올린다.
+    answer, _provider, _model = cache_agent.big_generate(prompt, max_tokens=4096)
     return answer
 
 
