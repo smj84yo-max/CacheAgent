@@ -1284,7 +1284,14 @@ def understand_candidates(graph, problem_label, count):
         groups.setdefault(angle, []).append((-degree.get(n["id"], 0),
                                               n["label"], n))
     pending.sort(key=lambda t: t[:3])
-    picked = [t[3] for t in pending[:count]]
+    # 코칭 4회 이상 받고도 못 통과한 노드는 막힌 노드로 보고 새 원리
+    # 뒤로 미룬다. 같은 코칭 반복으로는 안 되며(2026-12-14 비모순적
+    # 공리 집합 코칭 6회·계속 실패) 후보 앞자리를 차지하면 이해가
+    # 늘지 않는다. 새 원리가 없을 때만 다시 뽑는다.
+    stuck = [t[3] for t in pending
+             if len(t[3].get("coaching_notes", [])) >= 4]
+    picked = [t[3] for t in pending
+              if len(t[3].get("coaching_notes", [])) < 4][:count]
     for angle in groups:
         groups[angle].sort(key=lambda t: t[:2])
     while len(picked) < count:
@@ -1295,6 +1302,10 @@ def understand_candidates(graph, problem_label, count):
                 progressed = True
         if not progressed:
             break
+    for node in stuck:
+        if len(picked) >= count:
+            break
+        picked.append(node)
     return picked
 
 

@@ -714,6 +714,24 @@ def test_understand_prioritizes_failed_and_second_coaching():
               synapse.understand_candidates(graph, "1+1=2", 2)]
     assert set(picked) == {"조합 원리", "확인실패 원리"}, picked
 
+    # 코칭 4회 이상 막힌 노드는 새 원리 뒤로 미룬다
+    graph["nodes"].append(
+        {"id": "stuck", "label": "막힌 원리", "kind": "개념",
+         "desc": "코칭을 많이 받고도 계속 틀리는 원리",
+         "problem": "1+1=2", "angle": "절차 단계",
+         "verified": False, "understood": False,
+         "coaching_notes": [{"text": f"코칭{i}"} for i in range(4)],
+         "understanding": {"history": [
+             {"question": "옛 문제0", "answer": "틀린답",
+              "verdict": "틀림", "phase": "retest",
+              "date": "2026-12-14T21:00:00"}]}})
+    picked = [n["label"] for n in
+              synapse.understand_candidates(graph, "1+1=2", 3)]
+    assert picked == ["확인실패 원리", "조합 원리", "새 원리"], picked
+    picked = [n["label"] for n in
+              synapse.understand_candidates(graph, "1+1=2", 4)]
+    assert picked[-1] == "막힌 원리", picked
+
     coaching_prompts, small_prompts = [], []
     length_failures = {"n": 0}
 
