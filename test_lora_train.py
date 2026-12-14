@@ -1,0 +1,62 @@
+"""lora_train.py 자료·마스킹 검사 (모델 다운로드 없이 돈다)."""
+import json
+import tempfile
+from pathlib import Path
+
+import lora_train
+
+
+class StubTokenizer:
+    pad_token_id = 0
+    eos_token_id = 1
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+        text = "".join(f"<{m['role']}>{m['content']}" for m in messages)
+        if add_generation_prompt:
+            text += "<assistant>"
+        return text
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": [ord(c) % 1000 + 2 for c in text]}
+
+
+def main():
+    msgs = [
+        {"role": "system", "content": "표로 풀어라"},
+        {"role": "user", "content": "[관련 노트]\n노트\n질문"},
+        {"role": "assistant", "content": "단계|입력값|중간값|판정\n정답: 3"},
+    ]
+    tok = StubTokenizer()
+    enc = lora_train.encode_example(tok, msgs, seq_len=1024)
+    assert enc is not None
+    ids, labels = enc
+    prompt_len = sum(1 for x in labels if x == -100)
+    assert prompt_len > 0 and labels[prompt_len:] == ids[prompt_len:]
+    # 학습되는 부분은 풀이뿐이다
+    learned = "".join(chr(x - 2) for x in ids[prompt_len:] if x - 2 < 128)
+    assert "assistant" not in learned
+    # seq_len 초과는 자르지 않고 건너뛴다
+    assert lora_train.encode_example(tok, msgs, seq_len=10) is None
+
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "data.jsonl"
+        p.write_text("\n".join([
+            json.dumps({"messages": msgs}, ensure_ascii=False),
+            json.dumps({"messages": msgs[:2]}, ensure_ascii=False),  # assistant 없음
+            "",
+        ]), encoding="utf-8")
+        rows = lora_train.load_examples(str(p))
+        assert len(rows) == 1, rows
+        assert len(lora_train.load_examples(str(p), limit=1)) == 1
+
+    here = Path(__file__).with_name("lora_train.jsonl")
+    if here.exists():
+        rows = lora_train.load_examples(str(here))
+        assert len(rows) >= 200, len(rows)
+        print(f"real data examples={len(rows)}")
+
+    print("test_lora_train OK")
+
+
+if __name__ == "__main__":
+    main()
