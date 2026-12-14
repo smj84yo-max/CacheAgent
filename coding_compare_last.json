@@ -1,0 +1,666 @@
+{
+  "date": "2026-12-14 22:27",
+  "seed": 1797254561,
+  "problems": 8,
+  "bare_pass": 7,
+  "system_pass": 7,
+  "bare_rate": 0.875,
+  "system_rate": 0.875,
+  "diff": 0,
+  "bare_seconds": 140.8,
+  "system_seconds": 163.7,
+  "bare_tokens": 2185,
+  "system_tokens": 2768,
+  "details": [
+    {
+      "family": "문자열 필터",
+      "statement": "함수 solve(s)를 작성하세요. 문자열 s에서 글자 'bgou' 중 하나인 글자를 대소문자 구분 없이 모두 제거하고, 남은 글자를 순서 그대로 이어 붙인 뒤 대문자로 바꿔 반환합니다. 중복 글자도 위치마다 따로 판정합니다.",
+      "skills_injected": [
+        "문자열 글자 단위 추적"
+      ],
+      "principles_injected": 8,
+      "order": [
+        "bare",
+        "system"
+      ],
+      "bare": {
+        "passed": true,
+        "seconds": 9.3,
+        "tokens": 133,
+        "code": "def solve(s):\n    result = []\n    for char in s:\n        if char.lower() not in ['b', 'g', 'o', 'u']:\n            result.append(char)\n    return ''.join(result).upper()",
+        "grade_error": "",
+        "results": [
+          {
+            "got": "WNMDNK",
+            "ok": true
+          },
+          {
+            "got": "FVRQLZC",
+            "ok": true
+          },
+          {
+            "got": "MKVQKEELW",
+            "ok": true
+          },
+          {
+            "got": "FJZID",
+            "ok": true
+          },
+          {
+            "got": "AAEEII",
+            "ok": true
+          }
+        ]
+      },
+      "system": {
+        "passed": true,
+        "seconds": 8.8,
+        "tokens": 115,
+        "code": "def solve(s):\n    result = []\n    for char in s:\n        if char.lower() in 'bgou':\n            continue\n        result.append(char)\n    return ''.join(result).upper()",
+        "grade_error": "",
+        "results": [
+          {
+            "got": "WNMDNK",
+            "ok": true
+          },
+          {
+            "got": "FVRQLZC",
+            "ok": true
+          },
+          {
+            "got": "MKVQKEELW",
+            "ok": true
+          },
+          {
+            "got": "FJZID",
+            "ok": true
+          },
+          {
+            "got": "AAEEII",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "딕셔너리 조건 합",
+      "statement": "함수 solve(d)를 작성하세요. 딕셔너리 d에서 키가 'k'로 시작하고 값이 21 이상인 항목들의 값 합을 반환합니다. 해당 항목이 없으면 0을 반환합니다.",
+      "skills_injected": [],
+      "principles_injected": 8,
+      "order": [
+        "system",
+        "bare"
+      ],
+      "system": {
+        "passed": true,
+        "seconds": 15.5,
+        "tokens": 230,
+        "code": "def solve(d):\n    total = 0\n    for key, value in d.items():\n        if key.startswith('k') and value >= 21:\n            total += value\n    return total",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 176,
+            "ok": true
+          },
+          {
+            "got": 107,
+            "ok": true
+          },
+          {
+            "got": 184,
+            "ok": true
+          },
+          {
+            "got": 175,
+            "ok": true
+          },
+          {
+            "got": 170,
+            "ok": true
+          }
+        ]
+      },
+      "bare": {
+        "passed": true,
+        "seconds": 6.5,
+        "tokens": 92,
+        "code": "def solve(d):\n    total = 0\n    for key, value in d.items():\n        if key.startswith('k') and value >= 21:\n            total += value\n    return total",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 176,
+            "ok": true
+          },
+          {
+            "got": 107,
+            "ok": true
+          },
+          {
+            "got": 184,
+            "ok": true
+          },
+          {
+            "got": 175,
+            "ok": true
+          },
+          {
+            "got": 170,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "쌍 조건 세기",
+      "statement": "함수 solve(xs)를 작성하세요. 리스트 xs에서 i<j인 쌍 (xs[i], xs[j]) 중 두 수의 합을 3로 나눈 나머지가 0인 쌍의 개수를 반환합니다.",
+      "skills_injected": [],
+      "principles_injected": 8,
+      "order": [
+        "bare",
+        "system"
+      ],
+      "bare": {
+        "passed": true,
+        "seconds": 25.9,
+        "tokens": 459,
+        "code": "def solve(xs):\n    count = [0, 0, 0]\n    for num in xs:\n        count[num % 3] += 1\n    \n    # 나머지 0 인 수들끼리의 쌍\n    pairs_0 = count[0] * (count[0] - 1) // 2\n    # 나머지 1 과 2 가 짝이 되는 쌍\n    pairs_1_2 = count[1] * count[2]\n    \n    return pairs_0 + pairs_1_2",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 1,
+            "ok": true
+          },
+          {
+            "got": 12,
+            "ok": true
+          },
+          {
+            "got": 18,
+            "ok": true
+          },
+          {
+            "got": 6,
+            "ok": true
+          },
+          {
+            "got": 9,
+            "ok": true
+          }
+        ]
+      },
+      "system": {
+        "passed": true,
+        "seconds": 25.5,
+        "tokens": 535,
+        "code": "def solve(xs):\n    # 각 숫자의 3의 나머지를 카운트\n    count = [0, 0, 0]\n    for x in xs:\n        count[x % 3] += 1\n    \n    # (0, 0) 쌍의 개수 계산: nC2\n    ans = count[0] * (count[0] - 1) // 2\n    \n    # (1, 2) 쌍의 개수 계산\n    ans += count[1] * count[2]\n    \n    return ans",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 1,
+            "ok": true
+          },
+          {
+            "got": 12,
+            "ok": true
+          },
+          {
+            "got": 18,
+            "ok": true
+          },
+          {
+            "got": 6,
+            "ok": true
+          },
+          {
+            "got": 9,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "정렬 키",
+      "statement": "함수 solve(words)를 작성하세요. 단어 리스트 words를 길이가 긴 것부터, 길이가 같으면 사전순으로 정렬한 새 리스트를 반환합니다. 원본 리스트는 바꾸지 않습니다.",
+      "skills_injected": [],
+      "principles_injected": 8,
+      "order": [
+        "system",
+        "bare"
+      ],
+      "system": {
+        "passed": true,
+        "seconds": 18.8,
+        "tokens": 336,
+        "code": "def solve(words):\n    return sorted(words, key=lambda x: (-len(x), x))",
+        "grade_error": "",
+        "results": [
+          {
+            "got": [
+              "gsenedvk",
+              "vxzjigfm",
+              "wurmwr",
+              "qrlyh",
+              "lrgs",
+              "tzf"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "wcxqib",
+              "yfzxfi",
+              "fykhj",
+              "jzqxe",
+              "tcsn",
+              "ulh"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "hitquly",
+              "mszbrkh",
+              "vjlxln",
+              "veiku",
+              "dsfl",
+              "wc"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "cirwjkrb",
+              "wggvqjba",
+              "gsqdsl",
+              "rnw",
+              "xcw",
+              "gw"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "fzlvuydm",
+              "hlnqmvaw",
+              "tahdrf",
+              "nxn",
+              "dy",
+              "py"
+            ],
+            "ok": true
+          }
+        ]
+      },
+      "bare": {
+        "passed": true,
+        "seconds": 3.8,
+        "tokens": 68,
+        "code": "def solve(words):\n    return sorted(words, key=lambda x: (-len(x), x))",
+        "grade_error": "",
+        "results": [
+          {
+            "got": [
+              "gsenedvk",
+              "vxzjigfm",
+              "wurmwr",
+              "qrlyh",
+              "lrgs",
+              "tzf"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "wcxqib",
+              "yfzxfi",
+              "fykhj",
+              "jzqxe",
+              "tcsn",
+              "ulh"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "hitquly",
+              "mszbrkh",
+              "vjlxln",
+              "veiku",
+              "dsfl",
+              "wc"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "cirwjkrb",
+              "wggvqjba",
+              "gsqdsl",
+              "rnw",
+              "xcw",
+              "gw"
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              "fzlvuydm",
+              "hlnqmvaw",
+              "tahdrf",
+              "nxn",
+              "dy",
+              "py"
+            ],
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "연속 구간 인코딩",
+      "statement": "함수 solve(s)를 작성하세요. 문자열 s를 같은 글자가 연속되는 구간마다 [글자, 개수] 리스트로 만들어 순서대로 반환합니다. 예: 'aaab' -> [['a', 3], ['b', 1]]. 빈 문자열이면 빈 리스트입니다.",
+      "skills_injected": [
+        "문자열 글자 단위 추적"
+      ],
+      "principles_injected": 8,
+      "order": [
+        "bare",
+        "system"
+      ],
+      "bare": {
+        "passed": true,
+        "seconds": 6.9,
+        "tokens": 169,
+        "code": "def solve(s):\n    if not s:\n        return []\n    \n    result = []\n    current_char = s[0]\n    count = 1\n    \n    for char in s[1:]:\n        if char == current_char:\n            count += 1\n        else:\n            result.append([current_char, count])\n            current_char = char\n            count = 1\n    \n    result.append([current_char, count])\n    return result",
+        "grade_error": "",
+        "results": [
+          {
+            "got": [
+              [
+                "a",
+                2
+              ],
+              [
+                "c",
+                2
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "a",
+                1
+              ],
+              [
+                "c",
+                3
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "c",
+                7
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "b",
+                1
+              ],
+              [
+                "c",
+                5
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "c",
+                8
+              ]
+            ],
+            "ok": true
+          }
+        ]
+      },
+      "system": {
+        "passed": true,
+        "seconds": 12.3,
+        "tokens": 333,
+        "code": "def solve(s):\n    if not s:\n        return []\n    \n    result = []\n    current_char = s[0]\n    count = 1\n    \n    for i in range(1, len(s)):\n        if s[i] == current_char:\n            count += 1\n        else:\n            result.append([current_char, count])\n            current_char = s[i]\n            count = 1\n    \n    result.append([current_char, count])\n    return result",
+        "grade_error": "",
+        "results": [
+          {
+            "got": [
+              [
+                "a",
+                2
+              ],
+              [
+                "c",
+                2
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "a",
+                1
+              ],
+              [
+                "c",
+                3
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "c",
+                7
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "b",
+                1
+              ],
+              [
+                "c",
+                5
+              ]
+            ],
+            "ok": true
+          },
+          {
+            "got": [
+              [
+                "c",
+                8
+              ]
+            ],
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "연속 구간 합",
+      "statement": "함수 solve(xs)를 작성하세요. 리스트 xs에서 연속한 3개 원소의 합이 23보다 큰 구간의 개수를 반환합니다. 원소가 3개보다 적으면 0입니다.",
+      "skills_injected": [],
+      "principles_injected": 8,
+      "order": [
+        "system",
+        "bare"
+      ],
+      "system": {
+        "passed": true,
+        "seconds": 11.4,
+        "tokens": 233,
+        "code": "def solve(xs):\n    if len(xs) < 3:\n        return 0\n    \n    count = 0\n    for i in range(len(xs) - 2):\n        if xs[i] + xs[i+1] + xs[i+2] > 23:\n            count += 1\n            \n    return count",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 2,
+            "ok": true
+          },
+          {
+            "got": 5,
+            "ok": true
+          },
+          {
+            "got": 1,
+            "ok": true
+          },
+          {
+            "got": 6,
+            "ok": true
+          },
+          {
+            "got": 5,
+            "ok": true
+          }
+        ]
+      },
+      "bare": {
+        "passed": true,
+        "seconds": 11.4,
+        "tokens": 170,
+        "code": "def solve(xs):\n    if len(xs) < 3:\n        return 0\n    \n    count = 0\n    for i in range(len(xs) - 2):\n        if xs[i] + xs[i+1] + xs[i+2] > 23:\n            count += 1\n            \n    return count",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 2,
+            "ok": true
+          },
+          {
+            "got": 5,
+            "ok": true
+          },
+          {
+            "got": 1,
+            "ok": true
+          },
+          {
+            "got": 6,
+            "ok": true
+          },
+          {
+            "got": 5,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "빈도·동률 규칙",
+      "statement": "함수 solve(xs)를 작성하세요. 비어 있지 않은 정수 리스트 xs에서 가장 자주 나오는 값을 반환합니다. 동률이면 더 작은 값을 반환합니다.",
+      "skills_injected": [],
+      "principles_injected": 8,
+      "order": [
+        "bare",
+        "system"
+      ],
+      "bare": {
+        "passed": true,
+        "seconds": 23.9,
+        "tokens": 326,
+        "code": "from collections import Counter\n\ndef solve(xs):\n    if not xs:\n        return None\n    \n    counts = Counter(xs)\n    max_count = max(counts.values())\n    \n    # 가장 높은 빈도를 가진 모든 값들\n    candidates = [num for num, count in counts.items() if count == max_count]\n    \n    # 동률일 때 가장 작은 값 반환\n    return min(candidates)",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 4,
+            "ok": true
+          },
+          {
+            "got": 6,
+            "ok": true
+          },
+          {
+            "got": 2,
+            "ok": true
+          },
+          {
+            "got": 2,
+            "ok": true
+          },
+          {
+            "got": 1,
+            "ok": true
+          }
+        ]
+      },
+      "system": {
+        "passed": true,
+        "seconds": 17.4,
+        "tokens": 218,
+        "code": "from collections import Counter\n\ndef solve(xs):\n    # 빈도수 계산\n    counts = Counter(xs)\n    \n    # 최대 빈도수 찾기\n    max_freq = max(counts.values())\n    \n    # 최대 빈도수를 가진 모든 숫자 추출\n    most_frequent = [num for num, freq in counts.items() if freq == max_freq]\n    \n    # 동률일 경우 더 작은 값 반환\n    return min(most_frequent)",
+        "grade_error": "",
+        "results": [
+          {
+            "got": 4,
+            "ok": true
+          },
+          {
+            "got": 6,
+            "ok": true
+          },
+          {
+            "got": 2,
+            "ok": true
+          },
+          {
+            "got": 2,
+            "ok": true
+          },
+          {
+            "got": 1,
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "family": "논리식 평가",
+      "statement": "함수 solve(expr)를 작성하세요. expr는 '1', '0', 'AND', 'OR', 'NOT'이 공백으로 구분된 논리식입니다. NOT은 바로 뒤 값 하나에만 적용되고, AND가 OR보다 먼저 계산됩니다. 결과로 정수 1 또는 0을 반환합니다.",
+      "skills_injected": [],
+      "principles_injected": 8,
+      "order": [
+        "system",
+        "bare"
+      ],
+      "system": {
+        "passed": false,
+        "seconds": 54.0,
+        "tokens": 768,
+        "code": "주어진 규칙에 따라 논리식을 파싱하고 계산하는 Python 코드를 작성합니다.\n\n**중간 과정:**\n1. **입력 파싱**: `expr` 문자열을 공백으로 나누어 리스트로 변환합니다.\n2. **연산자 우선순위 처리**: AND 가 OR 보다 우선순위가 높으므로, 먼저 AND 연산을 수행한 후 OR 연산을 수행합니다. 이를 위해 두 개의 단계로 나누어 처리합니다.\n   - **AND 단계**: 리스트를 순회하며 `AND` 연산자를 발견하면, 그 앞뒤 값을 AND 연산한 결과로 대체합니다.\n   - **OR 단계**: AND 단계가 완료된 리스트를 다시 순회하며 `OR` 연산자를 발견하면, 그 앞뒤 값을 OR 연산한 결과로 대체합니다.\n3. **NOT 연산 처리**: NOT 은 연산자 우선순위와 무관하게 바로 뒤의 값에 적용됩니다. 파싱 단계나 초기 처리 단계에서 `NOT` 뒤에 있는 값을 반전 (`1-값`) 하여 리스트에 다시 넣거나, 순회 시 즉시 처리하는 방식이 효율적입니다. 여기서는 파싱 시 `NOT`을 발견하면 바로 뒤 값을 반전시켜 리스트에 `1` 또는 `0`으로 대체하는 방식을 사용합니다.\n4. **최종 계산**: 모든 연산자가 처리된 후 리스트에는 `1` 또는 `0`만 남게 되므로, 그 값을 반환합니다.\n\n```python\ndef solve(expr):\n    # 입력 문자열을 리스트로 변환\n    tokens = expr.split()\n    \n    # 1. NOT 연산 처리 (우선순위와 무관하게 바로 적용)\n    # NOT 은 다음 값을 반전시킵니다.\n    processed_tokens = []\n    i = 0\n    while i < len(tokens):\n        if tokens[i] == 'NOT':\n            val = int(tokens[i+1])\n            processed_tokens.append(1 - val) # 1 -> 0, 0 -> 1\n            i += 2\n        else:\n            processed_tokens.append(tokens[i])\n            i += 1\n    \n    # 2. AND 연산 처리 (AND 가 OR 보다 우선)\n    # AND 연산자를 찾아 앞뒤 값을 계산하고 리스트에서 제거\n    while 'AND' in processed_tokens:\n        idx = processed_tokens.index('AND')\n        left = processed_tokens[idx-1]\n        right = processed_tokens[idx+1]\n        res = 1 if (int(left) == 1 and int(right) == 1) else 0\n        # AND 연산자 제거하고 결과물 두 개로 교체\n        processed_tokens = processed_tokens[:idx-1] + [res, res] + processed_tokens[idx+2:]\n        # 실제로는 [left, AND, right] -> [res] 로 줄여야 하지만, \n        # 여기서는 논리적으로 [res] 하나로 합쳐야 하므로 다시 조정\n        # 더 명확한 방식: 인덱스를 추적하며 교체\n        pass\n\n    # 위 while 로직이 복잡할 수 있으므로, 더 직관적인 단일 패스 또는 반복 패스 사용\n    # AND 우선 처리를 위해 반복적으로 스캔\n    while 'AND' in processed_tokens:\n        idx = processed_tokens.index('AND')\n        left = processed_tokens[idx-1]\n        right = processed_tokens[idx+1]\n        res = 1 if (int(left) == 1 and int(right) == 1) else 0\n        # [left, AND, right] 를 [res] 로 대체\n        processed",
+        "grade_error": "File \"<string>\", line 4\n    주어진 규칙에 따라 논리식을 파싱하고 계산하는 Python 코드를 작성합니다.\n        ^^^\nSyntaxError: invalid syntax",
+        "results": []
+      },
+      "bare": {
+        "passed": false,
+        "seconds": 53.0,
+        "tokens": 768,
+        "code": "주어진 규칙에 따라 논리식을 평가하는 Python 코드를 작성하겠습니다.\n\n### 구현 규칙 분석\n1. **입력**: 공백으로 구분된 문자열 리스트 (예: `['1', '0', 'AND']`).\n2. **연산자 우선순위**: `AND` > `OR`.\n3. **NOT**: 바로 뒤의 값 하나에만 적용됨.\n4. **값**: '1' 또는 '0'.\n5. **출력**: 정수 `1` 또는 `0`.\n\n### 구현 전략\n1. **NOT 처리**: `NOT` 연산자가 있으면, 그 뒤에 있는 값을 반전 (`1-값`) 하고 리스트에서 제거합니다.\n2. **AND 처리**: `AND` 연산자가 있으면, 우선순위가 높으므로 먼저 계산합니다. 인접한 두 값을 `AND` 연산하고 하나로 합칩니다.\n3. **OR 처리**: 남은 연산자는 `OR`이므로 순서대로 계산합니다.\n4. **반복**: 리스트가 길어질 때까지 위 과정을 반복하거나, 우선순위를 고려하여 단계별로 줄여나갑니다.\n\n### 단계별 예시 (추상적)\n- 입력: `['NOT', '1', 'AND', '0']`\n- NOT 처리: `['0', 'AND', '0']` (NOT 1 -> 0)\n- AND 처리: `['0']` (0 AND 0 -> 0)\n- 결과: `0`\n\n### 최종 코드\n```python\ndef solve(expr):\n    # 입력을 리스트로 변환 (이미 리스트 형태일 수도 있음)\n    tokens = list(expr)\n    \n    # NOT 연산자 처리\n    # NOT 은 바로 뒤 값 하나에만 적용되므로, 왼쪽에서 오른쪽으로 탐색하며 처리\n    i = 0\n    while i < len(tokens):\n        if tokens[i] == 'NOT':\n            if i + 1 < len(tokens):\n                val = tokens[i + 1]\n                # '1' 이면 '0', '0' 이면 '1' 로 변경\n                new_val = '0' if val == '1' else '1'\n                # NOT 과 다음 값을 제거하고 새로운 값을 삽입\n                tokens = tokens[:i] + [new_val] + tokens[i+2:]\n                # 인덱스는 그대로 유지 (새 값이 현재 위치 i 에 들어옴)\n                # 하지만 NOT 이 제거되었으므로 i 는 증가하지 않아도 됨 (다음 반복에서 확인)\n                # 실제로는 NOT 이 사라지므로 i 는 그대로 두고 다음 반복에서 다시 확인하거나\n                # 더 간단하게: NOT 처리 후 리스트를 다시 스캔하는 방식이 안전함.\n                # 여기서는 NOT 처리 후 리스트를 재구성하고 루프를 다시 돌림.\n                break # NOT 처리 후 다시 시작\n            else:\n                # NOT 뒤에 값이 없는 경우 (잘못된 입력) 무시하거나 에러 처리\n                # 문제에서는 유효한 입력이라고 가정\n                i += 1\n        else:\n            i += 1\n    \n    # NOT 처리를 위해 다시 리스트를 스캔하는 함수로 분리하거나 반복문 구조 조정\n    # 더 명확한 로직: NOT 을 먼저 모두 처리한 후, AND, OR 순서로 처리\n    \n    # 다시 초기화\n    tokens = list(expr)\n    \n    # 1. NOT 처리\n    # NOT 은 항상 두 번째 요소여야 함 (NOT val)\n    # 리스트에서 NOT 을 찾아서 제거하고 다음 값을 반전\n    while 'NOT'",
+        "grade_error": "File \"<string>\", line 4\n    주어진 규칙에 따라 논리식을 평가하는 Python 코드를 작성하겠습니다.\n        ^^^\nSyntaxError: invalid syntax",
+        "results": []
+      }
+    }
+  ]
+}

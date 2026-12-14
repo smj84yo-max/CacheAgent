@@ -665,6 +665,93 @@ def test_understand_round_coach_retest_and_quarantine():
     print("understand coach/retest/quarantine ok")
 
 
+def test_understand_prioritizes_failed_and_second_coaching():
+    graph = fake_graph()
+    graph["nodes"] += [
+        {"id": "fresh", "label": "새 원리", "kind": "개념",
+         "desc": "아직 안 푼 원리", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": False},
+        {"id": "combo", "label": "조합 원리", "kind": "개념",
+         "desc": "코칭 후 재시험까지 틀린 원리", "problem": "1+1=2",
+         "angle": "절차 단계", "verified": False, "understood": False,
+         "coaching_notes": [{"text": "1차 코칭", "question": "옛 문제1"}],
+         "understanding": {"history": [
+             {"question": "옛 문제1", "answer": "틀린답",
+              "verdict": "틀림", "phase": "first",
+              "date": "2026-12-14T21:55:00"},
+             {"question": "옛 문제2", "answer": "틀린답",
+              "verdict": "틀림", "phase": "retest",
+              "date": "2026-12-14T21:58:00"}]}},
+        {"id": "xorlike", "label": "확인실패 원리", "kind": "개념",
+         "desc": "첫 문제 통과 후 확인 문제 실패, 코칭 없음",
+         "problem": "1+1=2", "angle": "절차 단계",
+         "verified": False, "understood": False,
+         "understanding": {"history": [
+             {"question": "옛 문제3", "answer": "맞는답",
+              "verdict": "맞음", "phase": "first",
+              "date": "2026-12-14T21:45:00"},
+             {"question": "옛 문제4", "answer": "틀린답",
+              "verdict": "틀림", "phase": "confirm",
+              "date": "2026-12-14T21:48:00"}]}},
+    ]
+    # 실패 노드 2개가 새 원리보다 먼저 뽑혀야 한다
+    picked = [n["label"] for n in
+              synapse.understand_candidates(graph, "1+1=2", 2)]
+    assert set(picked) == {"조합 원리", "확인실패 원리"}, picked
+
+    def fake_big(prompt):
+        if "이해 문제 출제" in prompt:
+            label = "조합 원리" if "조합 원리" in prompt else "확인실패 원리"
+            avoid = prompt.split("이미 낸 문제:")[1]
+            n = avoid.count("새 문제") + 1
+            return json.dumps(
+                {"valid": True, "desc_correct": True,
+                 "question": f"{label} 새 문제{n}",
+                 "rubric": ["핵심"], "answer_key": "요지"},
+                ensure_ascii=False)
+        if "이해 답 채점" in prompt:
+            verdict = "맞음" if "맞는답" in prompt else "틀림"
+            return json.dumps({"verdict": verdict, "reason": "이유"},
+                              ensure_ascii=False)
+        if "원리 코칭" in prompt:
+            return "2차 코칭: 왜 틀렸는지와 정의, 예시와 반례"
+        raise AssertionError(prompt[:50])
+
+    def fake_small(prompt):
+        # 조합 원리는 이번 라운드 첫 재시험도 틀리고 2차 코칭 뒤 맞힌다
+        if "조합 원리 새 문제1" in prompt:
+            return "틀린답"
+        return "맞는답"
+
+    result = synapse.understand_round(graph, "1+1=2", 2,
+                                      fake_small, fake_big)
+    assert result["attempted"] == 2 and result["valid"] == 2, result
+    # 재시험만 했으므로 처음 보는 문제 비율은 측정하지 않는다
+    assert result["first_attempted"] == 0, result
+    assert result["first_pass_rate"] is None, result
+    # 조합 2차 코칭 1 + 확인실패 사전 코칭 1
+    assert result["coaching_count"] == 2, result
+    # 재시험 문제 단위 집계: 조합 2개(틀림·맞음) + 확인실패 1개(맞음)
+    assert result["retest_attempted"] == 3, result
+    assert result["retest_pass"] == 2, result
+    assert result["understood_after"] == 2, result
+    by_label = {n["label"]: n for n in graph["nodes"]}
+    assert len(by_label["조합 원리"]["coaching_notes"]) == 2
+    assert by_label["확인실패 원리"]["coaching_notes"]
+    assert by_label["새 원리"].get("understanding") is None
+    print("understand prioritize failed/second coaching ok")
+
+
+def test_harvest_inverse_prompt_bans_invented_terms():
+    graph = fake_graph()
+    angle, guide = [a for a in synapse.HARVEST_ANGLES
+                    if a[0] == "역문제"][0]
+    prompt = synapse.build_harvest_prompt(
+        graph, "1+1=2", graph["nodes"][0], angle, guide, 40)
+    assert "역산술적 분해" in prompt and "지어낸 역~ 용어 금지" in prompt
+    print("harvest inverse prompt ban ok")
+
+
 if __name__ == "__main__":
     test_expand_adds_and_attaches()
     test_parse_failure_is_coaching_candidate()
@@ -687,4 +774,6 @@ if __name__ == "__main__":
     test_harvest_problem_mass_adds_and_counts()
     test_harvest_no_growth_is_failure()
     test_understand_round_coach_retest_and_quarantine()
+    test_understand_prioritizes_failed_and_second_coaching()
+    test_harvest_inverse_prompt_bans_invented_terms()
     print("test_synapse all passed")

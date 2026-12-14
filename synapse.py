@@ -53,7 +53,9 @@ HARVEST_ANGLES = [
     ("경계", "어디까지 성립하고 어디서 깨지는지, 극단·특수 경우"),
     ("반례", "성립하지 않는 구체적 사례와 그 이유"),
     ("변형", "식·조건·숫자를 바꾼 응용 문제와 그 원리"),
-    ("역문제", "결과에서 거꾸로 묻는 문제와 그 원리"),
+    ("역문제", "결과에서 거꾸로 묻는 문제와 그 원리. 역산술적 분해·"
+     "역구성·역분해처럼 실제로 쓰이지 않는 지어낸 역~ 용어 금지, "
+     "뺄셈·역연산·역함수처럼 실재하는 개념만"),
     ("다른 분야 적용", "다른 분야·실생활·코딩에 옮겨 쓴 사례"),
     ("절차 단계", "적용·계산·판단하는 단계, 규칙, 흔한 실수 지점"),
     ("흔한 오해", "자주 틀리는 생각과 왜 틀렸는지"),
@@ -1137,29 +1139,40 @@ def build_coaching_prompt(problem_label, node, question, rubric,
 
 
 def understand_candidates(graph, problem_label, count):
-    """각도 그룹을 돌아가며 연결 많은 노드부터. 이해됨·격리·기원류 제외."""
+    """코칭 받고도 실패해 남은 노드를 먼저 재시험하고, 그다음 각도
+    그룹을 돌아가며 연결 많은 새 노드를 고른다. 이해됨·격리·기원류 제외.
+    실패 노드를 attempts 정렬로 뒤로 미루면 코칭이 방치된다
+    (2026-12-14 이해 4라운드 실측: 논리 게이트 조합·XOR 적용)."""
     degree = {}
     for e in graph["edges"]:
         degree[e["from"]] = degree.get(e["from"], 0) + 1
         degree[e["to"]] = degree.get(e["to"], 0) + 1
-    groups = {}
+    pending, groups = [], {}
     for n in problem_nodes(graph, problem_label):
         if n.get("understood") or n.get("quarantined"):
+            continue
+        hist = n.get("understanding", {}).get("history", [])
+        if hist:
+            # 이미 문제를 풀어봤지만 이해됨이 아닌 노드 = 재시험 대기.
+            # 각도가 없어도(씨앗 노드) 방치하지 않는다.
+            last_date = hist[-1].get("date", "")
+            pending.append((last_date, -degree.get(n["id"], 0),
+                            n["label"], n))
             continue
         angle = n.get("angle") or n.get("category") or ""
         if angle not in UNDERSTAND_GROUP_ORDER:
             continue
-        attempts = len(n.get("understanding", {}).get("history", []))
-        groups.setdefault(angle, []).append((attempts, -degree.get(n["id"], 0),
+        groups.setdefault(angle, []).append((-degree.get(n["id"], 0),
                                               n["label"], n))
+    pending.sort(key=lambda t: t[:3])
+    picked = [t[3] for t in pending[:count]]
     for angle in groups:
-        groups[angle].sort(key=lambda t: t[:3])
-    picked = []
+        groups[angle].sort(key=lambda t: t[:2])
     while len(picked) < count:
         progressed = False
         for angle in UNDERSTAND_GROUP_ORDER:
             if groups.get(angle) and len(picked) < count:
-                picked.append(groups[angle].pop(0)[3])
+                picked.append(groups[angle].pop(0)[2])
                 progressed = True
         if not progressed:
             break
@@ -1210,85 +1223,98 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
             "date": datetime.datetime.now().isoformat(timespec="seconds")})
         return text
 
+    def all_coaching(node):
+        texts = [c.get("text", "") for c in node.get("coaching_notes", [])
+                 if c.get("text")]
+        return "\n\n".join(texts) or None
+
     for node in understand_candidates(graph, problem_label, count):
         hist = node.setdefault("understanding", {}).setdefault("history", [])
         avoid = [h["question"] for h in hist if h.get("question")]
         base = len(hist)
-        detail = {"label": node["label"], "angle": node.get("angle", "")}
+        returning = base > 0
+        detail = {"label": node["label"], "angle": node.get("angle", ""),
+                  "returning": returning,
+                  "prior_coaching": len(node.get("coaching_notes", [])),
+                  "coaching_events": 0, "retest_verdicts": []}
         try:
-            q1 = ask_question(node, UNDERSTAND_ANGLES[
-                (base * 2) % len(UNDERSTAND_ANGLES)], avoid)
-            if not q1.get("valid"):
-                node["quarantined"] = True
-                node["understanding"]["invalid_reason"] = q1.get("reason", "")
-                detail.update({"valid": False,
-                               "invalid_reason": q1.get("reason", "")})
-                details.append(detail)
-                if on_node is not None:
-                    on_node(detail)
-                continue
-            if not q1.get("question"):
-                raise RuntimeError("출제 문제 없음")
-            detail["valid"] = True
-            detail["desc_correct"] = q1.get("desc_correct")
-            answer1, grade1 = solve_and_grade(node, q1)
-            entry = {"question": q1["question"], "answer": answer1[:2000],
-                     "verdict": grade1["verdict"],
-                     "reason": grade1.get("reason", ""), "phase": "first",
-                     "date": datetime.datetime.now().isoformat(
-                         timespec="seconds")}
-            hist.append(entry)
-            detail["first_verdict"] = grade1["verdict"]
-            coaching_text = None
-            if grade1["verdict"] != "맞음":
-                coaching_text = coach(node, q1, answer1, grade1)
-                detail["coached"] = True
-            q2 = ask_question(node, UNDERSTAND_ANGLES[
-                (base * 2 + 1) % len(UNDERSTAND_ANGLES)],
-                avoid + [q1["question"]])
-            if not q2.get("valid") or not q2.get("question"):
-                raise RuntimeError("재시험 출제 실패")
-            if normalize_label(q2["question"]) == \
-                    normalize_label(q1["question"]):
-                raise RuntimeError("재시험 문제가 첫 문제와 같음")
-            answer2, grade2 = solve_and_grade(node, q2, coaching_text)
-            phase = "retest" if coaching_text else "confirm"
-            hist.append({"question": q2["question"],
-                         "answer": answer2[:2000],
-                         "verdict": grade2["verdict"],
-                         "reason": grade2.get("reason", ""),
-                         "phase": phase,
-                         "date": datetime.datetime.now().isoformat(
-                             timespec="seconds")})
-            detail[phase + "_verdict"] = grade2["verdict"]
-            if grade2["verdict"] == "맞음":
-                node["understood"] = True
-            elif phase == "confirm":
-                # 첫 문제만 맞고 확인 문제에서 틀리면 얕은 이해다
-                # (2026-12-14 XOR 실측). 코칭 없이 끝내지 않고
-                # 코칭을 저장한 뒤 또 다른 새 문제로 재시험한다.
-                coaching_text = coach(node, q2, answer2, grade2)
-                detail["coached"] = True
-                q3 = ask_question(node, UNDERSTAND_ANGLES[
-                    (base * 2 + 2) % len(UNDERSTAND_ANGLES)],
-                    avoid + [q1["question"], q2["question"]])
-                if not q3.get("valid") or not q3.get("question"):
-                    raise RuntimeError("확인 실패 재시험 출제 실패")
-                if normalize_label(q3["question"]) in (
-                        normalize_label(q1["question"]),
-                        normalize_label(q2["question"])):
-                    raise RuntimeError("재시험 문제가 이전 문제와 같음")
-                answer3, grade3 = solve_and_grade(node, q3, coaching_text)
-                hist.append({"question": q3["question"],
-                             "answer": answer3[:2000],
-                             "verdict": grade3["verdict"],
-                             "reason": grade3.get("reason", ""),
-                             "phase": "retest",
+            coaching_text = all_coaching(node)
+            if returning and not coaching_text:
+                # 확인 문제 실패 후 코칭 없이 남은 노드(XOR 실측)는
+                # 마지막 실패를 근거로 코칭부터 저장하고 재시험한다.
+                last_fail = next((h for h in reversed(hist)
+                                  if h.get("verdict") != "맞음"), None)
+                if last_fail is not None:
+                    coach(node,
+                          {"question": last_fail.get("question", ""),
+                           "rubric": ["원리의 왜·전제·경계 설명"]},
+                          last_fail.get("answer", ""),
+                          {"reason": last_fail.get("reason", "")})
+                    detail["coaching_events"] += 1
+                    detail["coached"] = True
+                    detail["pre_coached"] = True
+                    coaching_text = all_coaching(node)
+            phase = "retest" if returning else "first"
+            asked = 0
+            # 노드당 새 문제 최대 3개: 첫 실패→코칭→재시험 실패→
+            # 2차 코칭→또 다른 새 문제까지 한 라운드에서 잇는다.
+            while asked < 3:
+                qobj = ask_question(
+                    node, UNDERSTAND_ANGLES[(base + asked)
+                                            % len(UNDERSTAND_ANGLES)],
+                    avoid)
+                if not qobj.get("valid"):
+                    if asked == 0 and not returning:
+                        node["quarantined"] = True
+                        node["understanding"]["invalid_reason"] = \
+                            qobj.get("reason", "")
+                        detail.update(
+                            {"valid": False,
+                             "invalid_reason": qobj.get("reason", "")})
+                        break
+                    raise RuntimeError("재시험 출제에서 원리 무효 판정")
+                if not qobj.get("question"):
+                    raise RuntimeError("출제 문제 없음")
+                if normalize_label(qobj["question"]) in {
+                        normalize_label(q) for q in avoid}:
+                    raise RuntimeError("새 문제가 이전 문제와 같음")
+                detail["valid"] = True
+                detail["desc_correct"] = qobj.get("desc_correct")
+                answer, grade = solve_and_grade(
+                    node, qobj,
+                    coaching_text if phase == "retest" else None)
+                hist.append({"question": qobj["question"],
+                             "answer": answer[:2000],
+                             "verdict": grade["verdict"],
+                             "reason": grade.get("reason", ""),
+                             "phase": phase,
                              "date": datetime.datetime.now().isoformat(
                                  timespec="seconds")})
-                detail["retest_verdict"] = grade3["verdict"]
-                if grade3["verdict"] == "맞음":
+                avoid.append(qobj["question"])
+                asked += 1
+                if phase == "first":
+                    detail["first_verdict"] = grade["verdict"]
+                elif phase == "confirm":
+                    detail["confirm_verdict"] = grade["verdict"]
+                else:
+                    detail["retest_verdicts"].append(grade["verdict"])
+                    detail["retest_verdict"] = grade["verdict"]
+                if grade["verdict"] == "맞음":
+                    if phase == "first":
+                        # 서로 다른 새 문제 2개 통과해야 이해됨이다.
+                        phase = "confirm"
+                        continue
                     node["understood"] = True
+                    break
+                if asked >= 3:
+                    break
+                # 틀리면 코칭(재시험 실패면 2차 코칭)을 시냅스에
+                # 저장하고 또 다른 새 문제로 재시험한다.
+                coach(node, qobj, answer, grade)
+                detail["coaching_events"] += 1
+                detail["coached"] = True
+                coaching_text = all_coaching(node)
+                phase = "retest"
             detail["understood"] = bool(node.get("understood"))
         except Exception as exc:  # 한 노드 실패로 라운드를 잃지 않는다
             failures.append({"label": node["label"],
@@ -1300,22 +1326,26 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
 
     after = problem_stats(graph, problem_label)
     valid = [d for d in details if d.get("valid")]
-    first_pass = sum(1 for d in valid if d.get("first_verdict") == "맞음")
-    retests = [d for d in valid if "retest_verdict" in d]
-    retest_pass = sum(1 for d in retests
-                      if d["retest_verdict"] == "맞음")
+    first_attempted = [d for d in valid if "first_verdict" in d]
+    first_pass = sum(1 for d in first_attempted
+                     if d["first_verdict"] == "맞음")
+    retest_verdicts = [v for d in valid
+                       for v in d.get("retest_verdicts", [])]
+    retest_pass = sum(1 for v in retest_verdicts if v == "맞음")
     summary = {
         "problem": problem_label, "attempted": len(details),
         "valid": len(valid),
         "invalid_quarantined": sum(1 for d in details
                                    if d.get("valid") is False),
+        "first_attempted": len(first_attempted),
         "first_pass": first_pass,
-        "first_pass_rate": (round(first_pass / len(valid), 3)
-                            if valid else None),
-        "coaching_count": sum(1 for d in valid if d.get("coached")),
-        "retest_attempted": len(retests), "retest_pass": retest_pass,
-        "retest_pass_rate": (round(retest_pass / len(retests), 3)
-                             if retests else None),
+        "first_pass_rate": (round(first_pass / len(first_attempted), 3)
+                            if first_attempted else None),
+        "coaching_count": sum(d.get("coaching_events", 0) for d in valid),
+        "retest_attempted": len(retest_verdicts),
+        "retest_pass": retest_pass,
+        "retest_pass_rate": (round(retest_pass / len(retest_verdicts), 3)
+                             if retest_verdicts else None),
         "understood_before": before["understood_nodes"],
         "understood_after": after["understood_nodes"],
         "big_calls": big_calls, "failures": failures, "details": details,
@@ -1325,7 +1355,8 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
     graph.setdefault("understanding_log", []).append({
         k: summary[k] for k in
         ("date", "problem", "attempted", "valid", "invalid_quarantined",
-         "first_pass", "first_pass_rate", "coaching_count",
+         "first_attempted", "first_pass", "first_pass_rate",
+         "coaching_count",
          "retest_attempted", "retest_pass", "retest_pass_rate",
          "understood_before", "understood_after", "big_calls",
          "failures", "details")})
