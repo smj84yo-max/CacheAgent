@@ -1197,6 +1197,19 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
             raise RuntimeError("채점 JSON 파싱 실패")
         return answer, grade
 
+    def coach(node, qobj, answer, grade):
+        text = big(build_coaching_prompt(
+            problem_label, node, qobj["question"],
+            qobj.get("rubric", []), answer,
+            grade.get("reason", ""))).strip()
+        if not text:
+            raise RuntimeError("코칭 빈 응답")
+        node.setdefault("coaching_notes", []).append({
+            "text": text[:4000],
+            "question": qobj["question"],
+            "date": datetime.datetime.now().isoformat(timespec="seconds")})
+        return text
+
     for node in understand_candidates(graph, problem_label, count):
         hist = node.setdefault("understanding", {}).setdefault("history", [])
         avoid = [h["question"] for h in hist if h.get("question")]
@@ -1228,17 +1241,7 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
             detail["first_verdict"] = grade1["verdict"]
             coaching_text = None
             if grade1["verdict"] != "맞음":
-                coaching_text = big(build_coaching_prompt(
-                    problem_label, node, q1["question"],
-                    q1.get("rubric", []), answer1,
-                    grade1.get("reason", ""))).strip()
-                if not coaching_text:
-                    raise RuntimeError("코칭 빈 응답")
-                node.setdefault("coaching_notes", []).append({
-                    "text": coaching_text[:4000],
-                    "question": q1["question"],
-                    "date": datetime.datetime.now().isoformat(
-                        timespec="seconds")})
+                coaching_text = coach(node, q1, answer1, grade1)
                 detail["coached"] = True
             q2 = ask_question(node, UNDERSTAND_ANGLES[
                 (base * 2 + 1) % len(UNDERSTAND_ANGLES)],
@@ -1260,6 +1263,32 @@ def understand_round(graph, problem_label, count, small_fn, big_fn,
             detail[phase + "_verdict"] = grade2["verdict"]
             if grade2["verdict"] == "맞음":
                 node["understood"] = True
+            elif phase == "confirm":
+                # 첫 문제만 맞고 확인 문제에서 틀리면 얕은 이해다
+                # (2026-12-14 XOR 실측). 코칭 없이 끝내지 않고
+                # 코칭을 저장한 뒤 또 다른 새 문제로 재시험한다.
+                coaching_text = coach(node, q2, answer2, grade2)
+                detail["coached"] = True
+                q3 = ask_question(node, UNDERSTAND_ANGLES[
+                    (base * 2 + 2) % len(UNDERSTAND_ANGLES)],
+                    avoid + [q1["question"], q2["question"]])
+                if not q3.get("valid") or not q3.get("question"):
+                    raise RuntimeError("확인 실패 재시험 출제 실패")
+                if normalize_label(q3["question"]) in (
+                        normalize_label(q1["question"]),
+                        normalize_label(q2["question"])):
+                    raise RuntimeError("재시험 문제가 이전 문제와 같음")
+                answer3, grade3 = solve_and_grade(node, q3, coaching_text)
+                hist.append({"question": q3["question"],
+                             "answer": answer3[:2000],
+                             "verdict": grade3["verdict"],
+                             "reason": grade3.get("reason", ""),
+                             "phase": "retest",
+                             "date": datetime.datetime.now().isoformat(
+                                 timespec="seconds")})
+                detail["retest_verdict"] = grade3["verdict"]
+                if grade3["verdict"] == "맞음":
+                    node["understood"] = True
             detail["understood"] = bool(node.get("understood"))
         except Exception as exc:  # 한 노드 실패로 라운드를 잃지 않는다
             failures.append({"label": node["label"],

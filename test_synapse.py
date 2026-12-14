@@ -603,8 +603,13 @@ def test_understand_round_coach_retest_and_quarantine():
                 return json.dumps({"valid": False, "reason": "지어낸 이름"},
                                   ensure_ascii=False)
             label = "자리올림" if "자리올림" in prompt else "경계 사례"
-            second = f"{label} 첫 문제" in prompt.split("이미 낸 문제:")[1]
-            q = f"{label} {'둘째' if second else '첫'} 문제"
+            avoid = prompt.split("이미 낸 문제:")[1]
+            if f"{label} 둘째 문제" in avoid:
+                q = f"{label} 셋째 문제"
+            elif f"{label} 첫 문제" in avoid:
+                q = f"{label} 둘째 문제"
+            else:
+                q = f"{label} 첫 문제"
             return json.dumps(
                 {"valid": True, "desc_correct": True, "question": q,
                  "rubric": ["핵심"], "answer_key": "요지"},
@@ -621,6 +626,9 @@ def test_understand_round_coach_retest_and_quarantine():
         small_prompts.append(prompt)
         if "자리올림" in prompt and "관련 시냅스" not in prompt:
             return "틀린답"
+        # 경계 사례는 첫 문제 통과 후 확인 문제에서 틀린다 (XOR 실측 재현)
+        if "경계 사례 둘째 문제" in prompt:
+            return "틀린답"
         return "맞는답"
 
     result = synapse.understand_round(graph, "1+1=2", 3,
@@ -628,8 +636,9 @@ def test_understand_round_coach_retest_and_quarantine():
     assert result["attempted"] == 3 and result["valid"] == 2, result
     assert result["invalid_quarantined"] == 1, result
     assert result["first_pass"] == 1 and result["first_pass_rate"] == 0.5
-    assert result["coaching_count"] == 1, result
-    assert result["retest_attempted"] == 1 and result["retest_pass"] == 1
+    # 자리올림 첫 실패 코칭 1 + 경계 사례 확인 실패 코칭 1
+    assert result["coaching_count"] == 2, result
+    assert result["retest_attempted"] == 2 and result["retest_pass"] == 2
     assert result["retest_pass_rate"] == 1.0
     assert result["understood_before"] == 0
     assert result["understood_after"] == 2, result
@@ -637,7 +646,11 @@ def test_understand_round_coach_retest_and_quarantine():
     assert by_label["자리올림"]["understood"] is True
     assert by_label["자리올림"]["coaching_notes"], by_label["자리올림"]
     assert by_label["경계 사례"]["understood"] is True
-    assert "coaching_notes" not in by_label["경계 사례"]
+    # 확인 문제 실패도 코칭을 저장하고 새 문제 재시험을 거쳐야 한다
+    assert by_label["경계 사례"]["coaching_notes"]
+    edge_hist = by_label["경계 사례"]["understanding"]["history"]
+    assert [h["phase"] for h in edge_hist] == ["first", "confirm", "retest"]
+    assert len({h["question"] for h in edge_hist}) == 3
     assert by_label["지어낸 인물"]["quarantined"] is True
     # 첫 풀이에는 노드 설명·코칭이 들어가지 않고, 재시험에만 코칭이 들어간다
     assert "넘친 몫" not in small_prompts[0]
