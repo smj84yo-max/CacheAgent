@@ -113,24 +113,35 @@ def main():
     parser.add_argument("--graph", default="synapse_sample.json")
     parser.add_argument("--out", default="lora_train.jsonl")
     parser.add_argument("--manifest", default="lora_data_manifest.json")
+    parser.add_argument("--collected", default="lora_collected.jsonl",
+                        help="lora_collect.py가 검증 통과분만 모은 파일")
     args = parser.parse_args()
 
     graph = json.loads(Path(args.graph).read_text(encoding="utf-8"))
     examples, rejected = build_examples(graph)
+    collected = []
+    if Path(args.collected).exists():
+        collected = [json.loads(ln) for ln in
+                     Path(args.collected).read_text(encoding="utf-8").splitlines()
+                     if ln.strip()]
     reasons = {}
     for item in rejected:
         reasons[item["reason"]] = reasons.get(item["reason"], 0) + 1
+    total = len(examples) + len(collected)
     manifest = {
-        "examples": len(examples),
+        "examples": total,
+        "from_understanding": len(examples),
+        "from_collected": len(collected),
         "rejected": len(rejected),
         "rejected_reasons": reasons,
         "labels": sorted({e["label"] for e in examples}),
         "min_train_examples": MIN_TRAIN_EXAMPLES,
-        "ready_to_train": len(examples) >= MIN_TRAIN_EXAMPLES,
+        "ready_to_train": total >= MIN_TRAIN_EXAMPLES,
         "note": "검증 통과+표 형식 풀이만 학습 자료로 셈. 부족하면 학습하지 않는다.",
     }
     Path(args.out).write_text(
-        "".join(json.dumps(to_chat(e), ensure_ascii=False) + "\n" for e in examples),
+        "".join(json.dumps(to_chat(e), ensure_ascii=False) + "\n" for e in examples)
+        + "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in collected),
         encoding="utf-8")
     Path(args.manifest).write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

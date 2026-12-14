@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-15 00:21",
+  "seed": 1797261642,
+  "tried": 12,
+  "kept": 7,
+  "rejected_reasons": {
+    "표 행 2개 미만": 1,
+    "정답 불일치": 4
+  },
+  "total_collected": 7,
+  "elapsed_s": 45.6,
+  "rows": [
+    {
+      "category": "일반화-산술",
+      "question": "481423 더하기 347522는 얼마인가요?",
+      "expected": "828945",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "528 곱하기 859는 얼마인가요?",
+      "expected": "453552",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "(238 + 444) × 27 - 735는 얼마인가요?",
+      "expected": "17679",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-산술",
+      "question": "18581를 77로 나눈 나머지는 얼마인가요?",
+      "expected": "24",
+      "kept": false,
+      "reason": "표 행 2개 미만"
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sum(x for x in range(1, 21) if x % 4 == 0 and x % 3 != 0)의 값은 무엇인가요?",
+      "expected": "48",
+      "kept": false,
+      "reason": "정답 불일치"
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 d = {'배': 8, '포도': 8, '사과': 3, '복숭아': 5, '감': 7} 일 때 sum(v*v for v in d.values() if v >= 5)의 값은 무엇인가요?",
+      "expected": "202",
+      "kept": false,
+      "reason": "정답 불일치"
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 sorted([('서연', 43), ('민준', 89), ('도윤', 27), ('지훈', 96), ('하은', 93)], key=lambda p: p[1])[1][0]의 값은 무엇인가요?",
+      "expected": "서연",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-코딩",
+      "question": "파이썬에서 ''.join(c for c in 'procedure' if c not in 'aeiou').upper()의 값은 무엇인가요?",
+      "expected": "PRCDR",
+      "kept": false,
+      "reason": "정답 불일치"
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "새 연산 a⊕b를 a×b-(a+b)로 정의합니다. 3⊕(18⊕9)는 얼마인가요?",
+      "expected": "267",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "수열 7, 19, 14, 33, 28 다음에 올 수는 무엇인가요? (규칙: ×2+5와 -5를 번갈아 적용, 첫 단계는 ×2+5)",
+      "expected": "61",
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "오늘이 일요일이면 65일 전은 무슨 요일인가요?",
+      "expected": "금요일",
+      "kept": false,
+      "reason": "정답 불일치"
+    },
+    {
+      "category": "일반화-규칙",
+      "question": "지훈는 도윤보다 크고, 민준는 도윤보다 크고, 도윤는 하은보다 크고, 지훈는 민준보다 큽니다. 두 번째로 큰 사람은 누구인가요?",
+      "expected": "민준",
+      "kept": true,
+      "reason": ""
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 {
-  "examples": 3,
+  "examples": 10,
+  "from_understanding": 3,
+  "from_collected": 7,
   "rejected": 57,
   "rejected_reasons": {
     "검증 미통과 풀이": 30,
