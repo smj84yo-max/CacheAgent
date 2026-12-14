@@ -9,6 +9,7 @@ CacheAgent prototype
 - precompute: 자주 나올 질문을 미리 계산해 캐시에 쌓기
 """
 import argparse
+import array
 import ast
 import math
 import datetime
@@ -33,6 +34,9 @@ MODEL = os.environ.get("CACHE_AGENT_MODEL", "hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_
 OLLAMA_EXE = Path(os.environ.get("CACHE_AGENT_OLLAMA_EXE", r"D:\Ollama-Qwen38\app\ollama.exe"))
 OLLAMA_MODELS = os.environ.get("CACHE_AGENT_OLLAMA_MODELS", r"D:\Ollama-Qwen38\models")
 SIMILAR_THRESHOLD = 0.82
+EMBED_MODEL = os.environ.get("CACHE_AGENT_EMBED_MODEL", "embeddinggemma")
+# 실측(2026-12-14): 바꿔 말한 질문 0.82~0.95, 대상이 다른 질문(리스트/딕셔너리 정렬) 0.74
+EMBED_THRESHOLD = 0.80
 DOCS_DIR = BASE / "docs"
 DOCS_THRESHOLD = 0.18
 
@@ -252,6 +256,9 @@ def db():
             hits INTEGER NOT NULL DEFAULT 0
         )"""
     )
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(qa)")]
+    if "embedding" not in cols:
+        conn.execute("ALTER TABLE qa ADD COLUMN embedding BLOB")
     conn.execute(
         """CREATE TABLE IF NOT EXISTS meta (
             key TEXT PRIMARY KEY,
@@ -380,6 +387,77 @@ def _wrong_prompt(notes):
     return "\n".join(lines)
 
 
+# ---------- 임베딩 유사도 (바꿔 말한 질문 찾기) ----------
+def embed_texts(texts):
+    """Ollama 임베딩 모델로 벡터 목록을 얻는다. 실패하면 None (어휘 유사도로 폴백)."""
+    if not texts:
+        return []
+    body = json.dumps({"model": EMBED_MODEL, "input": texts}).encode("utf-8")
+    req = urllib.request.Request(
+        OLLAMA_URL + "/api/embed", data=body,
+        headers={"Content-Type": "application/json; charset=utf-8"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return None
+    embs = data.get("embeddings") or []
+    return embs if len(embs) == len(texts) else None
+
+
+def _cosine(a, b):
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def _pack_vec(vec):
+    return array.array("f", vec).tobytes()
+
+
+def _unpack_vec(blob):
+    if not blob:
+        return None
+    arr = array.array("f")
+    arr.frombytes(blob)
+    return list(arr)
+
+
+def _find_by_embedding(conn, question, rows, wrong):
+    """어휘 유사도가 놓친 바꿔 말한 질문을 임베딩 코사인으로 찾는다.
+    임베딩이 없는 캐시 행은 이 기회에 한 번에 계산해 저장한다(지연 백필)."""
+    cands = [r for r in rows
+             if (r[3], r[2]) not in wrong and digits(r[1]) == digits(question)]
+    if not cands:
+        return None
+    missing = [r for r in cands if not r[4]][:500]
+    vecs = embed_texts([question] + [r[1] for r in missing])
+    if not vecs:
+        return None
+    query_vec = vecs[0]
+    fresh = {}
+    for row, vec in zip(missing, vecs[1:]):
+        fresh[row[0]] = vec
+        conn.execute("UPDATE qa SET embedding = ? WHERE id = ?",
+                     (_pack_vec(vec), row[0]))
+    if fresh:
+        conn.commit()
+    best = None
+    for rid, q, a, n, blob in cands:
+        vec = fresh.get(rid) or _unpack_vec(blob)
+        score = _cosine(query_vec, vec)
+        if best is None or score > best["similarity"]:
+            best = {"id": rid, "question": q, "answer": a,
+                    "source": "similar", "match_kind": "embedding",
+                    "similarity": score}
+    if best and best["similarity"] >= EMBED_THRESHOLD:
+        return best
+    return None
+
+
 def find_cached(conn, question):
     norm = normalize(question)
     wrong = {(n, wa) for n, wa in conn.execute(
@@ -389,9 +467,11 @@ def find_cached(conn, question):
     ).fetchone()
     if row and (norm, row[2]) not in wrong:
         return {"id": row[0], "question": row[1], "answer": row[2],
-                "source": "cache", "similarity": 1.0}
+                "source": "cache", "match_kind": "exact", "similarity": 1.0}
+    rows = conn.execute(
+        "SELECT id, question, answer, norm, embedding FROM qa").fetchall()
     best = None
-    for rid, q, a, n in conn.execute("SELECT id, question, answer, norm FROM qa"):
+    for rid, q, a, n, _blob in rows:
         if (n, a) in wrong:
             continue
         if digits(q) != digits(question):
@@ -399,10 +479,23 @@ def find_cached(conn, question):
         score = similarity(norm, n)
         if best is None or score > best["similarity"]:
             best = {"id": rid, "question": q, "answer": a,
-                    "source": "similar", "similarity": score}
+                    "source": "similar", "match_kind": "lexical",
+                    "similarity": score}
     if best and best["similarity"] >= SIMILAR_THRESHOLD:
+        # 어휘만으로는 핵심 명사만 다른 질문(리스트/딕셔너리 정렬 0.848)을
+        # 잘못 재사용한다. 임베딩이 가능하면 코사인으로 한 번 더 검증한다.
+        row = next(r for r in rows if r[0] == best["id"])
+        vecs = embed_texts([question] + ([] if row[4] else [row[1]]))
+        if vecs:
+            cand_vec = _unpack_vec(row[4]) if row[4] else vecs[1]
+            if not row[4]:
+                conn.execute("UPDATE qa SET embedding = ? WHERE id = ?",
+                             (_pack_vec(cand_vec), row[0]))
+                conn.commit()
+            if _cosine(vecs[0], cand_vec) < EMBED_THRESHOLD:
+                return _find_by_embedding(conn, question, rows, wrong)
         return best
-    return None
+    return _find_by_embedding(conn, question, rows, wrong)
 
 
 def ollama_alive():
@@ -500,6 +593,7 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True):
                 return {
                     "answer": hit["answer"],
                     "source": hit["source"],
+                    "match_kind": hit.get("match_kind"),
                     "matched_question": hit["question"],
                     "similarity": round(hit["similarity"], 3),
                     "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -568,7 +662,11 @@ def stats():
         escalation = conn.execute(
             "SELECT question, COUNT(*) c FROM wrong_notes"
             " GROUP BY norm HAVING c >= 2 ORDER BY c DESC LIMIT 5").fetchall()
-        return {"cached_questions": total, "meta": meta,
+        embedded = conn.execute(
+            "SELECT COUNT(*) FROM qa WHERE embedding IS NOT NULL"
+        ).fetchone()[0]
+        return {"cached_questions": total, "embedded_questions": embedded,
+                "embed_model": EMBED_MODEL, "meta": meta,
                 "top": [{"question": q, "hits": h} for q, h in top],
                 "wrong_notes": wrong_total,
                 "escalation_candidates": [
