@@ -581,23 +581,15 @@ def _history_prompt(turns):
 
 
 
-def generate(question, context=None, wrong_notes=None, history=None):
-    parts = []
-    if history:
-        parts.append(_history_prompt(history))
-    if wrong_notes:
-        parts.append(_wrong_prompt(wrong_notes))
-    if context:
-        parts.append("다음 문서 조각을 근거로 질문에 답하세요. 문서에 없는 내용은 지어내지 말고 모른다고 하세요.\n\n" + context)
-    parts.append("질문: " + question if parts else question)
+def _generate_prompt(prompt, temperature=0.3, num_predict=512):
     body = json.dumps({
         "model": MODEL,
         "system": SYSTEM_PROMPT,
-        "prompt": "\n\n".join(parts),
+        "prompt": prompt,
         "stream": False,
         "think": False,
         "keep_alive": "30m",
-        "options": {"num_predict": 512, "temperature": 0.3},
+        "options": {"num_predict": num_predict, "temperature": temperature},
     }).encode("utf-8")
     req = urllib.request.Request(
         OLLAMA_URL + "/api/generate",
@@ -610,6 +602,61 @@ def generate(question, context=None, wrong_notes=None, history=None):
     if data.get("eval_count") and data.get("eval_duration"):
         tok_s = round(data["eval_count"] / (data["eval_duration"] / 1e9), 1)
     return data.get("response", "").strip(), tok_s
+
+
+def generate(question, context=None, wrong_notes=None, history=None):
+    parts = []
+    if history:
+        parts.append(_history_prompt(history))
+    if wrong_notes:
+        parts.append(_wrong_prompt(wrong_notes))
+    if context:
+        parts.append("다음 문서 조각을 근거로 질문에 답하세요. 문서에 없는 내용은 지어내지 말고 모른다고 하세요.\n\n" + context)
+    parts.append("질문: " + question if parts else question)
+    return _generate_prompt("\n\n".join(parts))
+
+
+# ---------- 확신도 검증 (자기점검) ----------
+# 평소 질문에 점검 비용을 붙이지 않는다. 이미 틀린 적 있는 질문(오답 노트 있음)만
+# 답을 한 번 더 점검하고, 맞음이 확인될 때만 캐시에 저장한다. 틀림·불확실이면
+# 답은 그대로 돌려주되 캐시에 넣지 않아 오염을 막고, 큰 모델 승격 후보로 남긴다.
+def needs_self_check(wrong_notes):
+    return bool(wrong_notes)
+
+
+def parse_self_check(text):
+    """점검 출력에서 판정을 뽑는다. 형식이 깨지면 불확실로 본다(캐시 저장 안 함)."""
+    t = text or ""
+    m = re.search(r"판정\s*[:：]\s*(맞음|틀림|불확실)", t)
+    reason = ""
+    rm = re.search(r"이유\s*[:：]\s*(.+)", t)
+    if rm:
+        reason = rm.group(1).strip()[:200]
+    if not m:
+        return {"verdict": "unsure", "reason": reason or "점검 형식을 읽지 못함"}
+    verdict = {"맞음": "ok", "틀림": "wrong", "불확실": "unsure"}[m.group(1)]
+    return {"verdict": verdict, "reason": reason}
+
+
+def self_check(question, answer, wrong_notes=None):
+    parts = [
+        "다음 질문과 답이 맞는지 독립적으로 점검하세요. 답을 만든 쪽의 주장을 믿지 말고 "
+        "스스로 다시 풀어 대조하세요. 조금이라도 확신이 없으면 불확실로 판정하세요.",
+    ]
+    if wrong_notes:
+        parts.append(_wrong_prompt(wrong_notes))
+    parts.append("질문: " + question)
+    parts.append("점검할 답: " + answer)
+    parts.append(
+        "반드시 아래 두 줄 형식으로만 답하세요.\n"
+        "판정: 맞음 또는 틀림 또는 불확실 중 하나\n"
+        "이유: 한 문장")
+    try:
+        text, _tok_s = _generate_prompt("\n\n".join(parts),
+                                        temperature=0.0, num_predict=128)
+    except Exception as e:  # 점검 자체가 실패하면 위험한 답을 캐시에 넣지 않는다
+        return {"verdict": "unsure", "reason": "점검 실패: %s" % e}
+    return parse_self_check(text)
 
 
 def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
@@ -657,6 +704,10 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
                                  wrong_notes=wrong_notes or None,
                                  history=turns if dependent else None)
         repeated_wrong = any(answer == n["wrong_answer"] for n in wrong_notes)
+        check = None
+        if (needs_self_check(wrong_notes) and not dependent
+                and not doc_hits and not repeated_wrong):
+            check = self_check(question, answer, wrong_notes)
         if doc_hits:
             # 문서가 바뀌면 답이 낡으므로 문서 근거 답은 캐시에 저장하지 않는다
             bump(conn, "docs_calls")
@@ -672,13 +723,20 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
                 "tok_s": tok_s,
             }
+        cached = False
         if dependent:
             # 맥락 의존 답은 대화마다 달라 캐시에 저장하지 않는다
             bump(conn, "history_calls")
         elif repeated_wrong:
             # 오답 노트에 있는 답을 또 냈으면 캐시에 저장하지 않는다
             bump(conn, "wrong_repeats")
+        elif check is not None and check["verdict"] != "ok":
+            # 이미 틀린 적 있는 질문인데 점검에서 맞음이 확인 안 되면 저장하지 않는다
+            bump(conn, "self_check_rejected")
         else:
+            if check is not None:
+                bump(conn, "self_check_passed")
+            cached = True
             conn.execute(
                 "INSERT INTO qa(norm, question, answer, model, created_at) VALUES(?,?,?,?,?) "
                 "ON CONFLICT(norm) DO UPDATE SET answer=excluded.answer, model=excluded.model",
@@ -693,6 +751,8 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None):
             "wrong_notes_avoided": len(wrong_notes),
             "repeated_wrong": repeated_wrong,
             "escalation_candidate": len(wrong_notes) >= 2,
+            "self_check": check,
+            "cached": cached,
             "context_dependent": dependent,
             "history_turns_used": len(turns) if dependent else 0,
             "matched_question": None,
@@ -780,6 +840,7 @@ async function go(){
     turns.push({question:text,answer:d.answer});
     const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
       d.context_dependent?('앞 대화 '+d.history_turns_used+'턴 맥락 사용 · 캐시 저장 안 함'):'',
+      d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
       d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
     out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
       '</span><div></div><div class="meta">'+meta+'</div>'+
