@@ -38,6 +38,32 @@ def main():
     # seq_len 초과는 자르지 않고 건너뛴다
     assert lora_train.encode_example(tok, msgs, seq_len=10) is None
 
+    # 생성 프롬프트가 <think>를 열어 두면 학습 부분이 먼저 닫아야 한다
+    class ThinkTokenizer(StubTokenizer):
+        def apply_chat_template(self, messages, tokenize=False,
+                                add_generation_prompt=False):
+            text = "".join(f"<{m['role']}>{m['content']}" for m in messages)
+            if add_generation_prompt:
+                text += "<assistant>\n<think>\n"
+            return text
+
+    enc = lora_train.encode_example(ThinkTokenizer(), msgs, seq_len=1024)
+    assert enc is not None
+    ids, labels = enc
+    prompt_len = sum(1 for x in labels if x == -100)
+    learned = "".join(chr(x - 2) for x in ids[prompt_len:])
+    assert learned.startswith("\n</think>\n\n"), repr(learned[:30])
+
+    # 라벨 위치: hidden[p]가 labels[p+1]을 맞히는 자리만 고른다
+    assert lora_train.label_positions([-100, -100, 5, 6, -100]) == [1, 2]
+    assert lora_train.label_positions([-100, -100]) == []
+    assert lora_train.find_text_parts(object()) == (None, None)
+    # epoch 경계 체크포인트: 마지막 스텝은 최종 저장과 겹쳐 제외
+    assert lora_train.checkpoint_steps(26, 52) == [26]
+    assert lora_train.checkpoint_steps(26, 26) == []
+    assert lora_train.checkpoint_steps(10, 35) == [10, 20, 30]
+    assert lora_train.checkpoint_steps(0, 10) == []
+
     with tempfile.TemporaryDirectory() as d:
         p = Path(d) / "data.jsonl"
         p.write_text("\n".join([

@@ -45,7 +45,15 @@ def encode_example(tokenizer, messages, seq_len):
     full = tokenizer.apply_chat_template(messages, tokenize=False)
     if not full.startswith(prompt):
         # 템플릿이 프롬프트를 그대로 잇지 않으면 수동으로 잇는다
-        full = prompt + messages[-1]["content"]
+        eos = getattr(tokenizer, "eos_token", "") or ""
+        full = prompt + messages[-1]["content"] + eos
+    if prompt.rstrip().endswith("<think>") and \
+            not full[len(prompt):].lstrip().startswith("</think>"):
+        # Qwen3.5 템플릿은 생성 프롬프트 끝에 <think>를 열어 둔다.
+        # 전체 렌더링이 이미 </think>로 닫아 주면 그대로 쓰고(실측),
+        # 닫아 주지 않는 템플릿이면 학습 부분 맨 앞에서 닫아
+        # 표 풀이가 생각 블록 안에 갇히지 않게 한다.
+        full = prompt + "\n</think>\n\n" + full[len(prompt):]
     prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
     full_ids = tokenizer(full, add_special_tokens=False)["input_ids"]
     if len(full_ids) > seq_len or len(full_ids) <= len(prompt_ids):
@@ -68,6 +76,43 @@ def collate(batch, pad_id):
         "labels": torch.tensor(labels),
         "attention_mask": torch.tensor(attn),
     }
+
+
+def label_positions(labels):
+    """다음 토큰이 학습 대상인 위치 목록 (hidden[p] -> labels[p+1])."""
+    return [p for p in range(len(labels) - 1) if labels[p + 1] != -100]
+
+
+def find_text_parts(model):
+    """(언어 모델 본체, lm_head)를 찾는다. 못 찾으면 (None, None).
+
+    전체 로짓(seq x 어휘 248k)을 만들면 VRAM이 가득 차 학습이
+    사실상 멈추는 것을 실측했다(2026-12-15 표본 학습). 라벨이 있는
+    위치만 lm_head에 넣어 로짓 메모리를 줄이기 위한 구조 탐색이다.
+    """
+    inner = model
+    for attr in ("base_model", "model"):  # peft 래퍼 벗기기
+        nxt = getattr(inner, attr, None)
+        if nxt is not None and hasattr(nxt, "parameters"):
+            inner = nxt
+    lm_head = getattr(inner, "lm_head", None)
+    body = getattr(inner, "model", None)
+    if body is not None:
+        body = getattr(body, "language_model", body)
+    if lm_head is None or body is None or body is inner:
+        return None, None
+    return body, lm_head
+
+
+def checkpoint_steps(steps_per_epoch, total_steps):
+    """epoch 경계 체크포인트 스텝 목록 (마지막 스텝은 최종 저장과 겹쳐 제외).
+
+    전체 학습이 수십 분 걸리므로 중간에 죽어도 1 epoch 어댑터를
+    남기기 위한 것이다 (2026-12-15).
+    """
+    if steps_per_epoch <= 0:
+        return []
+    return [s for s in range(steps_per_epoch, total_steps, steps_per_epoch)]
 
 
 def ollama_resident(host="http://127.0.0.1:11435"):
@@ -150,6 +195,10 @@ def main():
         task_type="CAUSAL_LM", target_modules=TARGET_MODULES))
     model.print_trainable_parameters()
     model.train()
+    body, lm_head = find_text_parts(model)
+    print(f"chunked_loss={'on' if body is not None else 'off'} "
+          f"vram_after_load_mib={round(torch.cuda.memory_allocated() / 2**20)}",
+          flush=True)
 
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None \
         else tokenizer.eos_token_id
@@ -183,9 +232,20 @@ def main():
             loss_sum = 0.0
             for ids, lab in batch:  # batch=1씩, grad_accum으로 모은다 (VRAM 12GB)
                 inputs = {k: v.cuda() for k, v in collate([(ids, lab)], pad_id).items()}
-                out = model(**inputs)
-                (out.loss / len(batch)).backward()
-                loss_sum += out.loss.item() / len(batch)
+                if body is not None:
+                    hidden = body(input_ids=inputs["input_ids"],
+                                  attention_mask=inputs["attention_mask"]
+                                  ).last_hidden_state[0]
+                    pos = label_positions(lab)
+                    logits = lm_head(hidden[pos])
+                    targets = torch.tensor([lab[p + 1] for p in pos],
+                                           device=logits.device)
+                    loss = torch.nn.functional.cross_entropy(
+                        logits.float(), targets)
+                else:
+                    loss = model(**inputs).loss
+                (loss / len(batch)).backward()
+                loss_sum += loss.item() / len(batch)
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             opt.zero_grad(set_to_none=True)
@@ -193,6 +253,15 @@ def main():
             log["losses"].append(round(loss_sum, 4))
             print(f"step {step}/{total_steps} epoch {epoch} loss {loss_sum:.4f} "
                   f"elapsed {time.time()-started:.0f}s", flush=True)
+            if step in checkpoint_steps(steps_per_epoch, total_steps):
+                ckpt = Path(f"{args.out}-step{step}")
+                ckpt.mkdir(parents=True, exist_ok=True)
+                model.save_pretrained(str(ckpt))
+                tokenizer.save_pretrained(str(ckpt))
+                (ckpt / "train_log.json").write_text(
+                    json.dumps({**log, "checkpoint_step": step},
+                               ensure_ascii=False, indent=2), encoding="utf-8")
+                print(f"checkpoint saved to {ckpt}", flush=True)
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
