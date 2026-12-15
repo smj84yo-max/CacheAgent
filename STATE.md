@@ -1,6 +1,6 @@
 # CacheAgent 상태
 
-최종 갱신: 2026-12-15 08:40 KST (어댑터 실제 경로 연결·부분 비교, 기본 경로는 맨몸 유지, 5분 루프는 사용자 지시로 중단 상태)
+최종 갱신: 2026-12-15 10:00 KST (어댑터 GGUF 변환·llama-server 속도와 정답 실측, 기본 경로는 아직 맨몸 유지)
 
 ## 목표
 캐시 + 작은 로컬 모델(Qwen3.5-9B Q4_K_M)로, 큰 모델을 부르는 횟수를 줄이면서
@@ -8,6 +8,29 @@
 자료는 송만종님 GitHub에 계속 올린다.
 
 ## 현재 검증된 것
+
+- 어댑터 속도 해결·GGUF 실측 (2026-12-15 09:46~10:00 KST, 방법 전환 1순위):
+  Ollama 0.40.19는 Modelfile ADAPTER를 "LoRA adapters are no longer
+  supported"로 거부해 Ollama 등록 경로는 막혔다. 대신 llama.cpp b13304
+  (윈도우 CUDA 바이너리+소스, F:\CacheAgentTrain\llama-b13304)를 받아
+  convert_lora_to_gguf.py로 adapter-v2를 GGUF 어댑터
+  (F:\CacheAgentTrain\adapter-v2.gguf, 58,214,016바이트, 텐서 256개,
+  8.3초)로 변환하고, 기존 베이스 Q4_K_M GGUF blob에 llama-server
+  --lora로 붙였다(llama_adapter_bench.py, 포트 18768, test 통과).
+  같은 처음 보는 문제 11개(seed 1797296100, 학습 겹침 1개 제외,
+  학습·평가와 같은 프롬프트, 생각 블록 끔, 탐욕 디코딩):
+  맨몸 4/11·표 3/11·69.5초·48.0 tok/s, 노트만 2/11·표 1/11·76.3초·
+  47.7 tok/s, 어댑터+노트 11/11·표 11/11·40.0초·41.8 tok/s
+  (서버 로딩 각 약 20초 별도). transformers 어댑터의 문제당 수 분이
+  문제당 평균 3.6초로 줄었고 속도는 맨몸의 87% 수준이다. 맨몸 점수가
+  transformers 평가(23/32)보다 낮은 것은 GGUF Q4_K_M 차이인지 seed
+  차이인지 n=11이라 확정하지 않는다. 답 원문은
+  llama_adapter_bench_last.json. 아직 실제 답변 경로(cache_agent
+  backend=adapter)는 transformers 서버를 가리키므로 기본 경로는 맨몸
+  Ollama 유지다. 다음 라운드는 어댑터 백엔드를 llama-server로 바꾸고
+  (코딩 노트 버림 유지) 실제 ask 경로로 더 큰 seed 비교를 한다.
+  확인용 check_llama_fetch.py·llama_probe*.py와 Modelfile.adapter-v2가
+  PC에 남아 있음(삭제 규칙상 그대로 둠, 업로드 제외).
 
 - 어댑터 실제 답변 경로 연결 (2026-12-15 07:54~08:40 KST, 사용자 승인 1회 작업):
   adapter_server.py(F:\python3.10, 포트 18767, 베이스 4bit+adapter-v2 lazy load)와
@@ -1731,8 +1754,11 @@ test_synapse PC 통과, 실측은 다음 라운드다. 35라운드는 시도 2�
 확인 방법 저장 2건, 설명 정정 0건, 격리 65 유지, 큰 모델 호출
 12회, 373.2초, 실패 0건).
 다음 라운드는
-이해 루프 원리 2개를 이어간다(검증 노드 우선, 라운드당 유효
-2개·총 시도 6개 제한, 시작 전 잔류 프로세스·잠금 확인).
+방법 전환 우선순위를 따른다: 어댑터 백엔드를 transformers
+adapter_server에서 llama-server(베이스 GGUF blob + adapter-v2.gguf,
+포트 18768)로 바꾸고 코딩 노트 버림을 유지한 채 실제 ask 경로로
+더 큰 seed 비교(맨몸 대비 차이·승격 비율·속도)를 한다. 그다음은
+실행 검증 코딩 루프다. 이해된 원리 개수는 지표가 아니다.
 학습과 추론을 동시에 돌리지 않으며, 체크포인트를 무한히 쌓지 않는다.
 학습이 되면 같은 처음 보는 문제로 맨몸 / 노트만 / 학습 후 노트
 제공을 비교한다.
