@@ -76,8 +76,23 @@ def test_collect_preference_and_dedup():
         assert (kept2, total2) == (0, 1)
 
 
+
+def test_concretized_notes_have_code_skeletons():
+    # 2026-12-15 첫 실측 공통 실패 3종의 노트에는 코드 골격이 있어야 한다.
+    problems = {p["family"]: p
+                for p in bench_coding.generate_problems(12345)}
+    assert "for x in v" in coding_collect.note_for(
+        problems["딕셔너리 중첩 조건 집계"])
+    assert "set(freq.values())" in coding_collect.note_for(
+        problems["빈도 두 번째 단계"])
+    logic = coding_collect.note_for(problems["논리식 평가(괄호·XOR)"])
+    for marker in ("parse_or", "parse_xor", "parse_and", "parse_not",
+                   "parse_atom"):
+        assert marker in logic, marker
+
 if __name__ == "__main__":
     test_notes_cover_all_families()
     test_run_and_collect_only_passing()
     test_collect_preference_and_dedup()
+    test_concretized_notes_have_code_skeletons()
     print("test_coding_collect OK")

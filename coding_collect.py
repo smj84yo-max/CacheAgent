@@ -48,9 +48,17 @@ NOTES = {
         "확인 방법: 빈 문자열, 전부 제거되는 문자열, 제거 뒤 같은 글자가 "
         "붙는 경우를 실행해 본다.",
     "딕셔너리 중첩 조건 집계":
-        "키 조건을 먼저 검사하고, 맞는 항목의 리스트만 펼쳐 원소 조건을 "
-        "검사한다. 모인 원소로 합·개수·최댓값을 만들되, 하나도 없으면 "
-        "최댓값 자리에 문제에서 정한 경계값을 넣는다.\n"
+        "d의 값 v는 숫자가 아니라 정수 리스트다. v를 기준값과 직접 "
+        "비교하지 말고 반드시 펼쳐서 원소 x를 하나씩 검사한다. "
+        "골격의 접두사와 기준값만 문제 값으로 바꾼다:\n"
+        "vals = []\n"
+        "for k, v in d.items():\n"
+        "    if k.startswith(접두사):\n"
+        "        for x in v:\n"
+        "            if x >= 기준값:\n"
+        "                vals.append(x)\n"
+        "if not vals: return [0, 0, -1]\n"
+        "return [sum(vals), len(vals), max(vals)]\n"
         "확인 방법: 빈 딕셔너리, 조건 맞는 원소가 없는 경우, 기준값과 "
         "같은 원소(경계 포함 여부)를 실행해 본다.",
     "삼중 조건 세기":
@@ -79,16 +87,42 @@ NOTES = {
         "확인 방법: 음수만 있는 리스트, 동률 구간이 둘인 경우, 원소가 "
         "모자란 경우를 실행해 본다.",
     "빈도 두 번째 단계":
-        "값별 빈도를 세고, 서로 다른 빈도 값들을 큰 순서로 정렬한다. "
-        "단계가 하나뿐이면 경계값을 반환하고, 두 번째 단계 빈도를 가진 "
-        "값들 중 가장 작은 값을 고른다.\n"
+        "빈도를 센 뒤 단계 목록은 반드시 set으로 중복을 제거해서 만든다. "
+        "set을 빼면 동률인 최고 빈도가 두 번째 단계로 잘못 잡힌다. 골격:\n"
+        "freq = {}\n"
+        "for x in xs: freq[x] = freq.get(x, 0) + 1\n"
+        "levels = sorted(set(freq.values()), reverse=True)\n"
+        "if len(levels) < 2: return -1\n"
+        "return min(k for k, c in freq.items() if c == levels[1])\n"
         "확인 방법: 전부 같은 빈도인 경우, 가장 높은 빈도가 동률인 경우, "
         "두 번째 단계가 동률인 경우를 실행해 본다.",
     "논리식 평가(괄호·XOR)":
-        "토큰으로 나눠 재귀 하강으로 푼다. OR가 XOR을, XOR이 AND를, "
-        "AND가 NOT·괄호·값을 부르는 층을 만들어 우선순위를 지킨다. "
-        "NOT은 바로 뒤 값이나 괄호 식 하나에만 적용되고, XOR은 두 값이 "
-        "다를 때만 1이다.\n"
+        "스택 방식 금지. 아래 재귀 하강 골격을 그대로 쓴다. 층 순서가 "
+        "우선순위다(OR가 XOR을, XOR이 AND를, AND가 NOT을 부른다):\n"
+        "tokens = expr.split(); pos = [0]\n"
+        "def peek(): return tokens[pos[0]] if pos[0] < len(tokens) else None\n"
+        "def parse_or():\n"
+        "    v = parse_xor()\n"
+        "    while peek() == 'OR': pos[0] += 1; v = bool(v or parse_xor())\n"
+        "    return v\n"
+        "def parse_xor():\n"
+        "    v = parse_and()\n"
+        "    while peek() == 'XOR': pos[0] += 1; v = bool(v != parse_and())\n"
+        "    return v\n"
+        "def parse_and():\n"
+        "    v = parse_not()\n"
+        "    while peek() == 'AND': pos[0] += 1; v = bool(v and parse_not())\n"
+        "    return v\n"
+        "def parse_not():\n"
+        "    if peek() == 'NOT': pos[0] += 1; return not parse_not()\n"
+        "    return parse_atom()\n"
+        "def parse_atom():\n"
+        "    t = peek(); pos[0] += 1\n"
+        "    if t == '(':\n"
+        "        v = parse_or(); pos[0] += 1  # ')' 건너뜀\n"
+        "        return v\n"
+        "    return t == '1'\n"
+        "return 1 if parse_or() else 0\n"
         "확인 방법: 괄호가 우선순위를 바꾸는 식, NOT이 괄호 앞에 붙은 "
         "식, XOR 양쪽이 같은 식을 실행해 본다.",
 }
@@ -175,7 +209,10 @@ def collect_passing(problems, rows, path=COLLECTED):
     return len(kept), len(seen)
 
 
-def summarize(rows, conditions=CONDITIONS):
+def summarize(rows, conditions=None):
+    if conditions is None:
+        conditions = tuple(c for c in CONDITIONS
+                           if any(r["condition"] == c for r in rows))
     summary = {}
     for condition in conditions:
         mine = [r for r in rows if r["condition"] == condition]
@@ -248,7 +285,7 @@ def _write_result(out_path, seeds, problems, rows, started, collected):
     result = {
         "date": time.strftime("%Y-%m-%d %H:%M"),
         "seeds": list(seeds), "problems": len(problems),
-        "conditions": list(CONDITIONS),
+        "conditions": list(summary.keys()),
         "summary": summary,
         "bare_diff": {c: summary[c]["passed"] - bare.get("passed", 0)
                       for c in summary},
@@ -266,12 +303,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--seeds", type=int, default=3)
+    parser.add_argument("--conditions", default=",".join(CONDITIONS),
+                        help="쉼표 구분 조건 부분집합")
     args = parser.parse_args()
+    conditions = tuple(c.strip() for c in args.conditions.split(",")
+                       if c.strip())
+    bad = [c for c in conditions if c not in CONDITIONS]
+    if bad or not conditions:
+        parser.error("unknown conditions: %s" % (bad,))
     base_seed = args.seed if args.seed is not None else int(time.time())
     seeds = [base_seed + i for i in range(args.seeds)]
     cache_agent.ensure_ollama()
     print("seeds=%s" % (seeds,), flush=True)
-    result = run(seeds)
+    result = run(seeds, conditions=conditions)
     print(json.dumps({"summary": result["summary"],
                       "bare_diff": result["bare_diff"],
                       "collected": result["collected"],
