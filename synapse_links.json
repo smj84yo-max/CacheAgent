@@ -1,0 +1,392 @@
+{
+ "version": 1,
+ "links": [
+  {
+   "id": "rain<-monotonic-stack",
+   "knowledge": "스택_단조스택.md",
+   "family": "빗물 가두기",
+   "activation": [
+    "다음 큰 원소",
+    "히스토그램"
+   ],
+   "inhibition": [
+    "빗물 가두기: 가장 가까운 큰 막대만으로는 고이는 물을 셀 수 없음 (2026-12-15 E 실험 실패, 같은 높이 plateau와 먼 쪽 최대값에서 과소 계산)"
+   ],
+   "strength": {
+    "success": 1,
+    "failure": 6,
+    "score": -5
+   },
+   "alternative_path": "rain<-prefix-max (누적 최대값/투포인터)",
+   "verification_rule": "독립 프로그램 검증: 경계 입력 + 정의대로 칸마다 계산한 완전탐색 기대값",
+   "verification_scope": "길이 0~12, 높이 0~5 입력에서만 보장. 큰 입력 정확성은 보장 안 함",
+   "cost": {
+    "tokens": 3897,
+    "seconds": 74.9,
+    "calls": 18,
+    "escalations": 3
+   },
+   "history": [
+    {
+     "when": "2026-12-15 verify_independence E",
+     "result": "failure",
+     "note": "골격 주입 후 후보가 검증 인증 실패, 승격. 가장 가까운 큰 막대 공식 과소 계산"
+    },
+    {
+     "when": "2026-12-15 12:50",
+     "result": "failure",
+     "note": "반복 검증 대조군: 무조건 단조스택 주입 (seed 1797308000)",
+     "tokens": 712,
+     "seconds": 13.7,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:50",
+     "result": "failure",
+     "note": "반복 검증 대조군: 무조건 단조스택 주입 (seed 1797308001)",
+     "tokens": 608,
+     "seconds": 11.7,
+     "escalated": true
+    },
+    {
+     "when": "2026-12-15 12:51",
+     "result": "failure",
+     "note": "반복 검증 대조군: 무조건 단조스택 주입 (seed 1797308002)",
+     "tokens": 615,
+     "seconds": 11.8,
+     "escalated": true
+    },
+    {
+     "when": "2026-12-15 12:51",
+     "result": "failure",
+     "note": "반복 검증 대조군: 무조건 단조스택 주입 (seed 1797308003)",
+     "tokens": 694,
+     "seconds": 13.3,
+     "escalated": true
+    },
+    {
+     "when": "2026-12-15 12:51",
+     "result": "failure",
+     "note": "반복 검증 대조군: 무조건 단조스택 주입 (seed 1797308004)",
+     "tokens": 677,
+     "seconds": 13.0,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:52",
+     "result": "success",
+     "note": "반복 검증 대조군: 무조건 단조스택 주입 (seed 1797308005)",
+     "tokens": 591,
+     "seconds": 11.4,
+     "escalated": false
+    }
+   ]
+  },
+  {
+   "id": "rain<-prefix-max",
+   "knowledge": "누적합_구간합.md",
+   "family": "빗물 가두기",
+   "activation": [
+    "빗물 가두기",
+    "왼쪽/오른쪽 최대 높이"
+   ],
+   "inhibition": [],
+   "strength": {
+    "success": 7,
+    "failure": 0,
+    "score": 7
+   },
+   "alternative_path": "투포인터 양쪽 좁히기",
+   "verification_rule": "독립 프로그램 검증: 경계 입력 + 완전탐색 기대값",
+   "verification_scope": "길이 0~12, 높이 0~5 입력에서만 보장",
+   "cost": {
+    "tokens": 3459,
+    "seconds": 67.6,
+    "calls": 21,
+    "escalations": 0
+   },
+   "history": [
+    {
+     "when": "2026-12-15 12:41",
+     "result": "success",
+     "note": "억제 조건으로 단조스택 차단 후 대체 경로 재실행",
+     "tokens": 481,
+     "seconds": 9.6,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:50",
+     "result": "success",
+     "note": "반복 검증: 억제 후 대체 경로 (seed 1797308000)",
+     "tokens": 478,
+     "seconds": 9.6,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:50",
+     "result": "success",
+     "note": "반복 검증: 억제 후 대체 경로 (seed 1797308001)",
+     "tokens": 496,
+     "seconds": 9.6,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:50",
+     "result": "success",
+     "note": "반복 검증: 억제 후 대체 경로 (seed 1797308002)",
+     "tokens": 490,
+     "seconds": 9.5,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:51",
+     "result": "success",
+     "note": "반복 검증: 억제 후 대체 경로 (seed 1797308003)",
+     "tokens": 506,
+     "seconds": 9.8,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:51",
+     "result": "success",
+     "note": "반복 검증: 억제 후 대체 경로 (seed 1797308004)",
+     "tokens": 491,
+     "seconds": 9.5,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:52",
+     "result": "success",
+     "note": "반복 검증: 억제 후 대체 경로 (seed 1797308005)",
+     "tokens": 517,
+     "seconds": 10.0,
+     "escalated": false
+    }
+   ]
+  },
+  {
+   "id": "pal-partition<-interval-dp",
+   "knowledge": "DP_구간.md",
+   "family": "회문 분할 최소 개수",
+   "activation": [
+    "회문 분할",
+    "구간 DP"
+   ],
+   "inhibition": [],
+   "strength": {
+    "success": 0,
+    "failure": 0,
+    "score": 0.0
+   },
+   "alternative_path": "회문 여부 테이블 + 1차원 DP",
+   "verification_rule": "독립 프로그램 검증: 경계 입력 + 완전탐색 분할",
+   "verification_scope": "길이 0~9, 문자 a/b 입력에서만 보장",
+   "cost": {
+    "tokens": 0,
+    "seconds": 0.0,
+    "calls": 0,
+    "escalations": 0
+   },
+   "history": []
+  },
+  {
+   "id": "longest-subarray-sum-k<-prefix+hash",
+   "knowledge": "누적합_구간합.md + 해시맵_빈도.md",
+   "family": "합이 K인 가장 긴 부분배열",
+   "activation": [
+    "부분배열 합",
+    "음수 포함",
+    "가장 긴 구간"
+   ],
+   "inhibition": [],
+   "strength": {
+    "success": 5,
+    "failure": 0,
+    "score": 5
+   },
+   "alternative_path": "누적합 + 해시맵 최초 등장 위치",
+   "verification_rule": "독립 프로그램 검증: 경계 입력 + 완전탐색 모든 구간 기대값",
+   "verification_scope": "길이 0~10, 값 -5~5 입력에서만 보장",
+   "cost": {
+    "tokens": 2334,
+    "seconds": 45.9,
+    "calls": 15,
+    "escalations": 0
+   },
+   "history": [
+    {
+     "when": "2026-12-15 12:41",
+     "result": "success",
+     "note": "새 조합(누적합+해시맵) 첫 실행",
+     "tokens": 529,
+     "seconds": 10.5,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:52",
+     "result": "success",
+     "note": "반복 검증: 새 조합 누적합+해시맵 (seed 1797308100)",
+     "tokens": 518,
+     "seconds": 10.3,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:52",
+     "result": "success",
+     "note": "반복 검증: 새 조합 누적합+해시맵 (seed 1797308101)",
+     "tokens": 516,
+     "seconds": 10.0,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:52",
+     "result": "success",
+     "note": "반복 검증: 새 조합 누적합+해시맵 (seed 1797308102)",
+     "tokens": 429,
+     "seconds": 8.4,
+     "escalated": false
+    },
+    {
+     "when": "2026-12-15 12:52",
+     "result": "success",
+     "note": "반복 검증: 새 조합 누적합+해시맵 (seed 1797308103)",
+     "tokens": 342,
+     "seconds": 6.7,
+     "escalated": false
+    }
+   ]
+  },
+  {
+   "id": "longest-subarray-sum-k<-two-pointer",
+   "knowledge": "투포인터_슬라이딩윈도우.md",
+   "family": "합이 K인 가장 긴 부분배열",
+   "activation": [
+    "부분배열 합",
+    "양수만"
+   ],
+   "inhibition": [
+    "음수가 포함되면 구간 단조성이 깨져 투포인터 억제"
+   ],
+   "strength": {
+    "success": 0,
+    "failure": 0,
+    "score": 0.0
+   },
+   "alternative_path": "longest-subarray-sum-k<-prefix+hash",
+   "verification_rule": "독립 프로그램 검증: 경계 입력 + 완전탐색 기대값",
+   "verification_scope": "양수 배열에서만 보장",
+   "cost": {
+    "tokens": 0,
+    "seconds": 0.0,
+    "calls": 0,
+    "escalations": 0
+   },
+   "history": []
+  }
+ ],
+ "runs": [
+  {
+   "when": "2026-12-15 12:41",
+   "report": {
+    "diagnosis_d_remaining": {
+     "problem": "1797305438-회문 분할 최소 개수",
+     "certified": false,
+     "chosen_verify_pass": "4/7",
+     "reference_verify_pass": "7/7",
+     "conclusion": "후보 생성 실패. 검증기는 기준 구현을 전부 통과시키고 틀린 후보를 거부해 오답 통과 0을 유지했다. 후보 3개 중 검증 입력을 전부 통과한 것이 없었다."
+    },
+    "rain_inhibition_rerun": {
+     "decision": {
+      "inhibited": [
+       "rain<-monotonic-stack"
+      ],
+      "activated": [
+       "rain<-prefix-max"
+      ]
+     },
+     "certified": true,
+     "passed_hidden": true,
+     "verify_scores": [
+      7,
+      7,
+      7
+     ],
+     "tokens": 481,
+     "seconds": 9.6,
+     "escalated": false
+    },
+    "new_combination": {
+     "decision": {
+      "activated": [
+       "longest-subarray-sum-k<-prefix+hash"
+      ],
+      "inhibited": [
+       "longest-subarray-sum-k<-two-pointer"
+      ]
+     },
+     "certified": true,
+     "passed_hidden": true,
+     "verify_scores": [
+      7,
+      7,
+      7
+     ],
+     "tokens": 529,
+     "seconds": 10.5,
+     "escalated": false
+    },
+    "cost_escalation_tracking": {
+     "before_D_no_knowledge": {
+      "passed": 11,
+      "tokens": 5758,
+      "escalations": 1
+     },
+     "before_E_unconditional_injection": {
+      "passed": 10,
+      "tokens": 6447,
+      "escalations": 2
+     },
+     "this_run_selective": {
+      "problems": 2,
+      "passed": 2,
+      "tokens": 1010,
+      "escalations": 0
+     },
+     "note": "표본이 달라 직접 비교는 보류. 연결별 비용은 synapse_links.json cost에 누적된다."
+    }
+   }
+  },
+  {
+   "when": "2026-12-15 12:52",
+   "repeat_report": {
+    "rain_selective": {
+     "trials": 6,
+     "passed": 6,
+     "certified": 6,
+     "false_certified": 0,
+     "escalations": 0,
+     "tokens": 2978,
+     "seconds": 58.0
+    },
+    "rain_control_unconditional": {
+     "trials": 6,
+     "passed": 1,
+     "certified": 3,
+     "false_certified": 2,
+     "escalations": 3,
+     "tokens": 3897,
+     "seconds": 74.9
+    },
+    "combo_selective": {
+     "trials": 4,
+     "passed": 4,
+     "certified": 4,
+     "false_certified": 0,
+     "escalations": 0,
+     "tokens": 1805,
+     "seconds": 35.4
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,333 @@
+{
+ "when": "2026-12-15 12:52",
+ "seed_base": 1797308000,
+ "rain_selective": {
+  "trials": 6,
+  "passed": 6,
+  "certified": 6,
+  "false_certified": 0,
+  "escalations": 0,
+  "tokens": 2978,
+  "seconds": 58.0
+ },
+ "rain_control_unconditional": {
+  "trials": 6,
+  "passed": 1,
+  "certified": 3,
+  "false_certified": 2,
+  "escalations": 3,
+  "tokens": 3897,
+  "seconds": 74.9
+ },
+ "combo_selective": {
+  "trials": 4,
+  "passed": 4,
+  "certified": 4,
+  "false_certified": 0,
+  "escalations": 0,
+  "tokens": 1805,
+  "seconds": 35.4
+ },
+ "rows": [
+  {
+   "label": "selective-0",
+   "link": "rain<-prefix-max",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 478,
+   "seconds": 9.6
+  },
+  {
+   "label": "selective-1",
+   "link": "rain<-prefix-max",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    3,
+    7
+   ],
+   "tokens": 496,
+   "seconds": 9.6
+  },
+  {
+   "label": "selective-2",
+   "link": "rain<-prefix-max",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 490,
+   "seconds": 9.5
+  },
+  {
+   "label": "selective-3",
+   "link": "rain<-prefix-max",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 506,
+   "seconds": 9.8
+  },
+  {
+   "label": "selective-4",
+   "link": "rain<-prefix-max",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 491,
+   "seconds": 9.5
+  },
+  {
+   "label": "selective-5",
+   "link": "rain<-prefix-max",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 517,
+   "seconds": 10.0
+  },
+  {
+   "label": "control-0",
+   "link": "rain<-monotonic-stack",
+   "certified": true,
+   "passed_hidden": false,
+   "false_certified": true,
+   "escalated": false,
+   "verify_scores": [
+    4,
+    7,
+    4
+   ],
+   "tokens": 712,
+   "seconds": 13.7
+  },
+  {
+   "label": "control-1",
+   "link": "rain<-monotonic-stack",
+   "certified": false,
+   "passed_hidden": false,
+   "false_certified": false,
+   "escalated": true,
+   "verify_scores": [
+    3,
+    1,
+    1
+   ],
+   "tokens": 608,
+   "seconds": 11.7
+  },
+  {
+   "label": "control-2",
+   "link": "rain<-monotonic-stack",
+   "certified": false,
+   "passed_hidden": false,
+   "false_certified": false,
+   "escalated": true,
+   "verify_scores": [
+    3,
+    1,
+    3
+   ],
+   "tokens": 615,
+   "seconds": 11.8
+  },
+  {
+   "label": "control-3",
+   "link": "rain<-monotonic-stack",
+   "certified": false,
+   "passed_hidden": false,
+   "false_certified": false,
+   "escalated": true,
+   "verify_scores": [
+    6,
+    6,
+    6
+   ],
+   "tokens": 694,
+   "seconds": 13.3
+  },
+  {
+   "label": "control-4",
+   "link": "rain<-monotonic-stack",
+   "certified": true,
+   "passed_hidden": false,
+   "false_certified": true,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 677,
+   "seconds": 13.0
+  },
+  {
+   "label": "control-5",
+   "link": "rain<-monotonic-stack",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    3,
+    7,
+    6
+   ],
+   "tokens": 591,
+   "seconds": 11.4
+  },
+  {
+   "label": "combo-0",
+   "link": "longest-subarray-sum-k<-prefix+hash",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    0,
+    7,
+    7
+   ],
+   "tokens": 518,
+   "seconds": 10.3
+  },
+  {
+   "label": "combo-1",
+   "link": "longest-subarray-sum-k<-prefix+hash",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 516,
+   "seconds": 10.0
+  },
+  {
+   "label": "combo-2",
+   "link": "longest-subarray-sum-k<-prefix+hash",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 429,
+   "seconds": 8.4
+  },
+  {
+   "label": "combo-3",
+   "link": "longest-subarray-sum-k<-prefix+hash",
+   "certified": true,
+   "passed_hidden": true,
+   "false_certified": false,
+   "escalated": false,
+   "verify_scores": [
+    7,
+    7,
+    7
+   ],
+   "tokens": 342,
+   "seconds": 6.7
+  }
+ ],
+ "link_strength": {
+  "rain<-monotonic-stack": {
+   "success": 1,
+   "failure": 6,
+   "score": -5
+  },
+  "rain<-prefix-max": {
+   "success": 7,
+   "failure": 0,
+   "score": 7
+  },
+  "pal-partition<-interval-dp": {
+   "success": 0,
+   "failure": 0,
+   "score": 0.0
+  },
+  "longest-subarray-sum-k<-prefix+hash": {
+   "success": 5,
+   "failure": 0,
+   "score": 5
+  },
+  "longest-subarray-sum-k<-two-pointer": {
+   "success": 0,
+   "failure": 0,
+   "score": 0.0
+  }
+ },
+ "link_cost": {
+  "rain<-monotonic-stack": {
+   "tokens": 3897,
+   "seconds": 74.9,
+   "calls": 18,
+   "escalations": 3
+  },
+  "rain<-prefix-max": {
+   "tokens": 3459,
+   "seconds": 67.6,
+   "calls": 21,
+   "escalations": 0
+  },
+  "pal-partition<-interval-dp": {
+   "tokens": 0,
+   "seconds": 0.0,
+   "calls": 0,
+   "escalations": 0
+  },
+  "longest-subarray-sum-k<-prefix+hash": {
+   "tokens": 2334,
+   "seconds": 45.9,
+   "calls": 15,
+   "escalations": 0
+  },
+  "longest-subarray-sum-k<-two-pointer": {
+   "tokens": 0,
+   "seconds": 0.0,
+   "calls": 0,
+   "escalations": 0
+  }
+ },
+ "note": "문제문 동일·온도 0.7 표본 반복, 숨은 테스트는 seed마다 다름. 완전탐색 검증은 작은 입력만 보장."
+}
