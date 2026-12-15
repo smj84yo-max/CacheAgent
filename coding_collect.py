@@ -149,6 +149,17 @@ QUESTION_SUFFIX = (
 def note_for(problem):
     note = NOTES.get(problem["family"])
     if not note:
+        # 골격 자동 학습(skeleton_auto.py)이 큰 모델에게 물어 실행
+        # 검증까지 통과해 등록한 골격도 같은 형식으로 꺼내 쓴다.
+        try:
+            registry = json.loads(
+                (BASE / "skeletons.json").read_text(encoding="utf-8"))
+            entry = registry.get(problem["family"]) or {}
+            if entry.get("verified"):
+                note = entry.get("note")
+        except (OSError, ValueError):
+            note = None
+    if not note:
         return None
     return "[%s 절차] %s" % (problem["family"], note)
 

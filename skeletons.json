@@ -1,0 +1,14 @@
+{
+  "중첩 반복 문자열 해제": {
+    "family": "중첩 반복 문자열 해제",
+    "note": "절차:\n1. 입력 문자열을 왼쪽에서 오른쪽으로 순회하며 토큰(숫자, '[', ']', 일반 문자)을 처리한다.\n2. 숫자를 만나면 연속된 모든 숫자를 읽어 정수 k로 만든다(다자리 숫자 처리).\n3. '['를 만나면 (현재 누적 결과, k)를 스택에 푸시하고 누적 결과를 초기화한다.\n4. ']'를 만나면 스택에서 (이전 결과, 반복 횟수)를 팝하고, 현재 누적 결과를 k번 반복해 이전 결과 뒤에 이어붙인다.\n5. 일반 문자를 만나면 현재 누적 결과에 추가한다.\n6. 순회가 끝나면 스택이 비어 있어야 하며, 누적 결과를 반환한다.\n\n코드 골격:\n```python\ndef solve(s: str) -> str:\n    stack = []  # (이전_결과, 반복_횟수)\n    curr = []   # 현재 구간 결과 리스트\n    i = 0\n    n = len(s)\n    while i < n:\n        ch = s[i]\n        if ch.isdigit():\n            k = 0\n            while i < n and s[i].isdigit():  # 다자리 숫자 읽기\n                k = k * 10 + int(s[i])\n                i += 1\n            if i < n and s[i] == '[':\n                stack.append((''.join(curr), k))\n                curr = []\n                i += 1\n            else:\n                raise ValueError(\"숫자 뒤에 '['가 필요함\")\n        elif ch == '[':\n            raise ValueError(\"'[' 앞에 반복 횟수가 필요함\")\n        elif ch == ']':\n            if not stack:\n                raise ValueError(\"짝지르지 않은 ']'\")\n            prev_str, k = stack.pop()\n            curr = list(prev_str + ''.join(curr) * k)\n            i += 1\n        else:\n            curr.append(ch)  # 일반 문자(소문자 등)\n            i += 1\n    if stack:\n        raise ValueError(\"짝지르지 않은 '['\")\n    return ''.join(curr)\n```\n\n흔한 함정:\n- 숫자를 한 자리만 읽어 다자리 반복 횟수를 잘못 처리함.\n- curr를 문자열로 계속 += 하면 연결 비용이 커지므로 리스트 사용을 권장함.\n- ']' 만날 때 스택이 비어 있거나, 순회 종료 후 스택이 남아 있으면 대괄호 불균형임.\n- 숫자 뒤에 '['가 오지 않는 잘못된 입력을 방치하면 인덱스 오류나 논리 오류 발생.\n- 중첩이 깊으면 재귀 대신 명시적 스택을 사용해 재귀 한도 문제를 피함.\n- 빈 문자열 입력과 결과가 매우 길어질 경우 메모리/시간 제약을 확인함.\n\n확인 방법:\n- '3[a2[b]]' → 'abbabbabb'\n- '10[x]y' → 'xxxxxxxxxxy'\n- '2[ab3[c]]' → 'abcccabccc'\n- 대괄호 없는 일반 문자열 입력 → 동일 문자열 반환\n- 빈 문자열 입력 → 빈 문자열 반환\n- '2[a]' 등 간단한 중첩 1단계 → 'aa'\n- 잘못된 형식('2[a', 'a]', '2a[b]') → ValueError 등 예외 발생 확인",
+    "verified": true,
+    "source": "big-model skeleton, execution-verified",
+    "created": "2026-12-15 12:07",
+    "evidence": {
+      "original_passed": true,
+      "variant_passed": true,
+      "without_skeleton_passed": false
+    }
+  }
+}

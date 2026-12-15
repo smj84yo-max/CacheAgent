@@ -1,0 +1,19 @@
+{
+  "family": "중첩 반복 문자열 해제",
+  "statement": "함수 solve(s)를 작성하세요. s는 소문자와 숫자, 대괄호로 이루어진 압축 문자열입니다. 숫자 뒤에 대괄호가 오면 대괄호 안 내용을 숫자만큼 반복합니다. 숫자는 두 자리 이상일 수 있고, 대괄호 안에 또 숫자+대괄호가 중첩될 수 있습니다. 예: '3[a2[b]]' -> 'abbabbabb', '10[x]y' -> 'xxxxxxxxxxy'. 압축을 모두 풀어 반환합니다.",
+  "variant_statement": "함수 solve(s)를 작성하세요. s는 소문자와 숫자, 대괄호로 이루어진 압축 문자열입니다. 숫자 뒤에 대괄호가 오면 대괄호 안 내용을 숫자만큼 반복합니다. 숫자는 두 자리 이상일 수 있고, 대괄호 안에 또 숫자+대괄호가 중첩될 수 있습니다. 예: '3[a2[b]]' -> 'abbabbabb', '10[x]y' -> 'xxxxxxxxxxy'. 압축을 모두 풀어 반환합니다.",
+  "known_before": true,
+  "big_calls": 0,
+  "registered": false,
+  "with_skeleton": {
+    "passed": true,
+    "code": "def solve(s: str) -> str:\n    stack = []\n    curr = []\n    i = 0\n    n = len(s)\n    while i < n:\n        ch = s[i]\n        if ch.isdigit():\n            k = 0\n            while i < n and s[i].isdigit():\n                k = k * 10 + int(s[i])\n                i += 1\n            if i < n and s[i] == '[':\n                stack.append((''.join(curr), k))\n                curr = []\n                i += 1\n            else:\n                raise ValueError(\"숫자 뒤에 '['가 필요함\")\n        elif ch == '[':\n            raise ValueError(\"'[' 앞에 반복 횟수가 필요함\")\n        elif ch == ']':\n            if not stack:\n                raise ValueError(\"짝지르지 않은 ']'\")\n            prev_str, k = stack.pop()\n            curr = list(prev_str + ''.join(curr) * k)\n            i += 1\n        else:\n            curr.append(ch)\n            i += 1\n    if stack:\n        raise ValueError(\"짝지르지 않은 '['\")\n    return ''.join(curr)",
+    "grade_error": "",
+    "error": "",
+    "tokens": 264,
+    "elapsed_s": 5.4
+  },
+  "promoted": false,
+  "seed": 1797304999,
+  "date": "2026-12-15 12:07"
+}
