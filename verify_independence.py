@@ -180,8 +180,13 @@ def _rain(rng):
             total += min(left, right) - h[i]
         return total
     tests = [make(rng.randint(6, 12)) for _ in range(6)]
-    verify = [[[]], [[3]], [[3, 0, 3]], [[0, 1, 0, 2]], [[5, 4, 3, 2, 1]],
-              [[1, 2, 3, 4, 5]], make(9)]
+    # plateau·먼 쪽 최대값 보강 (2026-12-15 plateau_verify 뮤턴트 측정:
+    # nearest-greater·adjacent-min 변형이 기존 입력은 통과하고 보강
+    # 입력에서 거부됨)
+    from plateau_verify import PLATEAU_VERIFY
+    verify = ([[[]], [[3]], [[3, 0, 3]], [[0, 1, 0, 2]],
+               [[5, 4, 3, 2, 1]], [[1, 2, 3, 4, 5]]]
+              + [[h] for h in PLATEAU_VERIFY] + [make(9)])
     return {"family": "빗물 가두기", "knowledge": "스택_단조스택.md",
             "statement": "함수 solve(h)를 작성하세요. h는 막대 높이 "
                          "리스트입니다. 비가 온 뒤 막대 사이에 고이는 물의 "

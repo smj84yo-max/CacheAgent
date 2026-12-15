@@ -1,0 +1,269 @@
+{
+ "when": "2026-12-15 13:19:43",
+ "note": "뮤턴트(잘못된 알고리즘 변형) 측정. 모델 실측 아님. 오답 코드 원문이 repeat 결과에 없어 변형으로 대체.",
+ "old_verify": [
+  [],
+  [
+   3
+  ],
+  [
+   3,
+   0,
+   3
+  ],
+  [
+   0,
+   1,
+   0,
+   2
+  ],
+  [
+   5,
+   4,
+   3,
+   2,
+   1
+  ],
+  [
+   1,
+   2,
+   3,
+   4,
+   5
+  ]
+ ],
+ "plateau_verify": [
+  [
+   3,
+   0,
+   3,
+   0,
+   3
+  ],
+  [
+   2,
+   2,
+   0,
+   2,
+   2
+  ],
+  [
+   5,
+   0,
+   1,
+   0,
+   5
+  ],
+  [
+   4,
+   2,
+   0,
+   3,
+   2,
+   5
+  ],
+  [
+   6,
+   0,
+   6,
+   0,
+   1,
+   0,
+   6
+  ],
+  [
+   3,
+   1,
+   2,
+   1,
+   3
+  ],
+  [
+   2,
+   0,
+   2,
+   0,
+   2,
+   0,
+   2
+  ],
+  [
+   5,
+   4,
+   1,
+   4,
+   5
+  ]
+ ],
+ "plateau_expected": [
+  6,
+  2,
+  14,
+  9,
+  23,
+  5,
+  6,
+  6
+ ],
+ "exhaustive_total": 21845,
+ "mutants": {
+  "nearest_greater_only": {
+   "old_verify": {
+    "total": 6,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "old_plus_plateau": {
+    "total": 14,
+    "failed": 5,
+    "passed_all": false,
+    "first_counterexample": [
+     5,
+     0,
+     1,
+     0,
+     5
+    ]
+   },
+   "exhaustive_len7_h3": {
+    "total": 21845,
+    "failed": 6904,
+    "passed_all": false,
+    "first_counterexample": [
+     2,
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  "stack_strict_lt": {
+   "old_verify": {
+    "total": 6,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "old_plus_plateau": {
+    "total": 14,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "exhaustive_len7_h3": {
+    "total": 21845,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   }
+  },
+  "stack_nonstrict_le": {
+   "old_verify": {
+    "total": 6,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "old_plus_plateau": {
+    "total": 14,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "exhaustive_len7_h3": {
+    "total": 21845,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   }
+  },
+  "left_max_only": {
+   "old_verify": {
+    "total": 6,
+    "failed": 1,
+    "passed_all": false,
+    "first_counterexample": [
+     5,
+     4,
+     3,
+     2,
+     1
+    ]
+   },
+   "old_plus_plateau": {
+    "total": 14,
+    "failed": 1,
+    "passed_all": false,
+    "first_counterexample": [
+     5,
+     4,
+     3,
+     2,
+     1
+    ]
+   },
+   "exhaustive_len7_h3": {
+    "total": 21845,
+    "failed": 15156,
+    "passed_all": false,
+    "first_counterexample": [
+     1,
+     0
+    ]
+   }
+  },
+  "adjacent_min": {
+   "old_verify": {
+    "total": 6,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "old_plus_plateau": {
+    "total": 14,
+    "failed": 5,
+    "passed_all": false,
+    "first_counterexample": [
+     5,
+     0,
+     1,
+     0,
+     5
+    ]
+   },
+   "exhaustive_len7_h3": {
+    "total": 21845,
+    "failed": 10794,
+    "passed_all": false,
+    "first_counterexample": [
+     1,
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "reference": {
+   "old_verify": {
+    "total": 6,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "old_plus_plateau": {
+    "total": 14,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   },
+   "exhaustive_len7_h3": {
+    "total": 21845,
+    "failed": 0,
+    "passed_all": true,
+    "first_counterexample": null
+   }
+  }
+ },
+ "elapsed_s": 0.56
+}
