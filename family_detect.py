@@ -24,6 +24,7 @@
 import argparse
 import json
 import random
+import re
 import time
 from pathlib import Path
 
@@ -264,8 +265,43 @@ def rank_families(text, embed_fn=None, registry_path=None):
     return scored
 
 
-def decide(ranked, threshold, margin):
-    """순위에서 판정. (family 또는 None, 최고점, 2위와의 차이)"""
+# 임베딩만으로는 여유가 부족해 거부되는 혼동 쌍(2026-12-15 실측:
+# 합이 K 바꿔 말한 질문 2개가 1위 정답이나 최대 구간과의 여유
+# 0.07·0.08로 거부, 최대 구간 1개도 같은 이유로 거부). 두 종류는
+# 제약이 정반대라 문장의 명시적 제약으로 가를 수 있다: 최대 구간은
+# 길이가 고정되고 합과 시작 위치를, 합이 K는 합이 목표값과 같고
+# 가장 긴 길이를 반환한다.
+CONFUSABLE_PAIR = ("합이 K인 가장 긴 부분배열", "최대 구간 합·위치")
+
+
+def constraint_family(text):
+    """명시적 제약만으로 혼동 쌍 중 한쪽을 가리키면 그 종류, 아니면 None.
+
+    양쪽 제약이 다 있거나 어느 쪽도 없으면 None(가르지 않음).
+    개수 세기처럼 반환값이 다른 변형은 제약이 안 맞아 None이다.
+    """
+    t = text or ""
+    sum_k = bool(re.search(r"합이[^.]{0,16}(같|정확히)", t)
+                 and re.search(r"(가장 긴|최대 길이)", t))
+    fixed = bool(
+        (re.search(r"(연속한\s*\d+\s*개|길이가 정해진|일정 개수|"
+                   r"고정된 길이|고정 길이)", t)
+         and re.search(r"(합이 가장 큰|합이 제일 큰|최대 합|"
+                       r"시작\s*(위치|인덱스))", t))
+        or (re.search(r"(합이 가장 큰|합이 제일 큰|최대 합)", t)
+            and re.search(r"시작\s*(위치|인덱스)", t)))
+    if sum_k == fixed:
+        return None
+    return CONFUSABLE_PAIR[0] if sum_k else CONFUSABLE_PAIR[1]
+
+
+def decide(ranked, threshold, margin, text=None):
+    """순위에서 판정. (family 또는 None, 최고점, 2위와의 차이)
+
+    여유 부족으로 거부될 때만, 1·2위가 혼동 쌍이고 최고점이 임계를
+    넘으며 문장 제약이 한쪽만 가리키면 그쪽으로 판정한다. 근거가
+    약하면(임계 미달) 제약이 있어도 거부한다.
+    """
     if not ranked:
         return None, 0.0, 0.0
     top_family, top = ranked[0]
@@ -273,6 +309,11 @@ def decide(ranked, threshold, margin):
     gap = top - second
     if top >= threshold and gap >= margin:
         return top_family, top, gap
+    if (text and top >= threshold and len(ranked) > 1
+            and {ranked[0][0], ranked[1][0]} == set(CONFUSABLE_PAIR)):
+        family = constraint_family(text)
+        if family:
+            return family, top, gap
     return None, top, gap
 
 
@@ -292,13 +333,16 @@ def detect_family(text, embed_fn=None, threshold=DEFAULT_THRESHOLD,
     """
     ranked = rank_families(text, embed_fn=embed_fn,
                            registry_path=registry_path)
-    family, top, gap = decide(ranked, threshold, margin)
+    family, top, gap = decide(ranked, threshold, margin, text=text)
     note = (coding_collect.note_for({"family": family})
             if family else None)
     if family and not note:
         note = synapse_note(family)
     return {"family": family, "score": round(top, 4),
             "margin": round(gap, 4),
+            "disambiguated": bool(
+                family and gap < margin and ranked
+                and family in CONFUSABLE_PAIR),
             "ranked": [(f, round(s, 4)) for f, s in ranked[:3]],
             "note": note}
 
@@ -312,27 +356,29 @@ def _positive_problems(seed):
 
 
 def _ranked_set(items, embed_fn=None):
-    """items: [(text, label)] -> [(label, ranked)] 임베딩 한 번에."""
+    """items: [(text, label)] -> [(label, ranked, text)] 임베딩 한 번에."""
     embed_fn = embed_fn or cache_agent.embed_texts
     fams = candidates()
     protos = [prototype_text(f) for f in fams]
     vecs = embed_fn([t for t, _ in items] + protos)
     if not vecs:
-        return [(label, []) for _, label in items]
+        return [(label, [], text) for text, label in items]
     proto_vecs = vecs[len(items):]
     out = []
-    for (_, label), vec in zip(items, vecs):
+    for (text, label), vec in zip(items, vecs):
         scored = [(f, cache_agent._cosine(vec, pv))
                   for f, pv in zip(fams, proto_vecs)]
         scored.sort(key=lambda x: -x[1])
-        out.append((label, scored))
+        out.append((label, scored, text))
     return out
 
 
 def _score(ranked_items, threshold, margin):
     correct = wrong_family = rejected = false_positive = 0
-    for label, ranked in ranked_items:
-        family, _top, _gap = decide(ranked, threshold, margin)
+    for item in ranked_items:
+        label, ranked = item[0], item[1]
+        text = item[2] if len(item) > 2 else None
+        family, _top, _gap = decide(ranked, threshold, margin, text=text)
         if label is None:
             if family is None:
                 correct += 1
@@ -397,9 +443,10 @@ def run_measurement(cal_seed, eval_seed, exec_seeds=2, embed_fn=None,
         "eval_negative": _score(neg_ranked, threshold, margin),
         "eval_details": [
             {"label": label,
-             "detected": decide(ranked, threshold, margin)[0],
+             "detected": decide(ranked, threshold, margin, text=text)[0],
              "top": [(f, round(s, 4)) for f, s in ranked[:2]]}
-            for label, ranked in eval_ranked + para_ranked + neg_ranked],
+            for label, ranked, text
+            in eval_ranked + para_ranked + neg_ranked],
     }
 
     if do_exec:

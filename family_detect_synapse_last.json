@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15 13:50",
+ "date": "2026-12-15 14:48",
  "candidates": [
   "문자열 필터+연속중복",
   "딕셔너리 중첩 조건 집계",
@@ -458,17 +458,17 @@
   },
   "eval_paraphrase": {
    "at_old_defaults": {
-    "correct": 17,
+    "correct": 20,
     "total": 24,
     "wrong_family": 0,
-    "rejected_positive": 7,
+    "rejected_positive": 4,
     "false_positive": 0
    },
    "at_calibrated": {
-    "correct": 17,
+    "correct": 20,
     "total": 24,
     "wrong_family": 0,
-    "rejected_positive": 7,
+    "rejected_positive": 4,
     "false_positive": 0
    },
    "details": [
@@ -639,8 +639,8 @@
     },
     {
      "label": "최대 구간 합·위치",
-     "detected_old": null,
-     "detected_cal": null,
+     "detected_old": "최대 구간 합·위치",
+     "detected_cal": "최대 구간 합·위치",
      "top": [
       [
        "최대 구간 합·위치",
@@ -804,8 +804,8 @@
     },
     {
      "label": "합이 K인 가장 긴 부분배열",
-     "detected_old": null,
-     "detected_cal": null,
+     "detected_old": "합이 K인 가장 긴 부분배열",
+     "detected_cal": "합이 K인 가장 긴 부분배열",
      "top": [
       [
        "합이 K인 가장 긴 부분배열",
@@ -819,8 +819,8 @@
     },
     {
      "label": "합이 K인 가장 긴 부분배열",
-     "detected_old": null,
-     "detected_cal": null,
+     "detected_old": "합이 K인 가장 긴 부분배열",
+     "detected_cal": "합이 K인 가장 긴 부분배열",
      "top": [
       [
        "합이 K인 가장 긴 부분배열",
@@ -1096,5 +1096,5 @@
    ]
   }
  },
- "seconds": 6.6
+ "seconds": 1.8
 }

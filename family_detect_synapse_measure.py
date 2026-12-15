@@ -59,10 +59,11 @@ def main():
             "at_calibrated": fd._score(ranked, threshold, margin),
             "details": [
                 {"label": label,
-                 "detected_old": fd.decide(r, 0.5, 0.10)[0],
-                 "detected_cal": fd.decide(r, threshold, margin)[0],
+                 "detected_old": fd.decide(r, 0.5, 0.10, text=text)[0],
+                 "detected_cal": fd.decide(
+                     r, threshold, margin, text=text)[0],
                  "top": [(f, round(s, 4)) for f, s in r[:2]]}
-                for label, r in ranked],
+                for label, r, text in ranked],
         }
     result = {"date": time.strftime("%Y-%m-%d %H:%M"),
               "candidates": fd.candidates(),

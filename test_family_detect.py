@@ -45,6 +45,52 @@ def main():
     assert fd.decide([("A", 0.9), ("B", 0.89)], 0.55, 0.03)[0] is None
     assert fd.decide([], 0.55, 0.03)[0] is None
 
+    # 혼동 쌍 제약 판정: 바꿔 말한 질문 4개와 템플릿이 갈린다
+    for fam in fd.CONFUSABLE_PAIR:
+        for text in fd.PARAPHRASES[fam]:
+            assert fd.constraint_family(text) == fam, (fam, text)
+    assert fd.constraint_family(
+        "함수 solve(xs)를 작성하세요. 정수 리스트 xs(음수 포함)에서 "
+        "연속한 3개 원소의 합이 가장 큰 구간을 찾아 [합, 시작 "
+        "인덱스]를 반환합니다. 합이 같은 구간이 여럿이면 시작 인덱스가 "
+        "가장 작은 것을 고릅니다.") == "최대 구간 합·위치"
+    assert fd.constraint_family(
+        "함수 solve(a, k)를 작성하세요. 정수 리스트 a에서 합이 "
+        "정확히 k인 연속 부분배열의 최대 길이를 반환하세요."
+    ) == "합이 K인 가장 긴 부분배열"
+    # 반환값이 다른 변형·양쪽 제약·무관한 질문은 가르지 않는다
+    assert fd.constraint_family(
+        "합이 k와 같은 연속 부분배열의 개수를 반환하는 함수") is None
+    assert fd.constraint_family(
+        "연속한 3개 구간의 합이 k와 같고 가장 긴 길이를 반환하며 "
+        "최대 합과 시작 인덱스도 반환하는 함수") is None
+    assert fd.constraint_family("오늘 날씨 어때") is None
+
+    # decide: 여유 부족 거부 구간에서만 제약으로 가른다
+    pair_ranked = [("합이 K인 가장 긴 부분배열", 0.71),
+                   ("최대 구간 합·위치", 0.63),
+                   ("빈도 두 번째 단계", 0.40)]
+    sum_k_text = fd.PARAPHRASES["합이 K인 가장 긴 부분배열"][0]
+    fixed_text = fd.PARAPHRASES["최대 구간 합·위치"][0]
+    assert fd.decide(pair_ranked, 0.5, 0.10)[0] is None
+    assert fd.decide(pair_ranked, 0.5, 0.10,
+                     text=sum_k_text)[0] == "합이 K인 가장 긴 부분배열"
+    # 임베딩 1위가 반대여도 제약이 한쪽만 가리키면 그쪽
+    assert fd.decide(pair_ranked, 0.5, 0.10,
+                     text=fixed_text)[0] == "최대 구간 합·위치"
+    # 근거 약하면(임계 미달) 제약이 있어도 거부
+    weak = [("합이 K인 가장 긴 부분배열", 0.45),
+            ("최대 구간 합·위치", 0.40)]
+    assert fd.decide(weak, 0.5, 0.10, text=sum_k_text)[0] is None
+    # 혼동 쌍이 아닌 1·2위에는 적용하지 않는다
+    other = [("빈도 두 번째 단계", 0.71), ("정렬 3중 키", 0.63)]
+    assert fd.decide(other, 0.5, 0.10, text=sum_k_text)[0] is None
+    # 여유가 충분하면 기존 판정 그대로(제약으로 뒤집지 않음)
+    clear = [("최대 구간 합·위치", 0.80),
+             ("합이 K인 가장 긴 부분배열", 0.60)]
+    assert fd.decide(clear, 0.5, 0.10,
+                     text=sum_k_text)[0] == "최대 구간 합·위치"
+
     # detect_family: 원형과 같은 방향 질문은 판정, 무관하면 거부
     # 원형 설명문에 들어 있는 단어로 방향을 만든다
     embed = fake_embed_factory(["빈도", "논리식", "압축", "정렬"])
