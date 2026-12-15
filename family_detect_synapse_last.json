@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15 14:48",
+ "date": "2026-12-15 15:52",
  "candidates": [
   "문자열 필터+연속중복",
   "딕셔너리 중첩 조건 집계",
@@ -15,18 +15,18 @@
   "합이 K인 가장 긴 부분배열"
  ],
  "calibration": {
-  "threshold": 0.5,
+  "threshold": 0.52,
   "margin": 0.1,
   "score": {
-   "correct": 41,
-   "total": 42,
+   "correct": 43,
+   "total": 44,
    "wrong_family": 0,
    "rejected_positive": 0,
    "false_positive": 1
   },
   "at_old_defaults": {
-   "correct": 41,
-   "total": 42,
+   "correct": 43,
+   "total": 44,
    "wrong_family": 0,
    "rejected_positive": 0,
    "false_positive": 1
@@ -836,15 +836,15 @@
   },
   "eval_negative": {
    "at_old_defaults": {
-    "correct": 11,
-    "total": 12,
+    "correct": 13,
+    "total": 14,
     "wrong_family": 0,
     "rejected_positive": 0,
     "false_positive": 1
    },
    "at_calibrated": {
-    "correct": 11,
-    "total": 12,
+    "correct": 13,
+    "total": 14,
     "wrong_family": 0,
     "rejected_positive": 0,
     "false_positive": 1
@@ -976,6 +976,36 @@
      "detected_cal": null,
      "top": [
       [
+       "회문 분할 최소 개수",
+       0.5829
+      ],
+      [
+       "중첩 반복 문자열 해제",
+       0.4351
+      ]
+     ]
+    },
+    {
+     "label": null,
+     "detected_old": null,
+     "detected_cal": null,
+     "top": [
+      [
+       "회문 분할 최소 개수",
+       0.5741
+      ],
+      [
+       "논리식 평가(괄호·XOR)",
+       0.4387
+      ]
+     ]
+    },
+    {
+     "label": null,
+     "detected_old": null,
+     "detected_cal": null,
+     "top": [
+      [
        "빗물 가두기",
        0.1726
       ],
@@ -1096,5 +1126,5 @@
    ]
   }
  },
- "seconds": 1.8
+ "seconds": 7.7
 }

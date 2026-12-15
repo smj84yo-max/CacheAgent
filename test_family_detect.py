@@ -116,7 +116,28 @@ def main():
 
     # 바꿔 말한 질문·거부 질문 세트 모양
     assert sum(len(v) for v in fd.PARAPHRASES.values()) == 24
-    assert len(fd.NEGATIVES) == 12
+    assert len(fd.NEGATIVES) == 14
+    # 촘촘한 임계 격자: 오판 최고점 0.514는 거부하고 0.53 정답은
+    # 살리는 임계(0.52~0.53)를 고를 수 있어야 한다
+    items = [("회문 분할 최소 개수",
+              [("회문 분할 최소 개수", 0.53), ("빗물 가두기", 0.40)]),
+             (None, [("회문 분할 최소 개수", 0.514),
+                     ("빗물 가두기", 0.40)])]
+    threshold, margin, score = fd.calibrate(items)
+    assert score["correct"] == 2 and score["false_positive"] == 0, (
+        threshold, margin, score)
+    assert 0.514 < threshold <= 0.53, threshold
+    # 회문 신호 조건: 신호 없는 최소값 문제는 회문으로 판정하지
+    # 않고, 신호 있는 문장은 그대로 판정한다
+    ranked = [("회문 분할 최소 개수", 0.58), ("빗물 가두기", 0.44)]
+    assert fd.decide(ranked, 0.5, 0.10,
+                     text="괄호의 최소 개수를 반환하세요")[0] is None
+    assert fd.decide(ranked, 0.5, 0.10,
+                     text="앞뒤가 같은 조각들로 자르세요")[0] == \
+        "회문 분할 최소 개수"
+    assert fd.decide(ranked, 0.5, 0.10,
+                     text="회문 부분 문자열들로 분할")[0] == \
+        "회문 분할 최소 개수"
     # cache_agent 연결: 코딩으로 안 보이는 질문은 판정 자체를 건너뛴다
     import cache_agent
     assert cache_agent.detect_skeleton("대한민국의 수도는?") == (None, None, None)
