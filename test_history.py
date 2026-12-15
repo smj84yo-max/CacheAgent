@@ -28,9 +28,9 @@ assert len(long_turn[0]["question"]) == ca.HISTORY_CHAR_LIMIT
 calls = []
 
 
-def fake_generate(question, context=None, wrong_notes=None, history=None):
+def fake_generate(question, context=None, wrong_notes=None, history=None, skills=None, skeleton_note=None):
     calls.append({"question": question, "history": history})
-    return "가짜 답: " + question, 50.0
+    return "가짜 답: " + question, 50.0, 10
 
 
 ca.generate = fake_generate

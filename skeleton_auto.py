@@ -58,9 +58,16 @@ def note_from_registry(family, path=REGISTRY):
 
 
 def known_note(problem, registry_path=REGISTRY):
-    """기존 노트 또는 저장된 골격. 없으면 None = 모르는 종류."""
-    return (coding_collect.note_for(problem)
-            or note_from_registry(problem["family"], registry_path))
+    """기존 노트 또는 저장된 골격. 없으면 None = 모르는 종류.
+
+    coding_collect.note_for는 실제 등록부(BASE/skeletons.json)를
+    고정으로 읽으므로, registry_path를 바꾼 테스트에서는 그 경로의
+    등록부만 봐야 한다.
+    """
+    note = coding_collect.NOTES.get(problem["family"])
+    if note:
+        return "[%s 절차] %s" % (problem["family"], note)
+    return note_from_registry(problem["family"], registry_path)
 
 
 def _slug(family):

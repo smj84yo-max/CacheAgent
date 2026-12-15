@@ -52,8 +52,9 @@ captured = {}
 ca.ensure_ollama = lambda: True
 ca.search_docs = lambda q: []
 def fake_generate(question, context=None, wrong_notes=None, history=None,
-                  skills=None):
+                  skills=None, skeleton_note=None):
     captured["skills"] = skills
+    captured["skeleton_note"] = skeleton_note
     return "답", 50.0, 10
 ca.generate = fake_generate
 
@@ -73,6 +74,7 @@ r = ca.ask("파이썬에서 ''.join(c for c in 'synapse' if c not in 'aeiou').up
            use_cache=False, use_tools=False, save_cache=False,
            use_skills=False)
 assert r["skills_used"] == [] and captured["skills"] is None, r
+assert r["skeleton_family"] is None and captured["skeleton_note"] is None, r
 q_syn = "파이썬에서 ''.join(c for c in 'synapse' if c not in 'aeiou').upper()의 값은 무엇인가요?"
 r = ca.ask(q_syn, use_tools=False)  # 모델 답이 캐시에 저장됨 (주입 1회)
 assert r["source"] == "model" and r["skills_used"], r

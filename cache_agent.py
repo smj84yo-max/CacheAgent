@@ -764,10 +764,12 @@ def _generate_prompt(prompt, temperature=0.3, num_predict=512, model=None):
 
 
 def generate(question, context=None, wrong_notes=None, history=None,
-             skills=None):
+             skills=None, skeleton_note=None):
     parts = []
     if history:
         parts.append(_history_prompt(history))
+    if skeleton_note:
+        parts.append("[관련 골격]\n" + skeleton_note)
     if skills:
         parts.append(_skill_prompt(skills))
     if wrong_notes:
@@ -787,6 +789,27 @@ def is_coding_question(question):
     6/11로 맨몸 8/11보다 낮았다. 코딩에는 노트를 주입하지 않는다."""
     q = question or ""
     return any(m in q for m in _CODING_MARKERS)
+
+
+def detect_skeleton(question):
+    """질문 문장에서 코딩 종류를 판정해 골격 노트를 고른다.
+
+    family_detect(임베딩 유사도+임계·여유)가 모르는 종류로 보면
+    주입하지 않는다. 코딩으로 보이지 않는 질문은 판정 자체를
+    건너뛴다. 실패해도 답을 막지 않고 주입 없이 진행한다.
+    (family, score, note) 반환, 판정 안 되면 (None, None, None).
+    """
+    q = question or ""
+    if not (is_coding_question(q) or "solve" in q or "함수" in q):
+        return None, None, None
+    try:
+        import family_detect
+        det = family_detect.detect_family(q)
+    except Exception:
+        return None, None, None
+    if det["family"] and det["note"]:
+        return det["family"], det["score"], det["note"]
+    return None, det["score"], None
 
 
 def select_note(question, skills=None, explicit_note=None):
@@ -1018,7 +1041,11 @@ def big_generate(question, wrong_notes=None, max_tokens=1536):
 
 def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=None,
         use_escalation=True, save_cache=True, use_skills=True,
-        backend=None, note=None):
+        backend=None, note=None, use_skeleton=None):
+    # 골격 주입은 기술 주입과 같은 스위치를 따른다: bench mode=model·
+    # generalize(use_skills=False)는 작은 모델 실력만 재므로 끈다.
+    if use_skeleton is None:
+        use_skeleton = use_skills
     backend = backend or BACKEND
     if backend not in ("ollama", "adapter"):
         backend = "ollama"
@@ -1068,6 +1095,13 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
         # 맥락 의존 경로는 건드리지 않는다. 표 형식 절차는 압축하지 않는다.
         skills = (search_skills(question)
                   if (use_skills and not dependent and not doc_hits) else [])
+        # 종류 판정 골격 주입: 질문 문장에서 종류를 맞힌 경우에만.
+        # 어댑터 경로는 코딩 노트 버림 규칙을 유지하고, 맨몸 Ollama
+        # 경로(폴백 포함)에만 주입한다.
+        skeleton_family = skeleton_score = skeleton_note = None
+        if use_skeleton and not dependent and not doc_hits:
+            skeleton_family, skeleton_score, skeleton_note = \
+                detect_skeleton(question)
         adapter_error = None
         note_used = None
         note_dropped = None
@@ -1089,7 +1123,7 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
                     raise
                 answer, tok_s, gen_tokens = generate(
                     question, wrong_notes=wrong_notes or None,
-                    skills=skills or None)
+                    skills=skills or None, skeleton_note=skeleton_note)
         else:
             if backend == "adapter":
                 adapter_error = "문서 근거·맥락 의존 질문은 Ollama 경로 사용"
@@ -1099,7 +1133,8 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
             answer, tok_s, gen_tokens = generate(question, context=context,
                                      wrong_notes=wrong_notes or None,
                                      history=turns if dependent else None,
-                                     skills=skills or None)
+                                     skills=skills or None,
+                                     skeleton_note=skeleton_note)
         if skills:
             # 일반 ask는 채점하지 않으므로 uses만 올린다 (성공/실패는 평가에서만)
             for sk in skills:
@@ -1208,6 +1243,8 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
             "backend": backend,
             "note_used": bool(note_used),
             "note_dropped": note_dropped,
+            "skeleton_family": skeleton_family if backend != "adapter" else None,
+            "skeleton_score": skeleton_score,
             "adapter_error": adapter_error,
             "skills_used": skills_used,
             "wrong_notes_avoided": len(wrong_notes),
@@ -1287,11 +1324,12 @@ def log_query(question, result):
 
 def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
         use_escalation=True, save_cache=True, use_skills=True,
-        backend=None, note=None):
+        backend=None, note=None, use_skeleton=None):
     result = _ask_inner(question, use_cache=use_cache, use_tools=use_tools,
                          use_docs=use_docs, history=history,
                          use_escalation=use_escalation, save_cache=save_cache,
-                         use_skills=use_skills, backend=backend, note=note)
+                         use_skills=use_skills, backend=backend, note=note,
+                         use_skeleton=use_skeleton)
     try:
         return log_query(question, result)
     except Exception:
@@ -1419,6 +1457,7 @@ async function go(){
       d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
       d.escalation?('승격: '+d.escalation.provider+' · '+d.escalation.reason+(d.escalation.error?(' · 실패 '+d.escalation.error):'')):'',
       (d.skills_used&&d.skills_used.length)?('기술 절차 주입: '+d.skills_used.join(', ')):'',
+      d.skeleton_family?('골격 주입: '+d.skeleton_family+' ('+d.skeleton_score+')'):'',
       d.note_dropped?('노트 주입 생략: '+d.note_dropped):'',
       d.adapter_error?('어댑터 폴백: '+d.adapter_error):'',
       d.saved_ms_est!==null&&d.saved_ms_est!==undefined?('절감 추정 '+d.saved_ms_est+'ms · 토큰 '+d.saved_tokens_est):'',
