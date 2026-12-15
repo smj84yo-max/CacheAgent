@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""실행 검증 코딩 루프 (2026-12-15 방법 전환 우선순위 2).
+
+처음 보는 코딩 문제(seed로 새로 생성, bench_coding hard-v2 8종)를
+조건별로 나눠 풀게 하고 숨은 테스트를 실제로 실행해 채점한다.
+  bare         맨몸 Ollama, 노트 없음
+  note         맨몸 Ollama + 관련 절차 노트 1개
+  adapter      adapter-v2(llama-server), 노트 없음
+  adapter_note adapter-v2 + 관련 절차 노트 1개
+코딩은 어댑터+노트가 맨몸보다 약했던 분야라 노트 주입 여부를
+조건별로 나눠 측정한다. 큰 모델 승격은 쓰지 않는다(승격 비율 0).
+
+숨은 테스트를 전부 통과한 풀이만 학습 자료 후보로 모은다
+(coding_collected.jsonl, 학습 채팅 형식). 틀린 풀이·미검증 자료는
+넣지 않는다. 같은 문제는 조건 중 하나만(어댑터+노트 우선) 저장하고,
+이미 모은 문제는 다시 저장하지 않는다.
+
+실행 (PC):
+  python coding_collect.py --seeds 3
+"""
+import argparse
+import hashlib
+import json
+import time
+from pathlib import Path
+
+import bench_coding
+import cache_agent
+from lora_data import to_chat
+
+BASE = Path(__file__).resolve().parent
+OUT = BASE / "coding_collect_last.json"
+COLLECTED = BASE / "coding_collected.jsonl"
+CONDITIONS = ("bare", "note", "adapter", "adapter_note")
+# 학습 자료로 고를 때의 우선순위: 노트를 보고 푼 풀이가 노트 적용
+# 학습 형식과 맞는다.
+COLLECT_PREFERENCE = ("adapter_note", "note", "bare", "adapter")
+
+# 문제 종류별 절차 노트. 문제의 구체 값(제거 글자·기준값 등)은 넣지
+# 않고 절차와 경계·확인 방법만 적는다. 확인 방법 없는 노드는 쓰지
+# 않는다는 규칙대로 실행 테스트 확인을 붙인다.
+NOTES = {
+    "문자열 필터+연속중복":
+        "글자를 하나씩 순서대로 본다. 제거 대상이면 대소문자 구분 없이 "
+        "건너뛴다. 남긴 마지막 글자와 대소문자 구분 없이 같으면 버리고, "
+        "다르면 남긴다. 대소문자 변환은 다 모은 뒤 마지막에 한 번만 한다.\n"
+        "확인 방법: 빈 문자열, 전부 제거되는 문자열, 제거 뒤 같은 글자가 "
+        "붙는 경우를 실행해 본다.",
+    "딕셔너리 중첩 조건 집계":
+        "키 조건을 먼저 검사하고, 맞는 항목의 리스트만 펼쳐 원소 조건을 "
+        "검사한다. 모인 원소로 합·개수·최댓값을 만들되, 하나도 없으면 "
+        "최댓값 자리에 문제에서 정한 경계값을 넣는다.\n"
+        "확인 방법: 빈 딕셔너리, 조건 맞는 원소가 없는 경우, 기준값과 "
+        "같은 원소(경계 포함 여부)를 실행해 본다.",
+    "삼중 조건 세기":
+        "인덱스 i<j<k 순서를 지키는 삼중만 센다. 값 증가 조건과 나머지 "
+        "조건을 둘 다 검사하고, 원소가 3개보다 적으면 0이다. 같은 원소를 "
+        "두 번 쓰지 않는다.\n"
+        "확인 방법: 원소 2개 이하, 증가하지만 나머지가 다른 경우, "
+        "합 나머지가 경계와 같은 경우를 실행해 본다.",
+    "정렬 3중 키":
+        "정렬 키를 튜플로 만들어 우선순위 순서대로 넣는다. 내림차순인 "
+        "기준만 음수를 붙이고, 마지막 사전순은 그대로 둔다. 원본을 "
+        "바꾸지 않으려면 sorted를 쓴다.\n"
+        "확인 방법: 첫 기준이 같아 둘째 기준으로 갈리는 쌍, 둘째까지 "
+        "같아 사전순으로 갈리는 쌍을 실행해 본다.",
+    "제거 후 연속 구간 인코딩":
+        "제거 글자를 건너뛰며 남은 글자를 순서대로 본다. 마지막 구간과 "
+        "같은 글자면 개수만 올리고, 다르면 새 구간을 연다. 제거 때문에 "
+        "떨어져 있던 같은 글자가 붙으면 한 구간으로 합쳐진다.\n"
+        "확인 방법: 전부 제거되는 문자열, 제거 글자로 갈라진 같은 글자, "
+        "빈 문자열을 실행해 본다.",
+    "최대 구간 합·위치":
+        "시작 인덱스를 0부터 끝까지 옮기며 정해진 길이 구간의 합을 "
+        "구한다. 합이 지금까지 최고보다 클 때만 교체해 동률이면 가장 "
+        "이른 시작 위치가 남는다. 원소가 구간 길이보다 적으면 경계값을 "
+        "반환한다.\n"
+        "확인 방법: 음수만 있는 리스트, 동률 구간이 둘인 경우, 원소가 "
+        "모자란 경우를 실행해 본다.",
+    "빈도 두 번째 단계":
+        "값별 빈도를 세고, 서로 다른 빈도 값들을 큰 순서로 정렬한다. "
+        "단계가 하나뿐이면 경계값을 반환하고, 두 번째 단계 빈도를 가진 "
+        "값들 중 가장 작은 값을 고른다.\n"
+        "확인 방법: 전부 같은 빈도인 경우, 가장 높은 빈도가 동률인 경우, "
+        "두 번째 단계가 동률인 경우를 실행해 본다.",
+    "논리식 평가(괄호·XOR)":
+        "토큰으로 나눠 재귀 하강으로 푼다. OR가 XOR을, XOR이 AND를, "
+        "AND가 NOT·괄호·값을 부르는 층을 만들어 우선순위를 지킨다. "
+        "NOT은 바로 뒤 값이나 괄호 식 하나에만 적용되고, XOR은 두 값이 "
+        "다를 때만 1이다.\n"
+        "확인 방법: 괄호가 우선순위를 바꾸는 식, NOT이 괄호 앞에 붙은 "
+        "식, XOR 양쪽이 같은 식을 실행해 본다.",
+}
+
+QUESTION_SUFFIX = (
+    "\n\n설명 없이 solve 함수만 담은 ```python 코드 블록 하나만 내세요.")
+
+
+def note_for(problem):
+    note = NOTES.get(problem["family"])
+    if not note:
+        return None
+    return "[%s 절차] %s" % (problem["family"], note)
+
+
+def question_for(problem):
+    return problem["statement"] + QUESTION_SUFFIX
+
+
+def _ollama(prompt):
+    text, tok_s, tokens = cache_agent._generate_prompt(
+        prompt, temperature=0.0, num_predict=768)
+    return text, tok_s, tokens
+
+
+def default_generate(condition, problem):
+    """조건별 실제 생성. (text, tok_s, tokens) 반환."""
+    question = question_for(problem)
+    note = note_for(problem)
+    if condition == "bare":
+        return _ollama(question)
+    if condition == "note":
+        return _ollama("[관련 노트]\n%s\n\n[질문]\n%s" % (note, question))
+    if condition == "adapter":
+        return cache_agent.adapter_generate(question, note=None,
+                                            max_new_tokens=768)
+    if condition == "adapter_note":
+        return cache_agent.adapter_generate(question, note=note,
+                                            max_new_tokens=768)
+    raise ValueError("unknown condition: %s" % condition)
+
+
+def load_collected_keys(path=COLLECTED):
+    keys = set()
+    if Path(path).exists():
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            chat = json.loads(line)
+            user = chat["messages"][1]["content"]
+            question = user.split("[질문]\n", 1)[-1].strip()
+            keys.add(hashlib.sha256(question.encode()).hexdigest())
+    return keys
+
+
+def collect_passing(problems, rows, path=COLLECTED):
+    """통과 풀이만 학습 채팅 형식으로 저장. 새로 저장한 건수 반환."""
+    seen = load_collected_keys(path)
+    by_id = {}
+    for row in rows:
+        if row["passed"]:
+            by_id.setdefault(row["problem_id"], {})[row["condition"]] = row
+    kept = []
+    for problem in problems:
+        question = question_for(problem)
+        key = hashlib.sha256(question.encode()).hexdigest()
+        if key in seen:
+            continue
+        passed = by_id.get(problem["id"], {})
+        for condition in COLLECT_PREFERENCE:
+            if condition in passed:
+                code = passed[condition]["code"]
+                kept.append(to_chat({
+                    "notes": note_for(problem),
+                    "question": question,
+                    "solution": "```python\n%s\n```" % code,
+                }))
+                seen.add(key)
+                break
+    if kept:
+        with open(path, "a", encoding="utf-8") as f:
+            for chat in kept:
+                f.write(json.dumps(chat, ensure_ascii=False) + "\n")
+    return len(kept), len(seen)
+
+
+def summarize(rows, conditions=CONDITIONS):
+    summary = {}
+    for condition in conditions:
+        mine = [r for r in rows if r["condition"] == condition]
+        by_family = {}
+        for r in mine:
+            by_family.setdefault(r["family"], [0, 0])
+            by_family[r["family"]][1] += 1
+            by_family[r["family"]][0] += 1 if r["passed"] else 0
+        summary[condition] = {
+            "passed": sum(r["passed"] for r in mine),
+            "total": len(mine),
+            "by_family": {k: "%d/%d" % tuple(v)
+                          for k, v in by_family.items()},
+            "errors": sum(1 for r in mine if r["error"]),
+            "elapsed_s": round(sum(r["elapsed_s"] for r in mine), 1),
+            "tokens": sum(r["tokens"] for r in mine),
+        }
+    return summary
+
+
+def run(seeds, generate_fn=None, out_path=OUT, collected_path=COLLECTED,
+        conditions=CONDITIONS):
+    generate_fn = generate_fn or default_generate
+    problems = []
+    for seed in seeds:
+        problems += bench_coding.generate_problems(seed)
+    rows = []
+    started = time.perf_counter()
+    # Ollama 조건을 먼저 끝내고 어댑터 조건으로 넘어간다. 어댑터
+    # 로딩 때 Ollama 모델을 내리므로(VRAM 동시 상주 금지) 조건을
+    # 문제마다 번갈아 돌리지 않는다.
+    for condition in conditions:
+        for i, problem in enumerate(problems, 1):
+            t0 = time.perf_counter()
+            try:
+                text, _tok_s, tokens = generate_fn(condition, problem)
+                error = ""
+            except Exception as e:
+                text, tokens, error = "", 0, str(e)[:300]
+            code = bench_coding.extract_code(text)
+            grade = (bench_coding.grade_code(code, problem) if code
+                     else {"passed": False,
+                           "error": error or "코드 없음", "results": []})
+            rows.append({
+                "problem_id": problem["id"], "family": problem["family"],
+                "statement": problem["statement"], "condition": condition,
+                "passed": grade["passed"], "code": code,
+                "grade_error": grade["error"], "error": error,
+                "tokens": tokens or 0,
+                "elapsed_s": round(time.perf_counter() - t0, 1),
+                "answer": text})
+            print("[%s %d/%d] %s %s" % (
+                condition, i, len(problems),
+                "PASS" if grade["passed"] else "FAIL", problem["family"]),
+                flush=True)
+        # 조건이 끝날 때마다 중간 결과를 남겨 중단돼도 집계가 맞는다.
+        _write_result(out_path, seeds, problems, rows, started,
+                      collected=None)
+    kept, total_collected = collect_passing(problems, rows,
+                                            path=collected_path)
+    result = _write_result(out_path, seeds, problems, rows, started,
+                           collected={"kept": kept,
+                                      "total": total_collected})
+    return result
+
+
+def _write_result(out_path, seeds, problems, rows, started, collected):
+    summary = summarize(rows)
+    bare = summary.get("bare", {})
+    result = {
+        "date": time.strftime("%Y-%m-%d %H:%M"),
+        "seeds": list(seeds), "problems": len(problems),
+        "conditions": list(CONDITIONS),
+        "summary": summary,
+        "bare_diff": {c: summary[c]["passed"] - bare.get("passed", 0)
+                      for c in summary},
+        "big_promotion_rate": 0.0,
+        "collected": collected,
+        "elapsed_s": round(time.perf_counter() - started, 1),
+        "rows": rows,
+    }
+    Path(out_path).write_text(
+        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--seeds", type=int, default=3)
+    args = parser.parse_args()
+    base_seed = args.seed if args.seed is not None else int(time.time())
+    seeds = [base_seed + i for i in range(args.seeds)]
+    cache_agent.ensure_ollama()
+    print("seeds=%s" % (seeds,), flush=True)
+    result = run(seeds)
+    print(json.dumps({"summary": result["summary"],
+                      "bare_diff": result["bare_diff"],
+                      "collected": result["collected"],
+                      "elapsed_s": result["elapsed_s"]},
+                     ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
