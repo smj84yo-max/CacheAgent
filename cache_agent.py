@@ -1089,19 +1089,24 @@ def _ask_inner(question, use_cache=True, use_tools=True, use_docs=True, history=
         if backend != "adapter" and not ensure_ollama():
             raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
         doc_hits = search_docs(question) if (use_docs and not dependent) else []
-        context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
         wrong_notes = find_wrong_notes(conn, question)
+        # 종류 판정 골격 주입: 질문 문장에서 종류를 맞힌 경우에만.
+        # 어댑터 경로는 코딩 노트 버림 규칙을 유지하고, 맨몸 Ollama
+        # 경로(폴백 포함)에만 주입한다. 종류가 판정된 코딩 질문은
+        # 문서 근거보다 골격이 우선한다: 샘플 문서와 단어만 겹친
+        # 코딩 질문이 문서 경로로 새어 답을 거부한 실측(2026-12-15
+        # 빗물 질문)이 있어, 판정되면 문서 적중을 비운다.
+        skeleton_family = skeleton_score = skeleton_note = None
+        if use_skeleton and not dependent:
+            skeleton_family, skeleton_score, skeleton_note = \
+                detect_skeleton(question)
+            if skeleton_note:
+                doc_hits = []
+        context = "\n\n".join("[문서: %s]\n%s" % (h["file"], h["text"]) for h in doc_hits) or None
         # 기술 주입: search_skills가 적중한 실패 잦은 유형에만. 문서 근거·
         # 맥락 의존 경로는 건드리지 않는다. 표 형식 절차는 압축하지 않는다.
         skills = (search_skills(question)
                   if (use_skills and not dependent and not doc_hits) else [])
-        # 종류 판정 골격 주입: 질문 문장에서 종류를 맞힌 경우에만.
-        # 어댑터 경로는 코딩 노트 버림 규칙을 유지하고, 맨몸 Ollama
-        # 경로(폴백 포함)에만 주입한다.
-        skeleton_family = skeleton_score = skeleton_note = None
-        if use_skeleton and not dependent and not doc_hits:
-            skeleton_family, skeleton_score, skeleton_note = \
-                detect_skeleton(question)
         adapter_error = None
         note_used = None
         note_dropped = None
@@ -1336,6 +1341,94 @@ def ask(question, use_cache=True, use_tools=True, use_docs=True, history=None,
         return result  # 측정 실패가 답을 막으면 안 된다
 
 
+# ---------- 두 답 동시 표시 (2026-12-15 송만종님 지시) ----------
+# 순수 9B(주입·골격·검증 없음)와 연구 적용 9B(종류 판정 골격 주입 +
+# 시냅스 연결 선택적 활성화 + 기술 절차 주입)를 나란히 보여준다.
+# 기존 단일 ask 경로는 건드리지 않는다.
+def _synapse_decide(question):
+    """synapse_links.json에서 질문에 맞는 연결을 골라 억제 조건을 적용한다.
+
+    활성화 키워드나 종류 이름이 질문에 들어 있는 연결만 후보로 삼고,
+    억제 조건이 있거나 강도 점수 -2 이하인 연결은 주입하지 않는다.
+    (chosen, inhibited) 각 연결 dict 목록 반환. 실패하면 ([], []).
+    """
+    try:
+        path = Path(__file__).resolve().parent / "synapse_links.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return [], []
+    q = question or ""
+    chosen, inhibited = [], []
+    for link in data.get("links", []):
+        keys = list(link.get("activation") or []) + [link.get("family") or ""]
+        if not any(k and k in q for k in keys):
+            continue
+        score = (link.get("strength") or {}).get("score", 0)
+        if link.get("inhibition") or score <= -2:
+            inhibited.append(link)
+        else:
+            chosen.append(link)
+    chosen.sort(key=lambda l: -(l.get("strength") or {}).get("score", 0))
+    return chosen, inhibited
+
+
+def _knowledge_text(name, limit=2500):
+    path = Path(__file__).resolve().parent / "knowledge" / name.strip()
+    try:
+        return path.read_text(encoding="utf-8")[:limit] if path.exists() else ""
+    except Exception:
+        return ""
+
+
+def ask_pure(question):
+    """순수 9B: 캐시·도구·문서·골격·기술 주입 없이 모델만으로 답한다."""
+    if not ensure_ollama():
+        raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
+    started = time.perf_counter()
+    answer, tok_s, gen_tokens = generate(question)
+    return {"answer": answer, "source": "pure_9b", "label": "순수 9B",
+            "elapsed_ms": round((time.perf_counter() - started) * 1000),
+            "tok_s": tok_s, "gen_tokens": gen_tokens}
+
+
+def ask_research(question):
+    """연구 적용 9B: 종류 판정 골격 + 시냅스 선택적 활성화 + 기술 절차."""
+    if not ensure_ollama():
+        raise RuntimeError("Ollama 서버를 시작하지 못했습니다: " + str(OLLAMA_EXE))
+    started = time.perf_counter()
+    family, score, skeleton_note = detect_skeleton(question)
+    chosen, inhibited = _synapse_decide(question)
+    notes = []
+    if skeleton_note:
+        notes.append(skeleton_note)
+    for link in chosen:
+        for name in str(link.get("knowledge") or "").split("+"):
+            text = _knowledge_text(name)
+            if text:
+                notes.append("[시냅스 연결 %s]\n%s" % (link["id"], text))
+    skills = search_skills(question)
+    answer, tok_s, gen_tokens = generate(
+        question, skills=skills or None,
+        skeleton_note="\n\n".join(notes) or None)
+    return {"answer": answer, "source": "research_9b",
+            "label": "연구 적용 9B",
+            "skeleton_family": family, "skeleton_score": score,
+            "synapse_chosen": [l["id"] for l in chosen],
+            "synapse_inhibited": [l["id"] for l in inhibited],
+            "skills_used": [sk["name"] for sk in skills],
+            "elapsed_ms": round((time.perf_counter() - started) * 1000),
+            "tok_s": tok_s, "gen_tokens": gen_tokens}
+
+
+def ask_dual(question):
+    """순수 9B와 연구 적용 9B 답을 함께 돌려준다 (순차 실행, 같은 모델)."""
+    started = time.perf_counter()
+    pure = ask_pure(question)
+    research = ask_research(question)
+    return {"question": question, "pure": pure, "research": research,
+            "elapsed_ms": round((time.perf_counter() - started) * 1000)}
+
+
 def savings_summary(conn):
     base = _baseline(conn)
     row = conn.execute(
@@ -1404,7 +1497,11 @@ PAGE = """<!DOCTYPE html>
 <style>
 body{font-family:'Malgun Gothic',sans-serif;background:#14161c;color:#e8eaf0;margin:0;
 display:flex;justify-content:center}
-main{width:min(760px,92vw);padding:32px 0 60px}
+main{width:min(1100px,94vw);padding:32px 0 60px}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.dual{grid-template-columns:1fr}}
+.pure{background:#1e2a4a;color:#93c5fd}
+.research{background:#173d2a;color:#5eead4}
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:#9aa3b2;font-size:13px;margin-bottom:20px}
 .row{display:flex;gap:8px}
@@ -1425,7 +1522,7 @@ padding:16px 18px;white-space:pre-wrap;line-height:1.65}
 .wrongbtn{margin-top:12px;padding:7px 14px;background:#3a2430;color:#fda4af;font-size:13px}
 </style></head><body><main>
 <h1>CacheAgent</h1>
-<div class="sub">캐시에 있으면 즉시, 없으면 작은 로컬 모델이 답하고 저장합니다.</div>
+<div class="sub">순수 9B와 연구 적용 9B(골격 주입·시냅스 선택적 활성화)의 답을 나란히 보여줍니다.</div>
 <div class="row">
 <input id="q" placeholder="질문을 입력하세요" autofocus>
 <select id="backend" style="padding:12px;border-radius:10px;border:1px solid #333a47;background:#1d212b;color:#e8eaf0">
@@ -1443,42 +1540,35 @@ async function loadStats(){try{const s=await (await fetch('/api/stats')).json();
 document.getElementById('stats').textContent='연산 절감(추정): 누적 '+(v.saved_ms_est/1000).toFixed(1)+'초 · 모델 호출 회피 '+v.model_calls_avoided+'회 · 회피 토큰 약 '+v.saved_tokens_est+' · 절감률 '+(v.savings_pct_est===null?'기준선 표본 없음':v.savings_pct_est+'%')+' (기준선: 모델 단독 실측 '+v.baseline_samples+'건 평균)';}catch(e){}}
 loadStats();
 const labels={cache:'캐시 적중 · 즉시 답변',similar:'비슷한 질문 재사용',model:'작은 모델 생성 후 저장',tool:'결정적 도구 · 즉시 확정',docs:'문서 근거 + 작은 모델',big:'큰 모델 승격 · 캐시에 증류 저장',adapter:'어댑터 생성 (노트 없음)',adapter_note:'어댑터 + 좁힌 노트'};
+function card(title,cls,d,meta){
+  const div=document.createElement('div'); div.className='card';
+  const badge=document.createElement('span'); badge.className='badge '+cls;
+  badge.textContent=title; div.appendChild(badge);
+  const body=document.createElement('div'); body.textContent=d.answer; div.appendChild(body);
+  const m=document.createElement('div'); m.className='meta'; m.textContent=meta; div.appendChild(m);
+  return div;
+}
 async function go(){
   const text=q.value.trim(); if(!text) return;
-  b.disabled=true; out.innerHTML='<div class="card">생각 중...</div>';
+  b.disabled=true; out.innerHTML='<div class="card">두 모델이 답하는 중...</div>';
   try{
-    const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({question:text,history:turns.slice(-4),backend:document.getElementById('backend').value})});
+    const r=await fetch('/api/ask_dual',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:text})});
     const d=await r.json();
     if(d.error) throw new Error(d.error);
-    turns.push({question:text,answer:d.answer}); loadStats();
-    const meta=[d.elapsed_ms+'ms', d.tok_s?('초당 '+d.tok_s+'토큰'):'',
-      d.context_dependent?('앞 대화 '+d.history_turns_used+'턴 맥락 사용 · 캐시 저장 안 함'):'',
-      d.self_check?('자기점검: '+({ok:'맞음 · 캐시 저장',wrong:'틀림 · 캐시 저장 안 함',unsure:'불확실 · 캐시 저장 안 함'}[d.self_check.verdict]||d.self_check.verdict)):'',
-      d.escalation?('승격: '+d.escalation.provider+' · '+d.escalation.reason+(d.escalation.error?(' · 실패 '+d.escalation.error):'')):'',
-      (d.skills_used&&d.skills_used.length)?('기술 절차 주입: '+d.skills_used.join(', ')):'',
-      d.skeleton_family?('골격 주입: '+d.skeleton_family+' ('+d.skeleton_score+')'):'',
-      d.note_dropped?('노트 주입 생략: '+d.note_dropped):'',
-      d.adapter_error?('어댑터 폴백: '+d.adapter_error):'',
-      d.saved_ms_est!==null&&d.saved_ms_est!==undefined?('절감 추정 '+d.saved_ms_est+'ms · 토큰 '+d.saved_tokens_est):'',
-      d.matched_question?('맞춘 질문: '+d.matched_question):''].filter(Boolean).join(' · ');
-    out.innerHTML='<div class="card"><span class="badge '+d.source+'">'+labels[d.source]+
-      '</span><div></div><div class="meta">'+meta+'</div>'+
-      '<button class="wrongbtn">틀렸어요</button></div>';
-    out.querySelector('.card div').textContent=d.answer;
-    const wb=out.querySelector('.wrongbtn');
-    wb.onclick=async()=>{
-      const reason=prompt('왜 틀렸나요? (선택, 비워도 됩니다)')||'';
-      wb.disabled=true;
-      try{
-        const r=await fetch('/api/wrong',{method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({question:text,answer:d.answer,reason:reason})});
-        const w=await r.json();
-        wb.textContent=w.error?('오류: '+w.error):
-          '오답 노트에 저장됨 (캐시에서 제거 '+w.evicted_from_cache+'건)';
-      }catch(e){ wb.textContent='오류: '+e.message; }
-    };
+    turns.push({question:text,answer:d.research.answer}); loadStats();
+    const pm=[d.pure.elapsed_ms+'ms', d.pure.tok_s?('초당 '+d.pure.tok_s+'토큰'):'',
+      '주입 없음'].filter(Boolean).join(' · ');
+    const rm=[d.research.elapsed_ms+'ms', d.research.tok_s?('초당 '+d.research.tok_s+'토큰'):'',
+      d.research.skeleton_family?('골격 주입: '+d.research.skeleton_family+' ('+d.research.skeleton_score+')'):'',
+      (d.research.synapse_chosen&&d.research.synapse_chosen.length)?('시냅스 활성화: '+d.research.synapse_chosen.join(', ')):'',
+      (d.research.synapse_inhibited&&d.research.synapse_inhibited.length)?('시냅스 억제: '+d.research.synapse_inhibited.join(', ')):'',
+      (d.research.skills_used&&d.research.skills_used.length)?('기술 절차: '+d.research.skills_used.join(', ')):''
+      ].filter(Boolean).join(' · ');
+    out.innerHTML=''; const grid=document.createElement('div'); grid.className='dual';
+    grid.appendChild(card('순수 9B','pure',d.pure,pm));
+    grid.appendChild(card('연구 적용 9B','research',d.research,rm));
+    out.appendChild(grid);
   }catch(e){ out.innerHTML='<div class="card">오류: '+e.message+'</div>'; }
   b.disabled=false; q.select();
 }
@@ -1505,7 +1595,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
 
     def do_POST(self):
-        if self.path not in ("/api/ask", "/api/wrong"):
+        if self.path not in ("/api/ask", "/api/ask_dual", "/api/wrong"):
             self.send_response(404)
             self.end_headers()
             return
@@ -1519,6 +1609,8 @@ class Handler(BaseHTTPRequestHandler):
                     reason=str(data.get("reason", "")),
                     correct_answer=str(data.get("correct_answer", "")),
                     source="ui"))
+            elif self.path == "/api/ask_dual":
+                self.send_json(ask_dual(str(data.get("question", "")).strip()))
             else:
                 self.send_json(ask(str(data.get("question", "")).strip(),
                                history=data.get("history"),
@@ -1546,6 +1638,8 @@ def main():
     p_ask.add_argument("--no-docs", action="store_true")
     p_ask.add_argument("--backend", choices=["ollama", "adapter"], default=None)
     p_ask.add_argument("--note", default=None, help="어댑터에 줄 관련 노트 1개")
+    p_dual = sub.add_parser("ask-dual")
+    p_dual.add_argument("question")
     p_search = sub.add_parser("search")
     p_search.add_argument("question")
     p_wrong = sub.add_parser("wrong")
@@ -1566,6 +1660,9 @@ def main():
         print(json.dumps(ask(args.question, use_cache=not args.no_cache,
                              use_tools=not args.no_tools, use_docs=not args.no_docs,
                              backend=args.backend, note=args.note),
+                         ensure_ascii=False, indent=2))
+    elif args.cmd == "ask-dual":
+        print(json.dumps(ask_dual(args.question),
                          ensure_ascii=False, indent=2))
     elif args.cmd == "search":
         print(json.dumps(search_docs(args.question), ensure_ascii=False, indent=2))

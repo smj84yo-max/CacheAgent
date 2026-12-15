@@ -20,11 +20,23 @@ def fake_embed_factory(mapping):
 
 
 def main():
-    # 후보: 노트 8종 + 등록 골격(중첩 반복)이 포함돼야 한다
+    # 후보: 노트 8종 + 등록 골격(중첩 반복) + 시냅스 연결 3종
     fams = fd.candidates()
     assert "문자열 필터+연속중복" in fams, fams
     assert "중첩 반복 문자열 해제" in fams, fams
-    assert len(fams) == 9, fams
+    assert "빗물 가두기" in fams, fams
+    assert "회문 분할 최소 개수" in fams, fams
+    assert "합이 K인 가장 긴 부분배열" in fams, fams
+    assert len(fams) == 12, fams
+
+    # 시냅스 노트: 억제된 단조스택은 빼고 대체 경로 지식만 넣는다
+    rain = fd.synapse_note("빗물 가두기")
+    assert rain and "rain<-prefix-max" in rain, rain
+    assert "단조 스택" not in rain, rain
+    combo = fd.synapse_note("합이 K인 가장 긴 부분배열")
+    assert combo and "누적합" in combo and "해시맵" in combo, combo
+    assert "투포인터_슬라이딩윈도우" not in combo, combo
+    assert fd.synapse_note("없는 종류") is None
 
     # decide: 임계·여유 미달이면 거부
     ranked = [("A", 0.9), ("B", 0.5)]
@@ -57,7 +69,7 @@ def main():
     assert score["correct"] == 2, score
 
     # 바꿔 말한 질문·거부 질문 세트 모양
-    assert sum(len(v) for v in fd.PARAPHRASES.values()) == 18
+    assert sum(len(v) for v in fd.PARAPHRASES.values()) == 24
     assert len(fd.NEGATIVES) == 12
     # cache_agent 연결: 코딩으로 안 보이는 질문은 판정 자체를 건너뛴다
     import cache_agent

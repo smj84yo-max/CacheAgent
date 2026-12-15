@@ -68,6 +68,17 @@ FAMILY_DESCRIPTIONS = {
     "중첩 반복 문자열 해제":
         "숫자 뒤 대괄호 안 내용을 숫자만큼 반복하는 압축 문자열을 "
         "중첩까지 모두 풀어 원래 문자열로 반환하는 함수",
+    # 시냅스 연결(synapse_links.json)에 등록된 종류. 판정되면 억제되지
+    # 않은 연결의 지식만 주입한다(synapse_note).
+    "빗물 가두기":
+        "막대 높이 리스트가 지형일 때 비가 와서 막대 사이에 고이는 "
+        "물의 총량을 반환하는 함수",
+    "회문 분할 최소 개수":
+        "문자열을 각 조각이 회문이 되도록 나누는 최소 조각 수를 "
+        "반환하는 함수",
+    "합이 K인 가장 긴 부분배열":
+        "음수가 섞인 정수 리스트에서 합이 정확히 목표값과 같은 "
+        "연속 부분배열의 최대 길이를 반환하는 함수",
 }
 
 # 바꿔 말한 질문(판정 전용). 문제문 템플릿과 다른 표현으로 같은
@@ -131,6 +142,24 @@ PARAPHRASES = {
         "숫자와 대괄호로 압축된 문자열을 중첩까지 해제해 원래 "
         "문자열로 복원하는 함수. 숫자는 두 자리일 수도 있어.",
     ],
+    "빗물 가두기": [
+        "높이 배열 [0,1,0,2,1,0,1,3] 같은 지형에 비가 오면 웅덩이에 "
+        "고이는 물의 양을 구하는 solve(height)를 써줘.",
+        "막대 그래프 모양 지형에서 양쪽 막대에 막혀 빠져나가지 못하는 "
+        "빗물의 총량을 계산하는 파이썬 함수.",
+    ],
+    "회문 분할 최소 개수": [
+        "문자열 s를 앞뒤가 같은 조각들로만 자를 때 조각 수가 가장 "
+        "적어지는 경우의 조각 개수를 반환하는 solve(s)를 써줘.",
+        "주어진 문자열을 회문 부분 문자열들로 분할하는 최소 횟수를 "
+        "구하는 함수. 한 글자는 그 자체로 회문이야.",
+    ],
+    "합이 K인 가장 긴 부분배열": [
+        "음수도 있는 리스트 a에서 연속 구간 합이 k와 정확히 같아지는 "
+        "구간 중 가장 긴 길이를 반환하는 solve(a, k)를 써줘.",
+        "정수 배열에서 합이 목표값과 같은 가장 긴 연속 구간의 길이를 "
+        "구하는 함수. 없으면 0을 반환해.",
+    ],
 }
 
 # 거부해야 하는 질문: 골격이 없는 코딩 종류와 일반 질문.
@@ -150,13 +179,61 @@ NEGATIVES = [
 ]
 
 
+def synapse_families(links_path=None):
+    """synapse_links.json에 연결이 등록된 종류 목록(등장 순)."""
+    path = links_path or (BASE / "synapse_links.json")
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    fams = []
+    for link in data.get("links", []):
+        if link.get("family") and link["family"] not in fams:
+            fams.append(link["family"])
+    return fams
+
+
+def synapse_note(family, links_path=None, cap=3000):
+    """선택적 활성화: 억제·자동 억제(강도 -2 이하) 연결은 빼고,
+    남은 연결의 지식 파일만 합쳐 주입 노트로 만든다.
+
+    남은 연결이 없으면 None(주입 안 함). 조합 연결의 지식은
+    'a.md + b.md' 형식이라 파일별로 나눠 읽는다. 전체 cap자 상한.
+    """
+    path = links_path or (BASE / "synapse_links.json")
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    chosen = [l for l in data.get("links", [])
+              if l.get("family") == family
+              and not l.get("inhibition")
+              and (l.get("strength") or {}).get("score", 0) > -2]
+    chosen.sort(key=lambda l: (l.get("strength") or {}).get("score", 0),
+                reverse=True)
+    parts = []
+    for link in chosen:
+        for name in (link.get("knowledge") or "").split("+"):
+            p = BASE / "knowledge" / name.strip()
+            if p.exists():
+                parts.append(p.read_text(encoding="utf-8"))
+    if not parts:
+        return None
+    ids = ", ".join(l["id"] for l in chosen)
+    return ("[%s 시냅스 연결: %s]\n%s"
+            % (family, ids, "\n\n".join(parts)))[:cap]
+
+
 def candidates(registry_path=None):
-    """판정 후보 종류 목록. 노트 8종 + 등록 골격."""
+    """판정 후보 종류 목록. 노트 8종 + 등록 골격 + 시냅스 연결 종류."""
     fams = list(coding_collect.NOTES.keys())
     registry = skeleton_auto.load_registry(
         registry_path or skeleton_auto.REGISTRY)
     for family, entry in registry.items():
         if entry.get("verified") and family not in fams:
+            fams.append(family)
+    for family in synapse_families():
+        if family not in fams:
             fams.append(family)
     return fams
 
@@ -218,6 +295,8 @@ def detect_family(text, embed_fn=None, threshold=DEFAULT_THRESHOLD,
     family, top, gap = decide(ranked, threshold, margin)
     note = (coding_collect.note_for({"family": family})
             if family else None)
+    if family and not note:
+        note = synapse_note(family)
     return {"family": family, "score": round(top, 4),
             "margin": round(gap, 4),
             "ranked": [(f, round(s, 4)) for f, s in ranked[:3]],
