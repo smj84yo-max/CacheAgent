@@ -89,6 +89,13 @@ def test_concretized_notes_have_code_skeletons():
     for marker in ("parse_or", "parse_xor", "parse_and", "parse_not",
                    "parse_atom"):
         assert marker in logic, marker
+    # 2026-12-15 두 번째 실측 후퇴 2종도 코드 골격이 있어야 한다.
+    window = coding_collect.note_for(problems["최대 구간 합·위치"])
+    assert "sum(xs[i:i + 구간길이])" in window
+    assert "total > best_sum" in window
+    runs = coding_collect.note_for(problems["제거 후 연속 구간 인코딩"])
+    assert "runs = []" in runs
+    assert "runs[-1][1] += 1" in runs
 
 if __name__ == "__main__":
     test_notes_cover_all_families()
