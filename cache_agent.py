@@ -51,10 +51,25 @@ NVIDIA_KEY_FILE = Path(os.environ.get(
 NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 BIG_MODEL_LOCAL = os.environ.get(
     "CACHE_AGENT_BIG_MODEL_LOCAL", "hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL")
-# 노트 사용 학습 어댑터(adapter-v2) 경로: adapter_server.py가 따로 돈다.
-# backend: ollama(기본, 맨몸) / adapter(어댑터+좁힌 노트). 어댑터 서버가
-# 없거나 실패하면 Ollama 경로로 폴백하고 adapter_error를 남긴다.
-ADAPTER_URL = os.environ.get("CACHE_AGENT_ADAPTER_URL", "http://127.0.0.1:18767")
+# 노트 사용 학습 어댑터(adapter-v2) 경로: llama-server(GGUF 어댑터)가
+# 18768에서 돈다. transformers 서버(18767)는 문제당 수 분이라 폐기했다
+# (2026-12-15 실측: llama-server 어댑터+노트 11/11·41.8 tok/s).
+# backend: ollama(기본, 맨몸) / adapter(어댑터+좁힌 노트). 서버가 없으면
+# 자동 기동을 시도하고, 실패하면 Ollama 경로로 폴백하며 adapter_error를 남긴다.
+ADAPTER_URL = os.environ.get("CACHE_AGENT_ADAPTER_URL", "http://127.0.0.1:18768")
+LLAMA_SERVER_EXE = Path(os.environ.get(
+    "CACHE_AGENT_LLAMA_SERVER",
+    r"F:\CacheAgentTrain\llama-b13304\llama-server.exe"))
+ADAPTER_GGUF = Path(os.environ.get(
+    "CACHE_AGENT_ADAPTER_GGUF", r"F:\CacheAgentTrain\adapter-v2.gguf"))
+# 베이스 GGUF는 Ollama가 받아 둔 Q4_K_M blob을 그대로 쓴다 (복사본 없음).
+BASE_GGUF = Path(os.environ.get(
+    "CACHE_AGENT_BASE_GGUF",
+    r"D:\Ollama-Qwen38\models\blobs"
+    r"\sha256-03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"))
+# 학습·평가와 같은 시스템 지시 (adapter_server.SYSTEM과 동일 문장)
+ADAPTER_SYSTEM = ("관련 노트를 펼쳐 표 절차(단계|입력값|중간값|판정)로 적용해 풀고, "
+                  "마지막에 정답을 쓴다. 표는 최대 6행, 행마다 연산 하나만 한다.")
 BACKEND = os.environ.get("CACHE_AGENT_BACKEND", "ollama")
 
 SYSTEM_PROMPT = (
@@ -807,21 +822,83 @@ def unload_ollama_model():
         return False
 
 
+def build_adapter_messages(question, note=None):
+    """학습·평가(lora_eval.messages_for)와 같은 메시지 형식."""
+    if note:
+        user = "[관련 노트]\n%s\n\n[질문]\n%s" % (note, question)
+    else:
+        user = "[질문]\n%s" % question
+    return [{"role": "system", "content": ADAPTER_SYSTEM},
+            {"role": "user", "content": user}]
+
+
+def _adapter_health(timeout=3):
+    try:
+        req = urllib.request.Request(ADAPTER_URL + "/health")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8")).get("status") == "ok"
+    except Exception:
+        return False
+
+
+def ensure_llama_adapter(timeout=300):
+    """llama-server(베이스 GGUF+adapter-v2.gguf)가 없으면 띄우고 health를 기다린다.
+
+    Ollama 9B와 동시 상주를 피하려고 호출 쪽이 먼저 Ollama 모델을 내린다.
+    기동한 서버는 다음 어댑터 질문을 위해 그대로 둔다(포트 18768).
+    """
+    if _adapter_health():
+        return True
+    for path in (LLAMA_SERVER_EXE, BASE_GGUF, ADAPTER_GGUF):
+        if not path.exists():
+            raise RuntimeError("어댑터 파일 없음: %s" % path)
+    port = ADAPTER_URL.rsplit(":", 1)[-1].strip("/")
+    cmd = [str(LLAMA_SERVER_EXE), "-m", str(BASE_GGUF),
+           "--lora", str(ADAPTER_GGUF), "--host", "127.0.0.1",
+           "--port", port, "-ngl", "99", "-c", "4096",
+           "--jinja", "--no-warmup"]
+    kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if os.name == "nt":
+        kwargs["creationflags"] = (subprocess.CREATE_NEW_PROCESS_GROUP
+                                   | 0x00000008)  # DETACHED_PROCESS
+    subprocess.Popen(cmd, **kwargs)
+    started = time.perf_counter()
+    while time.perf_counter() - started < timeout:
+        if _adapter_health():
+            return True
+        time.sleep(1)
+    raise RuntimeError("llama-server health 시간 초과 (%ds)" % timeout)
+
+
 def adapter_generate(question, note=None, max_new_tokens=512):
-    """adapter_server.py 호출. (answer, tok_s, gen_tokens) 반환."""
+    """llama-server(OpenAI 호환) 호출. (answer, tok_s, gen_tokens) 반환.
+
+    생각 블록은 chat_template_kwargs enable_thinking=false로 끈다
+    (학습이 생각 블록을 닫은 뒤 표 풀이를 배우게 했기 때문).
+    """
     unload_ollama_model()
-    body = json.dumps({"question": question, "note": note,
-                       "max_new_tokens": max_new_tokens}).encode("utf-8")
+    ensure_llama_adapter()
+    body = json.dumps({
+        "messages": build_adapter_messages(question, note),
+        "temperature": 0, "max_tokens": max_new_tokens,
+        "chat_template_kwargs": {"enable_thinking": False},
+    }).encode("utf-8")
     req = urllib.request.Request(
-        ADAPTER_URL + "/generate", data=body,
+        ADAPTER_URL + "/v1/chat/completions", data=body,
         headers={"Content-Type": "application/json; charset=utf-8"})
-    with urllib.request.urlopen(req, timeout=900) as r:
+    started = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=600) as r:
         data = json.loads(r.read().decode("utf-8"))
-    if data.get("error"):
-        raise RuntimeError(data["error"])
-    elapsed = data.get("elapsed_s") or 0
-    tok_s = round(data["gen_tokens"] / elapsed, 1) if elapsed else None
-    return data.get("answer", "").strip(), tok_s, int(data.get("gen_tokens") or 0)
+    elapsed = time.perf_counter() - started
+    answer = (data["choices"][0]["message"].get("content") or "").strip()
+    if not answer:
+        raise RuntimeError("llama-server 빈 응답")
+    gen_tokens = int((data.get("usage") or {}).get("completion_tokens") or 0)
+    timings = data.get("timings") or {}
+    tok_s = (round(timings["predicted_per_second"], 1)
+             if timings.get("predicted_per_second")
+             else (round(gen_tokens / elapsed, 1) if elapsed else None))
+    return answer, tok_s, gen_tokens
 
 
 # ---------- 확신도 검증 (자기점검) ----------

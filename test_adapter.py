@@ -38,6 +38,15 @@ def main():
 
     # 노트 없으면 어댑터 단독 경로
     assert cache_agent.select_note("일반 질문") == (None, None)
+
+    # llama-server 백엔드: 메시지 형식이 학습·평가와 같고 시스템 지시가 일치
+    msgs = cache_agent.build_adapter_messages("1+1은?", note="자리올림 기록")
+    assert msgs[0]["content"] == adapter_server.SYSTEM
+    assert "[관련 노트]\n자리올림 기록" in msgs[1]["content"]
+    assert "[질문]\n1+1은?" in msgs[1]["content"]
+    msgs = cache_agent.build_adapter_messages("1+1은?")
+    assert "[관련 노트]" not in msgs[1]["content"]
+    assert cache_agent.ADAPTER_URL.endswith(":18768"), cache_agent.ADAPTER_URL
     print("test_adapter OK")
 
 

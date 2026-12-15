@@ -1,6 +1,6 @@
 # CacheAgent 상태
 
-최종 갱신: 2026-12-15 10:00 KST (어댑터 GGUF 변환·llama-server 속도와 정답 실측, 기본 경로는 아직 맨몸 유지)
+최종 갱신: 2026-12-15 10:25 KST (어댑터 백엔드 llama-server 전환·실제 ask 33문제 비교, 우위 없어 기본 경로는 맨몸 유지)
 
 ## 목표
 캐시 + 작은 로컬 모델(Qwen3.5-9B Q4_K_M)로, 큰 모델을 부르는 횟수를 줄이면서
@@ -8,6 +8,28 @@
 자료는 송만종님 GitHub에 계속 올린다.
 
 ## 현재 검증된 것
+
+- 어댑터 백엔드 llama-server 전환·실제 ask 비교 (2026-12-15 10:16~10:25 KST):
+  cache_agent backend=adapter가 transformers 서버(18767) 대신 llama-server
+  (18768, 베이스 Q4_K_M GGUF blob + adapter-v2.gguf --lora, 생각 블록 끔,
+  학습과 같은 메시지 형식)를 호출하고, 서버가 없으면 자동 기동한다
+  (ensure_llama_adapter, 첫 질문 로딩 약 20초 포함). 코딩 노트 버림 유지.
+  test_adapter PC 통과, 웹 서버 재시작 후 /api/stats backend_default=ollama·
+  adapter_url=18768 확인. API 실측: 문자열 필터 질문 source=adapter_note,
+  정답 SYNPTC, 28.1초(로딩 포함)·48.6 tok/s. 웹 서버가 띄운 llama-server는
+  SSH 세션이 끝나도 상주함을 확인했고, 맨몸 Ollama와 동시 상주로 VRAM이
+  겹치지 않게 확인 후 내렸다(다음 어댑터 질문 때 자동 기동).
+  같은 처음 보는 문제 33개(seed 1797297538~40, 학습 겹침 3개 제외,
+  실제 ask 경로, 캐시·도구·문서·승격·저장 끔): 맨몸 Ollama 30/33·87.4초,
+  어댑터 29/33·148.9초(로딩 포함, 노트 사용 23·코딩 노트 버림 10, 오류 0).
+  분야별 산술 11/12 대 11/12, 코딩 9/10 대 8/10, 규칙 10/11 대 10/11.
+  속도 문제는 해결됐으나(문제당 평균 4.5초, transformers 수 분) 실제 ask
+  경로에서는 어댑터 우위가 없고 더 느리다. 앞선 llama 벤치 맨몸 4/11은
+  표 시스템 프롬프트를 학습 없는 맨몸에 준 형식 불일치로 보인다 — 실제
+  맨몸 ask 프롬프트에서는 30/33이다. 기본 경로는 맨몸 Ollama 유지.
+  다음 방법 변경 후보: 어댑터는 노트가 확실히 맞는 산술·규칙에만 좁혀
+  쓰거나, 코딩 자료를 보강해 재학습한 뒤 같은 비교를 다시 한다.
+  확인용 check_api_adapter_llama.py가 PC에 남아 있음(업로드 제외).
 
 - 어댑터 속도 해결·GGUF 실측 (2026-12-15 09:46~10:00 KST, 방법 전환 1순위):
   Ollama 0.40.19는 Modelfile ADAPTER를 "LoRA adapters are no longer

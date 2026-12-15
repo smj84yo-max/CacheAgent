@@ -11,7 +11,7 @@
 두 조건 모두 같은 질문 문장(정답 형식 지시 포함)을 쓴다.
 채점은 bench.check_final(마지막 정답 줄 대조).
 
-전제: adapter_server.py가 18767에서 돌고 있어야 한다(모델은 lazy load).
+어댑터는 llama-server(18768, GGUF 어댑터)를 cache_agent가 자동 기동한다.
 맨몸 단계를 먼저 끝낸 뒤 어댑터 단계에서 Ollama 모델을 내리고 로딩한다.
 
 실행 (PC):
