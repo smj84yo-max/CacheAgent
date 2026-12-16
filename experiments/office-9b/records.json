@@ -1,0 +1,512 @@
+[
+  {
+    "plan": {
+      "model": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "notes": [
+        "업무 메모 | 누리 공방 포장 | 누리 공방은 물품이 6개 이상이면 솔잎, 미만이면 모래로 포장한다. 유리 제품은 개수에 상관없이 고래로 포장한다. | 가상 공방의 포장 기준표",
+        "업무 메모 | 다온 대여 반납 | 다온 대여의 기본 반납 기간은 5일이다. 회원은 3일을 더 받는다. 전시 장비는 회원 여부와 관계없이 2일이다. | 가상 대여점의 반납 규칙",
+        "업무 메모 | 하람 인쇄 검수 | 하람 인쇄에서 교정본은 누적 쪽수와 무관하게 별팀으로 보낸다. 그 외에는 40쪽 이하를 달팀, 40쪽 초과를 해팀으로 보낸다. | 가상 인쇄소의 검수 절차"
+      ],
+      "tasks": [
+        [
+          0,
+          "누리 공방에서 나무 접시 6개를 묶으려면 무슨 포장인가? 포장 이름만 써 줘.",
+          "솔잎"
+        ],
+        [
+          1,
+          "다온 대여에서 일반 회원이 보통 의자를 빌렸다. 반납 기간은? 숫자와 일만 써 줘.",
+          "8일"
+        ],
+        [
+          2,
+          "하람 인쇄 검수 대상인 최종 인쇄물은 40쪽이다. 어느 팀인가? 팀 이름만 써 줘.",
+          "달팀"
+        ],
+        [
+          0,
+          "누리 공방의 유리잔 12개 주문에 적용할 포장 이름만 답해 줘.",
+          "고래"
+        ],
+        [
+          1,
+          "다온 대여 회원의 전시 장비 반납 기간은? 숫자와 일만 써 줘.",
+          "2일"
+        ],
+        [
+          2,
+          "하람 인쇄에 들어온 73쪽 교정본의 검수 팀 이름만 답해 줘.",
+          "별팀"
+        ],
+        [
+          0,
+          "누리 공방에서 천 가방 5개를 포장한다. 포장 이름만 말해 줘.",
+          "모래"
+        ],
+        [
+          1,
+          "다온 대여의 비회원이 일반 책상을 빌리면 반납 기간은? 숫자와 일만 써 줘.",
+          "5일"
+        ],
+        [
+          2,
+          "하람 인쇄에서 교정을 끝낸 일반 완성본 41쪽은 어디서 검수하나? 팀 이름만 답해 줘.",
+          "해팀"
+        ]
+      ],
+      "limit": 40,
+      "measure": "exact text, strip spaces, trailing period and emphasis"
+    },
+    "sha256": "d37235317adb593a0bef824ba0f8cb8f71ab6a3640e5772be30c8c1ac339240b",
+    "results": [
+      {
+        "test": 1,
+        "retrieval": 1,
+        "alone": {
+          "answer": "사내 규칙을 알 수 없으면 확인 필요라고 답하라.",
+          "correct": false
+        },
+        "memory": {
+          "answer": "사내 규칙을 알 수 없으면 확인 필요라고 답하라.",
+          "correct": false
+        }
+      },
+      {
+        "test": 2,
+        "retrieval": 1,
+        "memory": {
+          "answer": "8",
+          "correct": false
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 3,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "해팀",
+          "correct": false
+        }
+      },
+      {
+        "test": 4,
+        "retrieval": 1,
+        "memory": {
+          "answer": "고래",
+          "correct": true
+        },
+        "alone": {
+          "answer": "사내 규칙을 알 수 없으면 확인 필요라고 답하라.",
+          "correct": false
+        }
+      },
+      {
+        "test": 5,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "7",
+          "correct": false
+        }
+      },
+      {
+        "test": 6,
+        "retrieval": 1,
+        "memory": {
+          "answer": "해팀",
+          "correct": false
+        },
+        "alone": {
+          "answer": "사내 규칙을 알 수 없으면 확인 필요라고 답하라.",
+          "correct": false
+        }
+      },
+      {
+        "test": 7,
+        "retrieval": 1,
+        "alone": {
+          "answer": "사내 규칙을 알 수 없으면 확인 필요라고 답하라.",
+          "correct": false
+        },
+        "memory": {
+          "answer": "사내 규칙을 알 수 없으면 확인 필요라고 답하라.",
+          "correct": false
+        }
+      },
+      {
+        "test": 8,
+        "retrieval": 1,
+        "memory": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 9,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "해팀",
+          "correct": true
+        }
+      }
+    ]
+  },
+  {
+    "plan": {
+      "model": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "notes": [
+        "업무 메모 | 누리 공방 포장 | 누리 공방은 물품이 6개 이상이면 솔잎, 미만이면 모래로 포장한다. 유리 제품은 개수에 상관없이 고래로 포장한다. | 가상 공방의 포장 기준표",
+        "업무 메모 | 다온 대여 반납 | 다온 대여의 기본 반납 기간은 5일이다. 회원은 3일을 더 받는다. 전시 장비는 회원 여부와 관계없이 2일이다. | 가상 대여점의 반납 규칙",
+        "업무 메모 | 하람 인쇄 검수 | 하람 인쇄에서 교정본은 누적 쪽수와 무관하게 별팀으로 보낸다. 그 외에는 40쪽 이하를 달팀, 40쪽 초과를 해팀으로 보낸다. | 가상 인쇄소의 검수 절차"
+      ],
+      "tasks": [
+        [
+          0,
+          "누리 공방에서 나무 접시 6개를 묶으려면 무슨 포장인가? 포장 이름만 써 줘.",
+          "솔잎"
+        ],
+        [
+          1,
+          "다온 대여에서 일반 회원이 보통 의자를 빌렸다. 반납 기간은? 숫자와 일만 써 줘.",
+          "8일"
+        ],
+        [
+          2,
+          "하람 인쇄 검수 대상인 최종 인쇄물은 40쪽이다. 어느 팀인가? 팀 이름만 써 줘.",
+          "달팀"
+        ],
+        [
+          0,
+          "누리 공방의 유리잔 12개 주문에 적용할 포장 이름만 답해 줘.",
+          "고래"
+        ],
+        [
+          1,
+          "다온 대여 회원의 전시 장비 반납 기간은? 숫자와 일만 써 줘.",
+          "2일"
+        ],
+        [
+          2,
+          "하람 인쇄에 들어온 73쪽 교정본의 검수 팀 이름만 답해 줘.",
+          "별팀"
+        ],
+        [
+          0,
+          "누리 공방에서 천 가방 5개를 포장한다. 포장 이름만 말해 줘.",
+          "모래"
+        ],
+        [
+          1,
+          "다온 대여의 비회원이 일반 책상을 빌리면 반납 기간은? 숫자와 일만 써 줘.",
+          "5일"
+        ],
+        [
+          2,
+          "하람 인쇄에서 교정을 끝낸 일반 완성본 41쪽은 어디서 검수하나? 팀 이름만 답해 줘.",
+          "해팀"
+        ]
+      ],
+      "limit": 40,
+      "measure": "exact text, strip spaces, trailing period and emphasis"
+    },
+    "sha256": "d37235317adb593a0bef824ba0f8cb8f71ab6a3640e5772be30c8c1ac339240b",
+    "results": [
+      {
+        "test": 1,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "솔잎",
+          "correct": true
+        }
+      },
+      {
+        "test": 2,
+        "retrieval": 1,
+        "memory": {
+          "answer": "8 일",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 3,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "해팀",
+          "correct": false
+        }
+      },
+      {
+        "test": 4,
+        "retrieval": 1,
+        "memory": {
+          "answer": "고래",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 5,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "5",
+          "correct": false
+        }
+      },
+      {
+        "test": 6,
+        "retrieval": 1,
+        "memory": {
+          "answer": "별팀",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 7,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 8,
+        "retrieval": 1,
+        "memory": {
+          "answer": "5",
+          "correct": false
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 9,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "해팀",
+          "correct": true
+        }
+      }
+    ]
+  },
+  {
+    "plan": {
+      "model": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "notes": [
+        "업무 메모 | 여울 도서관 발송 | 특별전 도서는 항상 보라로 지정한다. 일반 도서 6권 이상은 초록으로 지정한다. 그 외에는 주황으로 지정한다. | 가상 도서관의 발송 절차",
+        "업무 메모 | 마루 행사 배정 | 영상 촬영이 있으면 무조건 새벽실이다. 촬영이 없고 12명 이하면 아침실이다. 그 밖에는 노을실이다. | 가상 행사장의 회의실 배정 규정",
+        "업무 메모 | 나래 제작소 검토 | 시제품이면 먼저 잎새팀이 담당한다. 양산품 중 금속 소재는 돌담팀이 담당한다. 금속 소재가 아닌 양산품은 바다팀이 맡는다. | 가상 제작소의 검토 순서"
+      ],
+      "tasks": [
+        [
+          2,
+          "나래 제작소가 검토할 물건은 금속으로 만든 시제품이야. 담당 팀 이름만 적어 줘.",
+          "잎새팀"
+        ],
+        [
+          0,
+          "여울 도서관 일반 도서 8권의 발송 색상은? 색 이름만 답해 줘.",
+          "초록"
+        ],
+        [
+          1,
+          "마루 행사에 12명이 오고 촬영은 없어. 배정할 방 이름만 써 줘.",
+          "아침실"
+        ],
+        [
+          2,
+          "나래 제작소에서 금속 양산품을 검토할 팀 이름만 알려 줘.",
+          "돌담팀"
+        ],
+        [
+          1,
+          "마루 행사에서 4명이 영상 촬영을 해. 배정할 방 이름만 답해 줘.",
+          "새벽실"
+        ],
+        [
+          0,
+          "여울 도서관의 특별전 도서 10권을 발송할 색상은? 색 이름만 적어 줘.",
+          "보라"
+        ],
+        [
+          1,
+          "마루 행사에 17명이 참석해. 촬영 없는 행사의 배정 장소 이름만 알려 줘.",
+          "노을실"
+        ],
+        [
+          2,
+          "나래 제작소에서 금속이 전혀 없는 목재 양산품의 검토는 어느 팀인가? 팀 이름만 써 줘.",
+          "바다팀"
+        ],
+        [
+          0,
+          "여울 도서관의 일반 도서 4권 발송에 쓸 색상 이름만 써 줘.",
+          "주황"
+        ]
+      ],
+      "limit": 40,
+      "measure": "exact text, strip spaces, trailing period and emphasis"
+    },
+    "sha256": "66536b88cf07660d60f36900caffc279043cb94fa6052e518284919275da4b95",
+    "results": [
+      {
+        "test": 1,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "잎새팀",
+          "correct": true
+        }
+      },
+      {
+        "test": 2,
+        "retrieval": 1,
+        "memory": {
+          "answer": "초록",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 3,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "아침실",
+          "correct": true
+        }
+      },
+      {
+        "test": 4,
+        "retrieval": 1,
+        "memory": {
+          "answer": "돌담팀",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 5,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "새벽실",
+          "correct": true
+        }
+      },
+      {
+        "test": 6,
+        "retrieval": 1,
+        "memory": {
+          "answer": "보라",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 7,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "노을실",
+          "correct": true
+        }
+      },
+      {
+        "test": 8,
+        "retrieval": 1,
+        "memory": {
+          "answer": "바다팀",
+          "correct": true
+        },
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        }
+      },
+      {
+        "test": 9,
+        "retrieval": 1,
+        "alone": {
+          "answer": "확인 필요",
+          "correct": false
+        },
+        "memory": {
+          "answer": "주황",
+          "correct": true
+        }
+      }
+    ]
+  }
+]
