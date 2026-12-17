@@ -1,0 +1,172 @@
+{
+  "base": 10,
+  "study": 19,
+  "outOf": 19,
+  "groups": [
+    {
+      "title": "조작",
+      "base": 5,
+      "study": 6,
+      "outOf": 6,
+      "rows": [
+        {
+          "id": "directions",
+          "name": "방향키 이동",
+          "rule": "좌우 방향키를 눌러 양쪽으로 움직인다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "space",
+          "name": "점프",
+          "rule": "스페이스로 뛰어 착지한다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "run",
+          "name": "달리기",
+          "rule": "Shift 동시 입력으로 같은 시간 더 멀리 이동한다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "accel",
+          "name": "가속",
+          "rule": "방향키와 Shift를 누르면 이동 속도가 점차 증가한다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "inertia",
+          "name": "관성",
+          "rule": "이동키를 놓은 직후에도 진행 방향으로 감속하며 이동한다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "variable",
+          "name": "점프 높이 조절",
+          "rule": "23프레임 누른 점프가 3프레임 누른 점프보다 높다.",
+          "base": false,
+          "study": true
+        }
+      ]
+    },
+    {
+      "title": "상호작용",
+      "base": 0,
+      "study": 5,
+      "outOf": 5,
+      "rows": [
+        {
+          "id": "stomp",
+          "name": "적 밟고 튀기",
+          "rule": "적을 위에서 밟고 반동으로 상승한다.",
+          "base": false,
+          "study": true
+        },
+        {
+          "id": "block",
+          "name": "보상 블록",
+          "rule": "아래서 블록을 치면 보상이 생긴다.",
+          "base": false,
+          "study": true
+        },
+        {
+          "id": "pickup",
+          "name": "수집품",
+          "rule": "플레이 중에 수집품을 얻을 수 있다.",
+          "base": false,
+          "study": true
+        },
+        {
+          "id": "fall",
+          "name": "낭떠러지",
+          "rule": "코스 중간 바닥이 끊긴 곳으로 떨어져 피해를 입는다.",
+          "base": false,
+          "study": true
+        },
+        {
+          "id": "power",
+          "name": "강화 아이템",
+          "rule": "아이템을 얻고 새로운 능력을 사용한다.",
+          "base": false,
+          "study": true
+        }
+      ]
+    },
+    {
+      "title": "진행",
+      "base": 3,
+      "study": 5,
+      "outOf": 5,
+      "rows": [
+        {
+          "id": "scroll",
+          "name": "화면 스크롤",
+          "rule": "플레이어 이동을 따라 배경이나 지형이 움직인다. 배경만 움직여도 인정한다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "score",
+          "name": "득점",
+          "rule": "플레이 중 점수가 오른다.",
+          "base": false,
+          "study": true
+        },
+        {
+          "id": "life",
+          "name": "목숨",
+          "rule": "목숨 수가 표시되고 사망 시 줄어든다.",
+          "base": false,
+          "study": true
+        },
+        {
+          "id": "goal",
+          "name": "완주",
+          "rule": "실제 키 입력으로 처음부터 게임의 최종 목표까지 갈 수 있다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "retry",
+          "name": "재시작",
+          "rule": "R키로 재시작할 수 있다. 완주 후에만 작동해도 인정한다.",
+          "base": true,
+          "study": true
+        }
+      ]
+    },
+    {
+      "title": "기본 기능",
+      "base": 2,
+      "study": 3,
+      "outOf": 3,
+      "rows": [
+        {
+          "id": "offline",
+          "name": "단일 HTML 실행",
+          "rule": "오프라인에서 HTML 한 파일로 시작하고 플레이할 수 있다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "audio",
+          "name": "효과음",
+          "rule": "오프라인에서 점프 시 Web Audio 음원 재생을 호출한다.",
+          "base": true,
+          "study": true
+        },
+        {
+          "id": "guide",
+          "name": "한국어 안내",
+          "rule": "게임 화면 안에 한국어 조작 안내가 있다.",
+          "base": false,
+          "study": true
+        }
+      ]
+    }
+  ]
+}

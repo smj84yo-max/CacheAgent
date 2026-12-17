@@ -1,0 +1,584 @@
+{
+  "checks": {
+    "drive": {
+      "first": [
+        {
+          "id": "runR",
+          "ok": false
+        },
+        {
+          "id": "runL",
+          "ok": false
+        },
+        {
+          "id": "accel",
+          "ok": false
+        },
+        {
+          "id": "brake",
+          "ok": false
+        },
+        {
+          "id": "height",
+          "ok": false
+        },
+        {
+          "id": "air",
+          "ok": false
+        },
+        {
+          "id": "grace",
+          "ok": false
+        },
+        {
+          "id": "expiry",
+          "ok": true
+        },
+        {
+          "id": "gravity",
+          "ok": true
+        }
+      ],
+      "final": [
+        {
+          "id": "runR",
+          "ok": true
+        },
+        {
+          "id": "runL",
+          "ok": true
+        },
+        {
+          "id": "accel",
+          "ok": true
+        },
+        {
+          "id": "brake",
+          "ok": true
+        },
+        {
+          "id": "height",
+          "ok": true
+        },
+        {
+          "id": "air",
+          "ok": true
+        },
+        {
+          "id": "grace",
+          "ok": true
+        },
+        {
+          "id": "expiry",
+          "ok": true
+        },
+        {
+          "id": "gravity",
+          "ok": true
+        }
+      ]
+    },
+    "move": {
+      "first": [
+        {
+          "id": "free",
+          "ok": false
+        },
+        {
+          "id": "wall",
+          "ok": false
+        },
+        {
+          "id": "floor",
+          "ok": false
+        },
+        {
+          "id": "ceiling",
+          "ok": false
+        },
+        {
+          "id": "ledge",
+          "ok": false
+        },
+        {
+          "id": "pass",
+          "ok": true
+        },
+        {
+          "id": "order",
+          "ok": false
+        },
+        {
+          "id": "pit",
+          "ok": false
+        }
+      ],
+      "final": [
+        {
+          "id": "free",
+          "ok": true
+        },
+        {
+          "id": "wall",
+          "ok": true
+        },
+        {
+          "id": "floor",
+          "ok": true
+        },
+        {
+          "id": "ceiling",
+          "ok": true
+        },
+        {
+          "id": "ledge",
+          "ok": true
+        },
+        {
+          "id": "pass",
+          "ok": true
+        },
+        {
+          "id": "order",
+          "ok": true
+        },
+        {
+          "id": "pit",
+          "ok": true
+        }
+      ]
+    },
+    "touch": {
+      "first": [
+        {
+          "id": "coin",
+          "ok": true
+        },
+        {
+          "id": "box",
+          "ok": true
+        },
+        {
+          "id": "letter",
+          "ok": true
+        },
+        {
+          "id": "gem",
+          "ok": true
+        },
+        {
+          "id": "post",
+          "ok": true
+        },
+        {
+          "id": "goal",
+          "ok": true
+        },
+        {
+          "id": "spring",
+          "ok": false
+        },
+        {
+          "id": "stomp",
+          "ok": true
+        },
+        {
+          "id": "guard",
+          "ok": false
+        }
+      ],
+      "final": [
+        {
+          "id": "coin",
+          "ok": true
+        },
+        {
+          "id": "box",
+          "ok": true
+        },
+        {
+          "id": "letter",
+          "ok": true
+        },
+        {
+          "id": "gem",
+          "ok": true
+        },
+        {
+          "id": "post",
+          "ok": true
+        },
+        {
+          "id": "goal",
+          "ok": true
+        },
+        {
+          "id": "spring",
+          "ok": true
+        },
+        {
+          "id": "stomp",
+          "ok": true
+        },
+        {
+          "id": "guard",
+          "ok": true
+        }
+      ]
+    },
+    "restart": {
+      "first": [
+        {
+          "id": "next",
+          "ok": false
+        },
+        {
+          "id": "new",
+          "ok": true
+        },
+        {
+          "id": "retry",
+          "ok": true
+        },
+        {
+          "id": "respawn",
+          "ok": true
+        },
+        {
+          "id": "other",
+          "ok": true
+        }
+      ],
+      "final": [
+        {
+          "id": "next",
+          "ok": true
+        },
+        {
+          "id": "new",
+          "ok": true
+        },
+        {
+          "id": "retry",
+          "ok": true
+        },
+        {
+          "id": "respawn",
+          "ok": true
+        },
+        {
+          "id": "other",
+          "ok": true
+        }
+      ]
+    },
+    "atlas": {
+      "first": [
+        {
+          "id": "map0",
+          "ok": false
+        },
+        {
+          "id": "map1",
+          "ok": false
+        },
+        {
+          "id": "map2",
+          "ok": false
+        },
+        {
+          "id": "contrast",
+          "ok": true
+        },
+        {
+          "id": "variety",
+          "ok": true
+        }
+      ],
+      "final": [
+        {
+          "id": "map0",
+          "ok": true
+        },
+        {
+          "id": "map1",
+          "ok": true
+        },
+        {
+          "id": "map2",
+          "ok": true
+        },
+        {
+          "id": "contrast",
+          "ok": true
+        },
+        {
+          "id": "variety",
+          "ok": true
+        }
+      ]
+    },
+    "horizon": {
+      "first": [
+        {
+          "id": "horizon",
+          "ok": false
+        },
+        {
+          "id": "changes",
+          "ok": true
+        }
+      ],
+      "final": [
+        {
+          "id": "horizon",
+          "ok": true
+        },
+        {
+          "id": "changes",
+          "ok": true
+        }
+      ]
+    },
+    "skyline": {
+      "first": [
+        {
+          "id": "skyline",
+          "ok": false
+        },
+        {
+          "id": "changes",
+          "ok": false
+        }
+      ],
+      "final": [
+        {
+          "id": "skyline",
+          "ok": true
+        },
+        {
+          "id": "changes",
+          "ok": true
+        }
+      ]
+    },
+    "ranger": {
+      "first": [
+        {
+          "id": "ranger",
+          "ok": false
+        },
+        {
+          "id": "changes",
+          "ok": false
+        }
+      ],
+      "final": [
+        {
+          "id": "ranger",
+          "ok": true
+        },
+        {
+          "id": "changes",
+          "ok": true
+        }
+      ]
+    },
+    "island": {
+      "first": [
+        {
+          "id": "island",
+          "ok": false
+        },
+        {
+          "id": "changes",
+          "ok": false
+        },
+        {
+          "id": "thin",
+          "ok": true
+        }
+      ],
+      "final": [
+        {
+          "id": "island",
+          "ok": true
+        },
+        {
+          "id": "changes",
+          "ok": true
+        },
+        {
+          "id": "thin",
+          "ok": true
+        }
+      ]
+    },
+    "token": {
+      "first": [
+        {
+          "id": "walker",
+          "ok": false
+        },
+        {
+          "id": "spike",
+          "ok": false
+        },
+        {
+          "id": "post",
+          "ok": false
+        },
+        {
+          "id": "goal",
+          "ok": false
+        },
+        {
+          "id": "gem",
+          "ok": false
+        },
+        {
+          "id": "box",
+          "ok": false
+        },
+        {
+          "id": "coin",
+          "ok": false
+        },
+        {
+          "id": "letter",
+          "ok": false
+        },
+        {
+          "id": "pad",
+          "ok": false
+        },
+        {
+          "id": "forms",
+          "ok": false
+        }
+      ],
+      "final": [
+        {
+          "id": "walker",
+          "ok": true
+        },
+        {
+          "id": "spike",
+          "ok": true
+        },
+        {
+          "id": "post",
+          "ok": true
+        },
+        {
+          "id": "goal",
+          "ok": true
+        },
+        {
+          "id": "gem",
+          "ok": true
+        },
+        {
+          "id": "box",
+          "ok": true
+        },
+        {
+          "id": "coin",
+          "ok": true
+        },
+        {
+          "id": "letter",
+          "ok": true
+        },
+        {
+          "id": "pad",
+          "ok": true
+        },
+        {
+          "id": "forms",
+          "ok": true
+        }
+      ]
+    }
+  },
+  "play": [
+    {
+      "courses": [
+        {
+          "title": "편지 배달 성공!",
+          "caption": "1  ·  새벽 구름정거장\n편지 3 / 3     4,200점",
+          "hud": "♥3◆39✉3/3004200코스1/3",
+          "shown": true
+        },
+        {
+          "title": "편지 배달 성공!",
+          "caption": "2  ·  노을 바람터널\n편지 3 / 3     8,250점",
+          "hud": "♥4◆32✉3/3008250코스2/3",
+          "shown": true
+        },
+        {
+          "title": "모든 배달 완료!",
+          "caption": "3  ·  별밤 은하교\n총 편지 9 / 9     12,400점",
+          "hud": "♥5◆27✉3/3012400코스3/3",
+          "shown": true
+        }
+      ],
+      "checks": {
+        "pause": true,
+        "resume": true,
+        "mute": true,
+        "retry": true,
+        "replay": true,
+        "loseLife": true,
+        "restoreLives": true
+      },
+      "errors": [],
+      "expected": [
+        4200,
+        8250,
+        12400
+      ],
+      "passed": true,
+      "document": "281f71a0664da4acee2ea762251779f791300c72893e826d41e71594bcf2789c"
+    },
+    {
+      "courses": [
+        {
+          "title": "편지 배달 성공!",
+          "caption": "1  ·  새벽 구름정거장\n편지 3 / 3     4,200점",
+          "hud": "♥3◆39✉3/3004200코스1/3",
+          "shown": true
+        },
+        {
+          "title": "편지 배달 성공!",
+          "caption": "2  ·  노을 바람터널\n편지 3 / 3     8,250점",
+          "hud": "♥4◆32✉3/3008250코스2/3",
+          "shown": true
+        },
+        {
+          "title": "모든 배달 완료!",
+          "caption": "3  ·  별밤 은하교\n총 편지 9 / 9     12,400점",
+          "hud": "♥5◆27✉3/3012400코스3/3",
+          "shown": true
+        }
+      ],
+      "checks": {
+        "pause": true,
+        "resume": true,
+        "mute": true,
+        "retry": true,
+        "replay": true,
+        "loseLife": true,
+        "restoreLives": true
+      },
+      "errors": [],
+      "expected": [
+        4200,
+        8250,
+        12400
+      ],
+      "passed": true,
+      "document": "281f71a0664da4acee2ea762251779f791300c72893e826d41e71594bcf2789c"
+    }
+  ]
+}
